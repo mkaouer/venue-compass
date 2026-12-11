@@ -1,0 +1,885 @@
+[
+  {
+    "id": "issta27",
+    "name": "ISSTA 2027",
+    "full": "ACM SIGSOFT International Symposium on Software Testing and Analysis",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "https://conf.researchr.org/home/issta-2027",
+    "cfp": "https://conf.researchr.org/track/issta-2027/issta-2027-research-papers",
+    "location": "Singapore",
+    "event": "Sep 7–10, 2027",
+    "tags": [
+      "testing",
+      "security",
+      "empirical",
+      "analysis"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-01-08",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "paper": {
+            "date": "2027-01-11",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "notification": {
+            "date": "2027-06-17",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "camera": {
+            "date": "2027-07-22",
+            "zone": "AoE",
+            "time": "23:59:59"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 18,
+    "format": "ACM acmsmall; 18 pages plus references",
+    "review": "Double-blind",
+    "submission": "https://issta2027.hotcrp.com/",
+    "notes": "Mandatory abstract. Initial notification April 20; final notification June 17. Include a Data Availability section."
+  },
+  {
+    "id": "ease27",
+    "name": "EASE 2027",
+    "full": "International Conference on Evaluation and Assessment in Software Engineering",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "https://conf.researchr.org/home/ease-2027",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-papers",
+    "location": "Hanoi, Vietnam",
+    "event": "Jun 15–18, 2027",
+    "tags": [
+      "empirical",
+      "testing",
+      "maintenance",
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-01-15",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "paper": {
+            "date": "2027-01-22",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "notification": {
+            "date": "2027-03-12",
+            "time": "",
+            "zone": "AoE"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 10,
+    "format": "ACM; 10 pages + 2 for references",
+    "review": "Double-blind",
+    "submission": "https://easychair.org/conferences/?conf=ease2027",
+    "notes": "Abstract registration precedes full-paper submission."
+  },
+  {
+    "id": "fse-demo27",
+    "name": "FSE 2027",
+    "full": "ACM International Conference on the Foundations of Software Engineering",
+    "track": "Tool/Demo",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "https://conf.researchr.org/home/fse-2027",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-demonstrations",
+    "location": "Shenzhen, China",
+    "event": "Jul 12–16, 2027",
+    "tags": [
+      "testing",
+      "tools",
+      "maintenance",
+      "AI4SE"
+    ],
+    "types": [
+      "Tool"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-26",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "notification": {
+            "date": "2027-03-17",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "camera": {
+            "date": "2027-04-02",
+            "zone": "AoE",
+            "time": "23:59:59"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 4,
+    "format": "ACM; 4 pages + 1 for references",
+    "submission": "https://fse2027-demo.hotcrp.com/"
+  },
+  {
+    "id": "fse-ivr27",
+    "name": "FSE 2027",
+    "full": "ACM International Conference on the Foundations of Software Engineering",
+    "track": "Ideas, Visions and Reflections",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "https://conf.researchr.org/home/fse-2027",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-ideas-visions-and-reflections",
+    "location": "Shenzhen, China",
+    "event": "Jul 12–16, 2027",
+    "tags": [
+      "AI4SE",
+      "requirements",
+      "maintenance",
+      "empirical"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-12",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "notification": {
+            "date": "2027-03-12",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "camera": {
+            "date": "2027-04-12",
+            "zone": "AoE",
+            "time": "23:59:59"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 4,
+    "format": "ACM; 4 pages + 1 for references",
+    "submission": "https://fse2027-ivr.hotcrp.com/"
+  },
+  {
+    "id": "fse-jf27",
+    "name": "FSE 2027",
+    "full": "ACM International Conference on the Foundations of Software Engineering",
+    "track": "Journal-first",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "https://conf.researchr.org/home/fse-2027",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-journal-first",
+    "location": "Shenzhen, China",
+    "event": "Jul 12–16, 2027",
+    "tags": [
+      "empirical",
+      "testing",
+      "maintenance",
+      "requirements"
+    ],
+    "types": [],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-25",
+            "zone": "AoE",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-03-25",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "For eligible, already accepted journal articles. Check the CFP for eligibility and cutoff."
+  },
+  {
+    "id": "icse28",
+    "name": "ICSE 2028",
+    "full": "IEEE/ACM International Conference on Software Engineering",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "https://conf.researchr.org/home/icse-2028",
+    "cfp": "https://conf.researchr.org/track/icse-2028/icse-2028-papers",
+    "location": "Hawaii, USA",
+    "event": "Apr 29–May 7, 2028",
+    "tags": [
+      "empirical",
+      "testing",
+      "AI4SE",
+      "SE4AI",
+      "security",
+      "requirements",
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-06-24",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "paper": {
+            "date": "2027-07-01",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "notification": {
+            "date": "2027-10-21",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "camera": {
+            "date": "2027-11-25",
+            "zone": "AoE",
+            "time": "23:59:59"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 10,
+    "format": "ACM; 10 pages + 2 for references",
+    "notes": "Mandatory abstract. Camera-ready date shown is for directly accepted papers."
+  },
+  {
+    "id": "icse27",
+    "name": "ICSE 2027",
+    "full": "IEEE/ACM International Conference on Software Engineering",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "https://conf.researchr.org/home/icse-2027",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-research-track",
+    "location": "Dublin, Ireland",
+    "event": "Apr 25–May 1, 2027",
+    "tags": [
+      "empirical",
+      "testing",
+      "AI4SE",
+      "security",
+      "requirements",
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-06-23",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "paper": {
+            "date": "2026-06-30",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "notification": {
+            "date": "2026-10-20",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "camera": {
+            "date": "2026-11-24",
+            "zone": "AoE",
+            "time": "23:59:59"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Camera-ready date shown is for directly accepted papers."
+  },
+  {
+    "id": "icse-art27",
+    "name": "ICSE 2027",
+    "full": "IEEE/ACM International Conference on Software Engineering",
+    "track": "Artifact",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "https://conf.researchr.org/home/icse-2027",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-artifact-evaluation",
+    "location": "Dublin, Ireland",
+    "event": "Apr 25–May 1, 2027",
+    "tags": [
+      "artifacts",
+      "empirical",
+      "reproducibility"
+    ],
+    "types": [],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-01-22",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-01-29",
+            "zone": "AoE",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-02-26",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "submission": "https://icse2027-artifact.hotcrp.com/",
+    "notes": "Registration requires a two-page abstract. Check the CFP for badge eligibility and exact cutoffs."
+  },
+  {
+    "id": "se4all27",
+    "name": "SE4ALL 2027",
+    "full": "International Workshop on Software Engineering and AI for All",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "https://conf.researchr.org/home/icse-2027",
+    "cfp": "https://conf.researchr.org/home/icse-2027/se4all-2027",
+    "location": "Dublin, Ireland",
+    "event": "May 1, 2027",
+    "tags": [
+      "AI4SE",
+      "SE4AI",
+      "HCI",
+      "empirical"
+    ],
+    "types": [
+      "Full",
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          },
+          "notification": {
+            "date": "2026-12-11",
+            "zone": "AoE",
+            "time": ""
+          },
+          "camera": {
+            "date": "2027-01-29",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "colocation": "ICSE 2027"
+  },
+  {
+    "id": "aiware27",
+    "name": "AIware 2027",
+    "full": "International Conference on AIware",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "https://conf.researchr.org/home/aiware-2027",
+    "cfp": "https://conf.researchr.org/home/aiware-2027",
+    "location": "Shenzhen, China",
+    "event": "",
+    "tags": [
+      "AI4SE",
+      "SE4AI",
+      "testing",
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-26",
+            "zone": "AoE",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-04-16",
+            "zone": "AoE",
+            "time": ""
+          },
+          "camera": {
+            "date": "2027-05-14",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "colocation": "FSE 2027"
+  },
+  {
+    "id": "emse-human27",
+    "name": "EMSE 2027",
+    "full": "Human-Centered AI Transformation for Software Engineering",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "https://link.springer.com/journal/10664",
+    "cfp": "https://emsejournal.github.io/special_issues/2026_SI_HumanAISE_SEEAIT.html",
+    "location": "",
+    "event": "",
+    "tags": [
+      "AI4SE",
+      "HCI",
+      "empirical"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-31",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "submission": "https://www.editorialmanager.com/emse/",
+    "notes": ""
+  },
+  {
+    "id": "emse-sec27",
+    "name": "EMSE 2027",
+    "full": "Software Security Testing (SECUTE)",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "https://link.springer.com/journal/10664",
+    "cfp": "https://emsejournal.github.io/special_issues/2026_SI_SECUTE.html",
+    "location": "",
+    "event": "",
+    "tags": [
+      "security",
+      "testing",
+      "empirical"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-28",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "submission": "https://www.editorialmanager.com/emse/",
+    "notes": ""
+  },
+  {
+    "id": "emse-prompt27",
+    "name": "EMSE 2027",
+    "full": "Empirical Studies on Prompts and other Instruction Artifacts in Software Engineering",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "https://link.springer.com/journal/10664",
+    "cfp": "https://emsejournal.github.io/special_issues/2026_SI_PROMPT_SE.html",
+    "location": "",
+    "event": "",
+    "tags": [
+      "AI4SE",
+      "empirical",
+      "HCI",
+      "agents"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-01",
+            "zone": "AoE",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-11-30",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "submission": "https://www.editorialmanager.com/emse/",
+    "notes": ""
+  },
+  {
+    "id": "spe-ai27",
+    "name": "SPE 2027",
+    "full": "AI-Native Software Engineering",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "https://onlinelibrary.wiley.com/page/journal/1097024x/homepage/call-for-papers",
+    "cfp": "https://onlinelibrary.wiley.com/page/journal/1097024x/call-for-papers/si-2026-000940",
+    "location": "",
+    "event": "",
+    "tags": [
+      "AI4SE",
+      "testing",
+      "agents",
+      "empirical"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ]
+  },
+  {
+    "id": "emse",
+    "name": "EMSE",
+    "full": "Empirical Software Engineering",
+    "track": "Regular submissions",
+    "kind": "Journal",
+    "rank": "Unranked",
+    "website": "https://link.springer.com/journal/10664",
+    "cfp": "https://link.springer.com/journal/10664/submission-guidelines",
+    "location": "",
+    "event": "",
+    "tags": [
+      "empirical",
+      "testing",
+      "AI4SE",
+      "maintenance",
+      "HCI"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [],
+    "rolling": true,
+    "submission": "https://www.editorialmanager.com/emse/",
+    "notes": "Rolling submissions."
+  },
+  {
+    "id": "tosem",
+    "name": "TOSEM",
+    "full": "ACM Transactions on Software Engineering and Methodology",
+    "track": "Regular submissions",
+    "kind": "Journal",
+    "rank": "Unranked",
+    "website": "https://dl.acm.org/journal/tosem",
+    "cfp": "https://dl.acm.org/journal/tosem/author-guidelines",
+    "location": "",
+    "event": "",
+    "tags": [
+      "empirical",
+      "testing",
+      "AI4SE",
+      "security",
+      "requirements",
+      "maintenance"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [],
+    "rolling": true,
+    "notes": "Rolling submissions."
+  },
+  {
+    "id": "ase27",
+    "name": "ASE 2027",
+    "full": "IEEE/ACM International Conference on Automated Software Engineering",
+    "kind": "Conference",
+    "track": "Research",
+    "rank": "A*",
+    "website": "https://conf.researchr.org/home/ase-2027",
+    "cfp": "https://conf.researchr.org/track/ase-2027/ase-2027-research-track",
+    "tags": [
+      "AI4SE",
+      "testing",
+      "maintenance",
+      "analysis",
+      "tools"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-03-04",
+            "time": "23:59:59",
+            "zone": "AoE"
+          },
+          "paper": {
+            "date": "2027-03-10",
+            "time": "23:59:59",
+            "zone": "AoE"
+          },
+          "notification": {
+            "date": "2027-06-10",
+            "time": "",
+            "zone": "AoE"
+          },
+          "camera": {
+            "date": "2027-08-11",
+            "time": "",
+            "zone": "AoE"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "location": "El Paso, USA",
+    "event": "Oct 24–28, 2027",
+    "pages": 10,
+    "format": "IEEE; 10 pages + 2 for references and data availability",
+    "review": "Double-blind",
+    "submission": "https://ase2027.hotcrp.com",
+    "notes": "Submit a substantive abstract before the full paper. Initial notification shown."
+  },
+  {
+    "id": "ease-short27",
+    "name": "EASE 2027",
+    "full": "International Conference on Evaluation and Assessment in Software Engineering",
+    "kind": "Conference",
+    "track": "Short paper",
+    "rank": "A",
+    "website": "https://conf.researchr.org/home/ease-2027",
+    "cfp": "https://conf.researchr.org/dates/ease-2027",
+    "tags": [
+      "empirical",
+      "testing",
+      "AI4SE",
+      "maintenance"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-02-22",
+            "time": "",
+            "zone": "AoE"
+          },
+          "paper": {
+            "date": "2027-03-01",
+            "time": "",
+            "zone": "AoE"
+          },
+          "notification": {
+            "date": "2027-04-05",
+            "time": "",
+            "zone": "AoE"
+          },
+          "camera": {
+            "date": "2027-04-19",
+            "time": "",
+            "zone": "AoE"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "location": "Hanoi, Vietnam",
+    "event": "Jun 15–18, 2027",
+    "notes": "Short Papers and Emerging Results. Check the track CFP for the timing and page limit."
+  },
+  {
+    "id": "fse-workshops27",
+    "name": "FSE Workshops 2027",
+    "full": "Workshops at the ACM International Conference on the Foundations of Software Engineering",
+    "kind": "Workshop",
+    "track": "Workshop papers",
+    "rank": "Unranked",
+    "website": "https://conf.researchr.org/home/fse-2027",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "tags": [
+      "empirical",
+      "testing",
+      "AI4SE",
+      "maintenance"
+    ],
+    "types": [],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "time": "23:59:59",
+            "zone": "AoE"
+          },
+          "notification": {
+            "date": "2027-03-18",
+            "time": "",
+            "zone": "AoE"
+          },
+          "camera": {
+            "date": "2027-04-08",
+            "time": "23:59:59",
+            "zone": "AoE"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "location": "Shenzhen, China",
+    "event": "Jul 12–13, 2027",
+    "colocation": "FSE 2027",
+    "notes": "Tentative submission and notification dates. Individual workshop chairs set their own submission deadlines."
+  },
+  {
+    "id": "aiware-arxiv26",
+    "name": "AIware 2026",
+    "full": "International Conference on AIware",
+    "kind": "Conference",
+    "track": "arXiv",
+    "rank": "Unranked",
+    "website": "https://2026.aiwareconf.org",
+    "cfp": "https://conf.researchr.org/track/aiware-2026/aiware-2026-arxiv-track",
+    "tags": [
+      "AI4SE",
+      "SE4AI"
+    ],
+    "types": [],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-03-15",
+            "time": "23:59:59",
+            "zone": "AoE"
+          }
+        },
+        "id": "0"
+      },
+      {
+        "label": "Round 2",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-05-15",
+            "time": "23:59:59",
+            "zone": "AoE"
+          }
+        },
+        "id": "1"
+      }
+    ],
+    "location": "Montreal, Canada",
+    "event": "Jul 6–7, 2026",
+    "colocation": "FSE 2026"
+  }
+]

@@ -1,0 +1,629 @@
+import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
+
+const icons = {
+ dashboard:'<rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/>',
+ venues:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8m-8 4h5"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
+ papers:'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7M8 14h8m-8 3h5"/>',
+ star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>', moon:'<path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+ chart:'<path d="M3 4v16h18M7 9h6m-3 4h8m-5 4h6"/>',
+ chev:'<path d="m9 18 6-6-6-6"/>', prev:'<path d="m15 18-6-6 6-6"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+ down:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3-1 3-3 1-3 3v4l3 3 3 1 1 3h4l1-3 3-1 3-3v-4l-3-3-3-1-1-3z"/>',
+ pin:'<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ check:'<path d="m5 12 4 4L19 6"/>', warning:'<path d="M10.2 4.7 2.9 18A1.5 1.5 0 0 0 4.2 20h15.6a1.5 1.5 0 0 0 1.3-2L13.8 4.7a2 2 0 0 0-3.6 0ZM12 9v4m0 3h.01"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+ edit:'<path d="m14 5 5 5M4 20l4-1L20 7a1.5 1.5 0 0 0-4-4L4 15z"/>',
+};
+const icon = name => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${icons[name] ?? ''}</svg>`;
+const $ = selector => document.querySelector(selector);
+const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list = value => [...new Set(String(value ?? '').split(',').map(s=>s.trim()).filter(Boolean))];
+const uid = () => crypto.randomUUID();
+const safeUrl = value => {
+  try { const url = new URL(value); return ['https:','http:'].includes(url.protocol) ? url.href : ''; }
+  catch { return ''; }
+};
+const link = (url,label,css='') => safeUrl(url) ? `<a class="${css}" href="${esc(safeUrl(url))}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(label)}</a>` : '';
+const dataKey = 'venue-compass.v1';
+const defaults = {papers:[], overrides:{}, stars:['issta27','ease27','fse-demo27','icse28'], theme:'light'};
+let state = structuredClone(defaults);
+try { Object.assign(state,JSON.parse(localStorage.getItem(dataKey) || '{}')); } catch {}
+let seed = [];
+let catalogError = false;
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const monthFmt = new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'});
+const localFmt = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+const dayFmt = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
+const dateOnly = (date,options={month:'short',day:'numeric',year:'numeric'}) => new Intl.DateTimeFormat(undefined,{...options,timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+const views = {dashboard:'Overview',venues:'Venue tracker',calendar:'Calendar',papers:'My papers'};
+const filters = {q:'',kind:'',track:'',rank:'',tag:'',past:false,star:false};
+let month = new Date();
+let current = 'dashboard';
+let filterTimer;
+let toastTimer;
+const db = () => {
+  const result = new Map(seed.map(venue=>[venue.id,venue]));
+  for (const [id,venue] of Object.entries(state.overrides)) result.set(id,venue);
+  return [...result.values()];
+};
+const get = id => db().find(v=>v.id===id);
+const getPaper = id => state.papers.find(p=>p.id===id);
+const now = () => Date.now();
+function toast(message) {
+  const box = $('#toast');
+  box.textContent = message;
+  box.classList.add('shown');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>box.classList.remove('shown'),4200);
+}
+function persist(next, message) {
+  try { localStorage.setItem(dataKey,JSON.stringify(next)); }
+  catch { toast('Browser storage is unavailable or full. Changes could not be saved.'); return false; }
+  state = next;
+  if (message) toast(message);
+  return true;
+}
+const mark = (name,label='',css='btn',attrs='') => `<button type="button" class="${css}" ${attrs}>${name?icon(name):''}${label?esc(label):''}</button>`;
+const nav = (view,label,css='') => `<a class="${css}" href="#${view}">${esc(label)}</a>`;
+const action = (key,id='') => `data-action="${key}"${id?' data-id="'+esc(id)+'"':''}`;
+const badge = (label,color='') => `<span class="badge ${color}">${esc(label)}</span>`;
+const check = (name,label,value) => `<label class="check"><input type="checkbox" name="${name}" ${value?'checked':''}> ${esc(label)}</label>`;
+function counter(event,compact=false) {
+  if (!event) return '';
+  return `<span class="countdown" data-until="${event.ts}" data-compact="${compact?1:0}" data-estimate="${event.item.time?0:1}"></span>`;
+}
+function tick() {
+  document.querySelectorAll('[data-until]').forEach(node=>{
+    const diff = Number(node.dataset.until)-now();
+    const mins = Math.max(0,Math.floor(diff/60000));
+    const days = Math.floor(mins/1440), hours = Math.floor(mins/60)%24;
+    node.dataset.urgency = diff <= 0 ? 'past' : diff < 7*DAY ? 'urgent' : diff < 30*DAY ? 'soon' : 'open';
+    node.textContent = diff <= 0 ? 'Closed' : node.dataset.estimate==='1' ? (days ? `≈ ${days}d left` : 'Due today · verify cutoff') : node.dataset.compact==='1' ? `${days}d ${hours}h` : `${days}d ${hours}h ${mins%60}m`;
+  });
+}
+const labelEvent = event => event.kind==='paper' && event.venue.track==='Artifact' ? 'Artifact submission' : DATE_NAMES[event.kind];
+const eventDate = event => event.item.time ? localFmt.format(event.ts) : `${dateOnly(event.item.date)} · cutoff unconfirmed`;
+const dateTile = event => {
+  const k = event.key;
+  return `<span class="date-tile"><span>${dateOnly(k,{month:'short'})}</span><strong>${Number(k.slice(-2))}</strong></span>`;
+};
+function nextOf(venue, t=now()) {
+  return allEvents(venue).find(e=>e.ts>t && ['paper','abstract'].includes(e.kind)) || allEvents(venue).find(e=>e.ts>t);
+}
+function ordered(venues) {
+  return [...venues].sort((a,b)=>{
+    const at=nextOf(a)?.ts,bt=nextOf(b)?.ts;
+    return (at ?? Infinity)-(bt ?? Infinity) || (allEvents(b).at(-1)?.ts ?? 0)-(allEvents(a).at(-1)?.ts ?? 0) || a.name.localeCompare(b.name);
+  });
+}
+function selectOptions(values,chosen='',placeholder='') {
+  return (placeholder?`<option value="">${esc(placeholder)}</option>`:'')+values.map(v=>{
+    const [value,label] = Array.isArray(v)?v:[v,v];
+    return `<option value="${esc(value)}" ${String(value)===String(chosen)?'selected':''}>${esc(label)}</option>`;
+  }).join('');
+}
+function header() {
+  $('#sidebar').innerHTML = `<a class="brand" href="#dashboard"><img src="compass.svg" alt=""><span>Venue Compass<small>SE Research Workspace</small></span></a>
+    <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:''}</a>`).join('')}</div>
+    <div class="nav-group secondary"><div class="nav-label">PREFERENCES</div>${mark('settings','Data & settings','nav-item',action('settings'))}</div>
+    <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>Papers stay in this browser</small></div></div>`;
+  $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
+}
+const metric = (glyph,value,label,text,color) => `<div class="metric panel"><span class="metric-icon ${color}">${icon(glyph)}</span><div class="metric-value">${esc(value)}</div><strong>${esc(label)}</strong><small>${esc(text)}</small></div>`;
+const empty = (glyph,title,copy,buttons='') => `<div class="empty"><span class="empty-icon">${icon(glyph)}</span><strong>${esc(title)}</strong><p>${esc(copy)}</p>${buttons}</div>`;
+const panelTitle = (title,subtitle,button='')=>`<div class="panel-title"><div><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>${button}</div>`;
+function venueRow(e) {
+  return `<button type="button" class="deadline-row" ${action('venue',e.venue.id)}>${dateTile(e)}<span class="deadline-name"><strong>${esc(e.venue.name)} ${badge(e.venue.rank==='Unranked'?'':e.venue.rank,'rank')}</strong><small>${esc(e.venue.track)} · ${esc(labelEvent(e))}</small></span>${counter(e)}${icon('chev')}</button>`;
+}
+function planned() {
+  const venues = db();
+  return state.papers.map(paper=>({paper,plan:paperPlan(paper,venues,now())}));
+}
+function conflicts(plans) {
+  const groups = new Map();
+  plans.filter(p=>p.plan?.target).forEach(p=>{
+    const key = weekKey(p.plan.target);
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(p);
+  });
+  return [...groups].filter(([,items])=>items.length>1).map(([week,items])=>{
+    const same = new Set(items.map(p=>p.plan.target.key)).size < items.length;
+    return `<div class="conflict">${icon('warning')}<span><strong>${same?'Shared deadline date':'Deadlines in the same week'}.</strong> ${esc(items.map(p=>p.paper.title).join(', '))} · Week of ${dateOnly(week,{month:'short',day:'numeric'})}</span></div>`;
+  }).join('');
+}
+function paperRow({paper,plan}) {
+  const risk = paperRisk(paper,plan?.target,now());
+  return `<button type="button" class="plan-row" ${action('paper',paper.id)}><span class="paper-glyph">${icon('papers')}</span><span class="deadline-name"><strong>${esc(paper.title)}</strong><small>${esc(plan?.venue.name || paper.status)}${plan?.target?' · '+esc(labelEvent(plan.target)):plan?.venue.rolling?' · Rolling submissions':''}</small><span class="progress"><span style="width:${Number(paper.progress)}%"></span></span></span><span class="plan-state">${counter(plan?.target,true)}${risk?badge(risk,risk==='On track'?'success':'warm'):badge(paper.status)}</span></button>`;
+}
+function timeline(plans) {
+  const lanes = plans.filter(p=>p.plan?.target);
+  const start = now();
+  const finish = Math.max(start+28*DAY,...lanes.map(x=>x.plan.target.ts));
+  const markers = Array.from({length:5},(_,i)=>dayFmt.format(start+(finish-start)*i/4));
+  return `<section class="panel timeline">${panelTitle('Submission timeline','Compare your papers across target dates.',nav('calendar','Open calendar','text-btn'))}
+  <div class="timeline-scroll"><div class="timeline-inner"><div class="timeline-axis"><span>Paper</span><div>${markers.map(m=>`<span>${esc(m)}</span>`).join('')}</div></div>
+  ${lanes.length?lanes.map(({paper,plan})=>{
+    const width = Math.max(2,(plan.target.ts-start)/(finish-start)*100);
+    return `<button class="timeline-row" type="button" ${action('paper',paper.id)}><span>${esc(paper.title)}</span><span class="lane"><span class="bar" style="width:${width}%"><span style="width:${Number(paper.progress)}%"></span><i></i></span></span><span class="lane-note">${esc(plan.venue.name)} · ${esc(dayFmt.format(plan.target.ts))}</span></button>`;
+  }).join(''):'<div class="timeline-empty">Add a candidate venue to a paper to see its target here.</div>'}</div></div></section>`;
+}
+function dashboard() {
+  const venues = db();
+  const starred = venues.filter(v=>state.stars.includes(v.id));
+  const events = starred.map(v=>nextOf(v)).filter(Boolean).sort((a,b)=>a.ts-b.ts);
+  const plans = planned(), active = plans.filter(p=>!['Accepted','Rejected'].includes(p.paper.status)).length;
+  const near = venues.flatMap(allEvents).filter(e=>['paper','abstract'].includes(e.kind) && e.ts>now() && e.ts-now()<30*DAY).length;
+  const heroEvent = events[0];
+  return `<section class="hero"><div class="hero-content"><div class="eyebrow"><span></span> RESEARCH SUBMISSION PLANNER</div><h1>Plan your next<br>submission.</h1><p>Track software engineering deadlines and find the right venue for every paper.</p><div class="hero-actions">${nav('venues','Explore venues','btn primary')}${nav('calendar','View calendar','btn hero-secondary')}</div></div>
+  <div class="hero-art" aria-hidden="true"><div class="orbital ring1"></div><div class="orbital ring2"></div><div class="orbital ring3"></div><div class="orbit-dot one"></div><div class="orbit-dot two"></div><div class="orbit-dot three"></div><div class="decor-card back"></div><div class="decor-card front"><span class="decor-icon">${icon('calendar')}</span><span class="decor-label">NEXT STARRED DEADLINE</span><strong>${esc(heroEvent?.venue.name || 'Your shortlist')}</strong><div class="decor-line"></div><span>${heroEvent?esc(dateOnly(heroEvent.key,{weekday:'short',month:'short',day:'numeric'}))+' · '+esc(labelEvent(heroEvent)):'Star a venue to get started'}</span></div><span class="art-cross">✦</span></div></section>
+  <section class="metrics" aria-label="Workspace summary">${metric('calendar',near,'Upcoming deadlines','Submission dates in the next 30 days','green')}${metric('star',starred.length,'Starred venues','Your research shortlist','yellow')}${metric('papers',active,'Active papers','Tracked in this browser','purple')}</section>
+  ${conflicts(plans)}<div class="dashboard-grid">
+  <section class="panel deadlines">${panelTitle('Upcoming deadlines','Next dates from your starred venues.',nav('venues','View venues','text-btn'))}
+  ${events.length?events.slice(0,4).map(venueRow).join(''):empty('star','No upcoming starred dates','Star venues in the tracker to follow their deadlines.')}</section>
+  <section class="panel submissions">${panelTitle('Submission plan','Targets and progress for your papers.',nav('papers','View papers','text-btn'))}
+  ${plans.length?plans.slice(0,4).map(paperRow).join(''):empty('papers','No papers yet','Add a paper and give it a first-choice venue and backups.',`<div class="button-row centered">${mark('plus','Add a paper','btn',action('new-paper'))}${mark('','Try a sample','text-btn',action('sample'))}</div>`)}</section></div>${timeline(plans)}`;
+}
+function pageHead(kicker,title,desc,buttons='') {
+  return `<div class="page-head"><div><div class="eyebrow"><span></span> ${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(desc)}</p></div><div class="button-row">${buttons}</div></div>`;
+}
+function selectedVenues() {
+  const q=filters.q.trim().toLowerCase();
+  return ordered(db().filter(v=>
+    (!filters.star || state.stars.includes(v.id)) &&
+    (!filters.kind || v.kind===filters.kind) && (!filters.track || v.track===filters.track) &&
+    (!filters.rank || v.rank===filters.rank) && (!filters.tag || v.tags.includes(filters.tag)) &&
+    (!q || [v.name,v.full,v.track,v.kind,v.rank,v.location,v.colocation,v.notes,...v.tags].join(' ').toLowerCase().includes(q))
+  ));
+}
+const filterControls = withSearch => {
+  const venues = db();
+  return `<form id="filters" class="panel filters" role="search">
+    <div class="filter-top">${withSearch?`<label class="search-field">${icon('search')}<input name="q" aria-label="Search venues" placeholder="Search acronym, location, or topic…" value="${esc(filters.q)}"></label>`:''}
+    ${check('star','Starred only',filters.star)}${check('past','Show past deadlines',filters.past)}
+    ${mark('','Reset','text-btn',action('reset-filters'))}</div>
+    <div class="filter-grid">${[['kind','Type',KINDS],['track','Track',[...new Set(venues.map(v=>v.track))].sort()],['rank','CORE rank',RANKS],['tag','Topic',[...new Set(venues.flatMap(v=>v.tags))].sort()]].map(([name,label,options])=>`<label>${label}<select name="${name}">${selectOptions(options,filters[name],'All '+(name==='kind'?'types':name==='rank'?'ranks':name==='tag'?'topics':'tracks'))}</select></label>`).join('')}</div></form>`;
+};
+function venueCard(v) {
+  const events = allEvents(v);
+  const active = nextOf(v);
+  const displayed = active || events.filter(e=>e.kind==='paper').at(-1) || events.at(-1);
+  const starred = state.stars.includes(v.id);
+  const subtitle = v.kind==='Journal special issue' ? v.full : [v.full,v.location].filter(Boolean).join(' · ');
+  return `<article class="panel venue-card ${displayed && displayed.ts<=now()?'past':''}"><div class="venue-main">
+    <div class="venue-badges">${badge(v.kind,'success')}${badge(v.track)}${badge(v.rank==='Unranked'?'Unranked':'CORE '+v.rank,'rank')}${v.ccf?badge('CCF '+v.ccf):''}</div>
+    <button type="button" class="heading-button" ${action('venue',v.id)}><h2>${esc(v.name)}</h2></button><p>${esc(subtitle)}</p><div class="tags">${v.tags.slice(0,7).map(t=>badge(t)).join('')}</div></div>
+    <div class="venue-when">${displayed?`<strong>${esc(labelEvent(displayed))} · ${esc(dateOnly(displayed.key,{month:'short',day:'numeric'}))}</strong>${counter(displayed)}`:badge(v.rolling?'Rolling submissions':'Dates TBA','success')}</div>
+    <div class="venue-tools">${mark('star','',`icon-btn ${starred?'starred':''}`,action('star',v.id)+` aria-label="${starred?'Unstar':'Star'} ${esc(v.name)}" aria-pressed="${starred}"`)}${mark('chev','','icon-btn',action('venue',v.id)+' aria-label="Venue details"')}</div></article>`;
+}
+function venueResults() {
+  const shown = selectedVenues().filter(v=>filters.past || nextOf(v) || !allEvents(v).length);
+  return `<div class="results-line"><span><strong>${shown.length}</strong> ${shown.length===1?'venue':'venues'} <span class="muted">· nearest deadline first</span></span><span>${icon('globe')} ${esc(zone)}</span></div>
+  <div class="venue-list">${shown.length?shown.map(venueCard).join(''):empty('search','No matching venues','Adjust your filters or add a venue.')}</div>`;
+}
+function venuesView() {
+  return pageHead('VENUE DIRECTORY','Venue tracker','Find calls for papers and keep your shortlist current.',mark('down','Export iCal','btn',action('export-ics'))+mark('plus','Add venue','btn primary',action('new-venue'))) + filterControls(true) + `<div id="venue-results">${venueResults()}</div>`;
+}
+function calendarView() {
+  const first = new Date(month.getFullYear(),month.getMonth(),1);
+  const offset = (first.getDay()+6)%7;
+  const events = selectedVenues().flatMap(allEvents).filter(e=>filters.past || e.ts>now()).sort((a,b)=>a.ts-b.ts);
+  const byDate = Map.groupBy ? Map.groupBy(events,e=>e.key) : events.reduce((m,e)=>{m.set(e.key,[...(m.get(e.key)||[]),e]);return m;},new Map());
+  const days = Array.from({length:42},(_,i)=>new Date(first.getFullYear(),first.getMonth(),i-offset+1));
+  return pageHead('DEADLINE CALENDAR','Calendar','Abstracts, submissions, notifications, and camera-ready dates.',mark('down','Export iCal','btn',action('export-ics'))) + filterControls(true)+`<section class="panel calendar-panel">
+  <div class="panel-title"><div><h2>${esc(monthFmt.format(first))}</h2><p>Local dates · ${esc(zone)}</p></div><div class="button-row">${mark('prev','','icon-btn',action('month-prev')+' aria-label="Previous month"')}${mark('','Today','btn',action('month-today'))}${mark('chev','','icon-btn',action('month-next')+' aria-label="Next month"')}</div></div>
+  <div class="calendar-scroll"><div class="calendar-grid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<strong class="weekday">${d}</strong>`).join('')}${days.map(d=>{
+    const k=localKey(d); const items=byDate.get(k)||[];
+    return `<div class="calendar-day ${d.getMonth()!==first.getMonth()?'outside':''}"><span class="daynum ${k===localKey(now())?'today-date':''}">${d.getDate()}</span>${items.slice(0,3).map(e=>`<button class="calendar-event ${e.kind} ${e.ts<=now()?'past':''}" type="button" ${action('venue',e.venue.id)} title="${esc(titleEvent(e))}">${esc(e.venue.name)} · ${esc(labelEvent(e))}</button>`).join('')}${items.length>3?mark('',`+${items.length-3} more`,'text-btn',action('day',k)):''}</div>`;
+  }).join('')}</div></div><div class="calendar-legend">${Object.entries(DATE_NAMES).map(([k,v])=>`<span class="${k}">${esc(v)}</span>`).join('')}</div></section>`;
+}
+function papersView() {
+  const plans = planned();
+  return pageHead('PRIVATE WORKSPACE','My papers','Track manuscripts, rank candidate venues, and review submission history.',mark('down','Export backup','btn',action('export-backup'))) + conflicts(plans) +
+    (plans.length?`<div class="paper-grid">${plans.map(x=>`<section class="panel paper-card"><div class="venue-badges">${badge(x.paper.status,'success')}${badge(x.paper.type)}${x.paper.sample?badge('Sample'):''}</div><div class="paper-card-row">${paperRow(x)}</div><div class="paper-card-foot">${esc(x.paper.candidates.length)} candidate${x.paper.candidates.length===1?'':'s'} · ${esc(x.paper.progress)}% complete ${mark('edit','Edit','text-btn',action('edit-paper',x.paper.id))}</div></section>`).join('')}</div>`:
+    `<section class="panel">${empty('papers','No papers yet','Create your first paper or try an example. Paper data stays on this browser.',`<div class="button-row centered">${mark('plus','Add a paper','btn primary',action('new-paper'))}${mark('','Try a sample','btn',action('sample'))}</div>`)}</section>`) + timeline(plans);
+}
+function render() {
+  current=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'dashboard';
+  document.documentElement.dataset.theme=state.theme;
+  header();
+  const body=({dashboard,venues:venuesView,calendar:calendarView,papers:papersView})[current]();
+  $('#main').innerHTML=(catalogError?'<p class="conflict">The bundled catalog could not be loaded. Local edits are still available.</p>':'')+body;
+  tick();
+}
+
+function modal(title,content,subtitle='') {
+  const dialog = $('#dialog');
+  dialog.innerHTML = `<div class="dialog-head"><div><h2 id="dialog-title">${esc(title)}</h2>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div>${mark('close','','icon-btn',action('close')+' aria-label="Close dialog"')}</div><div class="dialog-body">${content}</div>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop=0;
+  tick();
+}
+const field = (label,name,value='',options={}) => `<label class="${options.wide?'wide':''}">${esc(label)}<input type="${options.type || 'text'}" name="${name}" value="${esc(value)}" ${options.required?'required':''} ${options.attrs || ''}></label>`;
+const area = (label,name,value='') => `<label class="wide">${esc(label)}<textarea name="${name}" rows="3">${esc(value)}</textarea></label>`;
+const pick = (label,name,values,value='',placeholder='') => `<label>${esc(label)}<select name="${name}">${selectOptions(values,value,placeholder)}</select></label>`;
+const formEnd = (label,tail='')=>`<p class="form-error" role="alert"></p><div class="form-actions">${tail}<button class="btn primary" type="submit">${esc(label)}</button></div>`;
+const formSection = (title,button='')=>`<div class="form-section"><h3>${esc(title)}</h3>${button}</div>`;
+const removeBtn = mark('close','','icon-btn',action('remove-row')+' aria-label="Remove row"');
+const detailsList = entries => `<dl class="metadata">${entries.filter(([,v])=>v).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+const fmtSource = e => e.item.time ? `${dateOnly(e.item.date)} · ${e.item.time} ${e.item.zone||'AoE'}` : 'Source gives a calendar date';
+function googleLink(e) {
+  const dates = e.item.time ? `${stampICS(e.ts)}/${stampICS(e.ts+60000)}` :
+    `${e.item.date.replaceAll('-','')}/${new Date(Date.parse(e.item.date+'T00:00:00Z')+DAY).toISOString().slice(0,10).replaceAll('-','')}`;
+  const params = new URLSearchParams({action:'TEMPLATE',text:titleEvent(e),dates,details:[e.venue.cfp,e.item.time?'':'Confirm the exact cutoff with the CFP.'].filter(Boolean).join('\n')});
+  return link('https://calendar.google.com/calendar/render?'+params,'Add to Google Calendar','text-btn');
+}
+function venueDetail(v) {
+  const favored = state.stars.includes(v.id);
+  const events=allEvents(v);
+  modal(v.name,`<div class="venue-badges">${badge(v.kind,'success')}${badge(v.track)}${badge('CORE '+v.rank,'rank')}${v.ccf?badge('CCF '+v.ccf):''}</div>
+    <div class="detail-actions">${mark('star',favored?'Starred':'Star venue',`btn ${favored?'starred':''}`,action('star-detail',v.id)+' aria-pressed="'+favored+'"')}${mark('edit','Edit venue','btn',action('edit-venue',v.id))}${mark('down','Download iCal','btn',action('ics-one',v.id)+(events.length?'':' disabled'))}</div>
+    <div class="button-row source-links">${link(v.cfp,'Call for papers','text-btn')}${link(v.submission,'Submission portal','text-btn')}${link(v.website,'Venue website','text-btn')}</div>
+    ${detailsList([['Location',v.location],['Event dates',v.event],['Co-location',v.colocation],['Page limit / format',v.format||v.pages],['Review model',v.review],['Paper types',v.types.join(', ')]])}
+    ${v.notes?`<p class="detail-notes">${esc(v.notes)}</p>`:''}<div class="tags">${v.tags.map(t=>badge(t)).join('')}</div>
+    ${v.rounds.length?v.rounds.map((round,i)=>{
+      const roundEvents=events.filter(e=>e.roundIndex===i);
+      const shown=filters.past||current==='dashboard'||current==='papers'?roundEvents:roundEvents.filter(e=>e.ts>now());
+      return `<section class="detail-section"><h3>${esc(round.label)} ${round.required?badge('Abstract required','warm'):''}</h3>
+      ${shown.length?shown.map(e=>`<div class="event-detail ${e.ts<=now()?'past':''}"><div><strong>${esc(labelEvent(e))}</strong><small>${esc(eventDate(e))}</small><small>${esc(fmtSource(e))}</small></div><div>${counter(e)}${googleLink(e)}</div></div>`).join(''):'<p class="muted">No visible deadlines in this round.</p>'}</section>`;
+    }).join(''):`<p class="detail-notes">${v.rolling?'Rolling submissions.':'Dates to be announced.'}</p>`}`,v.full);
+}
+function roundRow(round={id:uid(),label:'',required:false,dates:{}}) {
+  return `<fieldset data-round data-repeat data-key="${esc(round.id ?? uid())}"><legend>Submission round</legend><div class="repeat-head">${field('Round label','round-label',round.label,{attrs:'placeholder="Round 1"'})}${removeBtn}</div>${check('required','Abstract / registration required',round.required)}
+  <div class="deadline-fields">${Object.entries(DATE_NAMES).map(([key,label])=>{
+    const item=round.dates[key]||{};
+    return `<div class="deadline-field">${field(label,key+'-date',item.date,{type:'date'})}${field('Cutoff time',key+'-time',item.time,{type:'time',attrs:'step="1"'})}${field('Timezone',key+'-zone',item.zone||'AoE',{attrs:'placeholder="AoE" aria-label="'+label+' timezone"'})}</div>`;
+  }).join('')}</div></fieldset>`;
+}
+function venueForm(v={id:'',tags:[],types:[],rounds:[]}) {
+  modal(v.id?'Edit venue':'Add venue',`<form data-form="venue" data-id="${esc(v.id)}">
+  <div class="form-grid">${field('Acronym and year','name',v.name,{required:true,attrs:'placeholder="ICSE 2028"'})}${field('Full venue or issue name','full',v.full,{required:true})}
+  ${pick('Type','kind',KINDS,v.kind || 'Conference')}${field('Track','track',v.track||'Research',{required:true})}${pick('CORE rank','rank',RANKS,v.rank||'Unranked')}${field('CCF rank','ccf',v.ccf)}
+  ${field('City / country','location',v.location)}${field('Event dates','event',v.event,{attrs:'placeholder="Apr 29–May 7, 2028"'})}${field('Co-located with','colocation',v.colocation)}${field('Topic tags (comma-separated)','tags',v.tags.join(', '))}
+  ${field('Main-text page limit','pages',v.pages,{type:'number',attrs:'min="1" max="10000"'})}${field('Page format and reference allowance','format',v.format)}
+  ${field('Review model','review',v.review)}${field('CFP / track link','cfp',v.cfp,{type:'url'})}${field('Submission portal link','submission',v.submission,{type:'url'})}${field('Venue website link','website',v.website,{type:'url'})}${area('Notes','notes',v.notes)}</div>
+  <div class="check-group"><strong>Eligible paper types</strong>${TYPES.map(t=>check('type-'+t,t,v.types.includes(t))).join('')}</div>${check('rolling','Accepts rolling submissions',v.rolling)}
+  ${formSection('Deadlines',mark('plus','Add round','btn',action('add-round')))}<p class="muted">Use AoE (UTC−12), an offset such as UTC+05:30, or an IANA zone such as America/New_York. Leave the time blank if the CFP gives only a date.</p>
+  <div id="rounds">${(v.rounds.length?v.rounds.map((r,i)=>({...r,id:r.id??String(i)})):[undefined]).map(roundRow).join('')}</div>
+  ${formEnd('Save venue',state.overrides[v.id]?mark('','Reset local entry','btn danger',action('revert-venue',v.id)):'')}</form>`,'Edits are stored in this browser. Export venue JSON to update your repository.');
+}
+function milestoneRow(m={title:'',date:'',done:false}) {
+  return `<div data-repeat data-milestone class="repeat-row">${field('Milestone','milestone-title',m.title)}${field('Target date','milestone-date',m.date,{type:'date'})}${check('milestone-done','Done',m.done)}${removeBtn}</div>`;
+}
+function paperForm(p={id:'',title:'',tags:[],milestones:[],progress:0,status:'Idea',type:'Full'}) {
+  modal(p.id?'Edit paper':'New paper',`<form data-form="paper" data-id="${esc(p.id)}"><div class="form-grid">
+  ${field('Working title','title',p.title,{required:true,wide:true,attrs:'maxlength="180"'})}${area('Description / abstract','description',p.description)}
+  ${field('Co-authors','authors',p.authors)}${field('Research tags (comma-separated)','tags',p.tags.join(', '))}
+  ${pick('Status','status',STAGES,p.status)}${pick('Paper type','type',TYPES,p.type)}
+  ${field('Progress (%)','progress',p.progress,{type:'number',required:true,attrs:'min="0" max="100"'})}${field('Estimated main-text pages','pages',p.pages,{type:'number',attrs:'min="1" max="10000"'})}
+  ${field('Overleaf link','overleaf',p.overleaf,{type:'url'})}${field('GitHub link','github',p.github,{type:'url'})}${field('Data folder link','data',p.data,{type:'url'})}${area('Notes','notes',p.notes)}</div>
+  ${formSection('Milestones',mark('plus','Add milestone','btn',action('add-milestone')))}<div id="milestones">${p.milestones.map(milestoneRow).join('')}</div>
+  ${formEnd('Save paper',p.id?mark('','Delete paper','btn danger',action('delete-paper',p.id)):'')}</form>`,'Saved in this browser’s private workspace.');
+}
+function labelVenue(v) {
+  return [v.name,v.kind==='Journal special issue'?v.full:v.track].filter(Boolean).join(' · ');
+}
+function roundOptions(v,chosen) {
+  return selectOptions((v?.rounds || []).map((r,i)=>[r.id??String(i),r.label]),chosen,'Next open round');
+}
+function candidateRow(c={venue:'',round:'',abstractDone:false}) {
+  const v=get(c.venue);
+  const options=ordered(db()).map(row=>[row.id,labelVenue(row)]);
+  if (c.venue && !v) options.push([c.venue,'Venue unavailable']);
+  return `<div data-repeat data-candidate class="candidate-row"><span class="candidate-position"></span><div class="form-grid">
+  ${pick('Candidate venue','candidate-venue',options,c.venue,'Choose a venue')}
+  <label>Submission round<select name="candidate-round">${roundOptions(v,c.round)}</select></label></div>
+  ${check('abstract-done','Abstract already registered',c.abstractDone)}<div class="button-row">${mark('','Move up','text-btn',action('move-up'))}${mark('','Move down','text-btn',action('move-down'))}${removeBtn}</div></div>`;
+}
+function positions() {
+  document.querySelectorAll('[data-candidate]').forEach((r,i)=>r.querySelector('.candidate-position').textContent=i===0?'First choice':`Backup ${i}`);
+}
+function candidateForm(p) {
+  modal('Rank candidate venues',`<form data-form="candidates" data-id="${esc(p.id)}"><p class="muted">The highest-ranked eligible venue becomes the target. For mandatory abstracts, mark registration complete to move the target to the full paper.</p><div id="candidate-list">${(p.candidates.length?p.candidates:[undefined]).map(candidateRow).join('')}</div>
+  ${mark('plus','Add candidate','btn',action('add-candidate'))}${formEnd('Save candidates',mark('','Back to paper','btn',action('paper',p.id)))}</form>`,p.title);
+  positions();
+}
+function historyForm(p,existing) {
+  const history=existing||{id:'',venue:paperPlan(p,db(),now())?.venue.id||'',date:localKey(now()),outcome:'Submitted',notes:''};
+  const options=ordered(db()).map(v=>[v.id,labelVenue(v)]);
+  if (history.venue && !get(history.venue)) options.push([history.venue,history.venueName||'Venue unavailable']);
+  modal(history.id?'Edit submission':'Log submission',`<form data-form="history" data-id="${esc(p.id)}" data-entry="${esc(history.id)}"><div class="form-grid">
+  <label>Venue<select name="venue">${selectOptions(options,history.venue,'Venue outside the tracker')}</select></label>
+  ${field('Venue name (if outside tracker)','venue-name',history.venueName)}
+  ${field('Submission date','date',history.date,{type:'date',required:true})}${pick('Outcome','outcome',OUTCOMES,history.outcome)}
+  ${field('Decision date','decision',history.decision,{type:'date'})}${area('Review notes','notes',history.notes)}</div>
+  ${check('update-status','Update paper status to this outcome',true)}
+  ${formEnd('Save submission',mark('','Back to paper','btn',action('paper',p.id)))}</form>`,p.title);
+}
+function paperDetail(p) {
+  const plan=paperPlan(p,db(),now());
+  const risk=paperRisk(p,plan?.target,now());
+  const best=matches(p,db(),now());
+  modal(p.title,`<div class="venue-badges">${badge(p.status,'success')}${badge(p.type)}${p.sample?badge('Sample'):''}${badge(p.progress+'% complete')}</div>
+  <div class="detail-actions">${mark('edit','Edit paper','btn',action('edit-paper',p.id))}${mark('target','Rank candidates','btn',action('rank-paper',p.id))}${mark('plus','Log submission','btn',action('log-paper',p.id))}</div>
+  ${p.description?`<p class="detail-notes">${esc(p.description)}</p>`:''}
+  ${detailsList([['Co-authors',p.authors],['Estimated pages',p.pages]])}
+  <div class="tags">${p.tags.map(t=>badge(t)).join('')}</div>
+  <div class="button-row source-links">${link(p.overleaf,'Overleaf','text-btn')}${link(p.github,'GitHub','text-btn')}${link(p.data,'Data folder','text-btn')}</div>
+  ${p.notes?`<p class="detail-notes">${esc(p.notes)}</p>`:''}
+  <section class="detail-section"><h3>${p.status==='Rejected'?'Rejection fallback':'Next target'}</h3>
+  ${plan?`<div class="event-detail"><div><strong>${esc(labelVenue(plan.venue))}</strong><small>${plan.rank===1?'First choice':`Backup ${plan.rank-1}`} · ${plan.target?esc(eventDate(plan.target)):'Rolling submissions'}</small>${plan.target?`<small>${esc(labelEvent(plan.target))} · ${esc(plan.target.round.label)}</small>`:''}</div><div>${counter(plan.target)}${risk?badge(risk,risk==='On track'?'success':'warm'):''}</div></div>`: `<p class="muted">${['Submitted','Under review','Major revision','Minor revision','Accepted'].includes(p.status)?'Paper is past the planning stage.':'No eligible candidate deadline is open.'}</p>`}
+  ${p.status==='Rejected' && !p.history.some(h=>h.outcome==='Rejected')?'<p class="muted">Log the rejected venue to exclude it from the fallback.</p>':''}
+  ${p.candidates.length?`<ol class="candidates-display">${p.candidates.map(c=>{
+    const v=get(c.venue);
+    const declined=p.history.some(h=>h.venue===c.venue&&h.outcome==='Rejected');
+    const chosen=v?.rounds.find((r,i)=>String(r.id??i)===String(c.round));
+    const upcoming=v && targets(v,now(),c.abstractDone).find(e=>!c.round||String(e.round.id??e.roundIndex)===String(c.round));
+    return `<li>${v?mark('',labelVenue(v),'text-btn',action('venue',v.id)):esc('Venue unavailable')}${chosen?' · '+esc(chosen.label):''} <small>${declined?'Rejected':upcoming?esc(eventDate(upcoming)):v?.rolling?'Rolling':'No open submission'}</small></li>`;
+  }).join('')}</ol>`:''}</section>
+  <section class="detail-section"><h3>Matching venues</h3>
+  ${best.length?best.map(x=>`<div class="event-detail"><div><strong>${esc(labelVenue(x.venue))}</strong><small>${esc(x.shared.join(', '))} · ${x.target?esc(eventDate(x.target)):'Rolling submissions'}</small><small>${x.venue.pages?`${x.venue.pages} main-text pages`:'Check page limit in CFP'} · CORE ${esc(x.venue.rank)}</small></div><div>${mark('plus','Add backup','btn',action('add-backup',p.id)+' data-venue="'+esc(x.venue.id)+'"')}</div></div>`).join(''):`<p class="muted">${p.tags.length?'No additional open venues match this paper’s tags, type, and known page limits.':'Add topic tags to see matching venues.'}</p>`}</section>
+  <section class="detail-section"><h3>Milestones</h3>${p.milestones.length?p.milestones.map((m,i)=>`<label class="milestone-item"><input type="checkbox" data-milestone-index="${i}" data-paper="${esc(p.id)}" ${m.done?'checked':''}><span>${esc(m.title)}</span><small>${m.date?esc(dateOnly(m.date)):'No target date'}</small></label>`).join(''):'<p class="muted">No milestones yet.</p>'}</section>
+  <section class="detail-section"><h3>Submission history</h3>${p.history.length?[...p.history].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<div class="event-detail"><div><strong>${esc(h.venueName||get(h.venue)?.name||'Unknown venue')}</strong>
+  <small>${esc(dateOnly(h.date))} · ${esc(h.outcome)}${h.decision?' · Decision '+esc(dateOnly(h.decision)):''}</small>${h.notes?`<p class="detail-notes">${esc(h.notes)}</p>`:''}</div><div>${mark('edit','Edit','text-btn',action('edit-history',p.id)+' data-entry="'+esc(h.id)+'"')}</div></div>`).join(''):'<p class="muted">No submissions logged yet.</p>'}</section>`);
+}
+
+function download(filename,content,mime) {
+  const url = URL.createObjectURL(new Blob([content],{type:mime}));
+  const anchor = document.createElement('a');
+  anchor.href=url;
+  anchor.download=filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportCalendar(venues,filename,onlyVisible=false) {
+  const events=venues.flatMap(allEvents).filter(e=>!onlyVisible||filters.past||e.ts>now());
+  if (!events.length) return toast('There are no dates to export.');
+  download(filename,buildICS(events),'text/calendar;charset=utf-8');
+  toast(`Exported ${events.length} calendar entries.`);
+}
+function settings() {
+  modal('Data & settings',`<div class="settings-options">
+  <section><h3>Private backup</h3><p>Export your manuscripts, notes, ranked choices, submission history, venue edits, and stars. The JSON is readable by anyone who has the file.</p><div class="button-row">${mark('down','Export backup','btn primary',action('export-backup'))}${mark('','Import backup','btn',action('import-backup'))}</div></section>
+  <section><h3>Venue catalog</h3><p>Export the current venue catalog as JSON. To share your edits, replace the repository’s venues.json with this export.</p>${mark('down','Export venue JSON','btn',action('export-venues'))}</section>
+  <section><h3>Display</h3><p>Dates are displayed in ${esc(zone)}. AoE is UTC−12.</p>${mark(state.theme==='dark'?'sun':'moon',state.theme==='dark'?'Use light mode':'Use dark mode','btn',action('theme'))}</section>
+  <section><h3>Deadline reference</h3><p>The starter catalog is curated from venue calls and the SE Deadlines directory. Each entry links to its source.</p>${link('https://se-deadlines.github.io/','SE Deadlines','text-btn')}</section>
+  </div>`);
+}
+function savePaper(p,message,open=true) {
+  const all = state.papers.some(x=>x.id===p.id) ? state.papers.map(x=>x.id===p.id?p:x) : [...state.papers,p];
+  if (!persist({...state,papers:all},message)) return;
+  render();
+  if (open) paperDetail(p);
+}
+function sample() {
+  const p={id:uid(),title:'Example · Evaluating AI-assisted test generation',description:'A fictional example for exploring venue matching, milestones and ranked backups.',authors:'',tags:['testing','empirical','AI4SE'],status:'Writing',progress:55,type:'Full',pages:10,notes:'Sample workspace data.',sample:true,
+    milestones:[{title:'Complete experiments',date:'',done:true},{title:'Draft results',date:localKey(now()+7*DAY),done:false},{title:'Prepare replication package',date:'',done:false}],
+    candidates:['issta27','ease27','icse28'].map(venue=>({venue,round:'',abstractDone:false})),history:[]};
+  savePaper(p,'Sample paper added.');
+}
+function readFilters() {
+  const f = new FormData($('#filters'));
+  for (const key of ['q','kind','track','rank','tag']) filters[key]=String(f.get(key)||'');
+  for (const key of ['past','star']) filters[key]=f.has(key);
+  if (current==='venues') {
+    $('#venue-results').innerHTML=venueResults();
+    tick();
+    return;
+  }
+  const active=document.activeElement;
+  const name=active?.name;
+  const caret=active?.selectionStart;
+  render();
+  const replacement=name ? $('#filters').elements.namedItem(name) : null;
+  if (replacement) {
+    replacement.focus();
+    if (caret !== null && caret !== undefined && name==='q') replacement.setSelectionRange(caret,caret);
+  }
+}
+document.addEventListener('click',event=>{
+  if (event.target===$('#dialog')) {
+    const box=$('#dialog').getBoundingClientRect();
+    if (event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom) $('#dialog').close();
+  }
+  if (event.target.closest('#sidebar a')) $('#sidebar').classList.remove('mobile-open');
+  const button=event.target.closest('[data-action]');
+  if (!button) return;
+  const {action:key,id}=button.dataset;
+  const row=button.closest('[data-repeat]');
+  const paper=id?getPaper(id):null;
+  switch (key) {
+    case 'menu': $('#sidebar').classList.toggle('mobile-open'); break;
+    case 'close': $('#dialog').close(); break;
+    case 'theme':
+      if (persist({...state,theme:state.theme==='dark'?'light':'dark'})) {
+        render();
+        if ($('#dialog').open) settings();
+      }
+      break;
+    case 'settings': settings(); break;
+    case 'sample': sample(); break;
+    case 'venue': if (get(id)) venueDetail(get(id)); break;
+    case 'new-venue': venueForm(); break;
+    case 'edit-venue': if (get(id)) venueForm(get(id)); break;
+    case 'star':
+    case 'star-detail': {
+      const has=state.stars.includes(id);
+      if (persist({...state,stars:has?state.stars.filter(x=>x!==id):[...state.stars,id]},has?'Removed from starred venues.':'Venue starred.')) {
+        render();
+        if (key==='star-detail') venueDetail(get(id));
+        else [...document.querySelectorAll('[data-action="star"]')].find(b=>b.dataset.id===id)?.focus();
+      }
+      break;
+    }
+    case 'export-ics':
+      modal('Export iCal',`<p>Download a calendar file for Google Calendar, Outlook, or Apple Calendar.</p><div class="button-row">${mark('down','All deadlines','btn primary',action('ics-all'))}${mark('down','Current filters','btn',action('ics-filtered'))}</div><p class="muted">The filtered export follows your filters across all months. Dates with unconfirmed times are all-day entries.</p>`);
+      break;
+    case 'ics-all': exportCalendar(db(),'venue-compass-all.ics'); break;
+    case 'ics-filtered': exportCalendar(selectedVenues(),'venue-compass-filtered.ics',true); break;
+    case 'ics-one': if (get(id)) exportCalendar([get(id)],'venue-compass-venue.ics'); break;
+    case 'reset-filters': Object.assign(filters,{q:'',kind:'',track:'',rank:'',tag:'',past:false,star:false}); render(); break;
+    case 'month-today': month=new Date(); render(); break;
+    case 'month-prev': month=new Date(month.getFullYear(),month.getMonth()-1,1); render(); break;
+    case 'month-next': month=new Date(month.getFullYear(),month.getMonth()+1,1); render(); break;
+    case 'day': {
+      const items=selectedVenues().flatMap(allEvents).filter(e=>e.key===id&&(filters.past||e.ts>now())).sort((a,b)=>a.ts-b.ts);
+      modal(dateOnly(id),items.map(e=>venueRow(e)).join(''));
+      break;
+    }
+    case 'new-paper': paperForm(); break;
+    case 'paper': if (paper) paperDetail(paper); break;
+    case 'edit-paper': if (paper) paperForm(paper); break;
+    case 'rank-paper': if (paper) candidateForm(paper); break;
+    case 'log-paper': if (paper) historyForm(paper); break;
+    case 'edit-history': if (paper) historyForm(paper,paper.history.find(h=>h.id===button.dataset.entry)); break;
+    case 'add-backup':
+      if (paper && !paper.candidates.some(c=>c.venue===button.dataset.venue)) savePaper({...paper,candidates:[...paper.candidates,{venue:button.dataset.venue,round:'',abstractDone:false}]},'Backup venue added.');
+      break;
+    case 'add-milestone': $('#milestones').insertAdjacentHTML('beforeend',milestoneRow()); $('#milestones').lastElementChild.querySelector('input').focus(); break;
+    case 'add-round': $('#rounds').insertAdjacentHTML('beforeend',roundRow()); $('#rounds').lastElementChild.querySelector('input').focus(); break;
+    case 'add-candidate': $('#candidate-list').insertAdjacentHTML('beforeend',candidateRow()); positions(); $('#candidate-list').lastElementChild.querySelector('select').focus(); break;
+    case 'remove-row': row?.remove(); positions(); break;
+    case 'move-up': if (row?.previousElementSibling) row.previousElementSibling.before(row); positions(); button.focus(); break;
+    case 'move-down': if (row?.nextElementSibling) row.nextElementSibling.after(row); positions(); button.focus(); break;
+    case 'delete-paper':
+      if (paper && confirm(`Delete “${paper.title}” and its submission history?`) && persist({...state,papers:state.papers.filter(x=>x.id!==id)},'Paper deleted.')) {
+        $('#dialog').close(); render();
+      }
+      break;
+    case 'revert-venue': {
+      const original=seed.some(x=>x.id===id);
+      if (!original && state.papers.some(p=>p.candidates.some(c=>c.venue===id)||p.history.some(h=>h.venue===id))) return toast('Remove this venue from paper plans and history before deleting it.');
+      if (!confirm(original?'Restore the bundled venue entry?':'Delete this locally added venue?')) break;
+      const overrides={...state.overrides};
+      delete overrides[id];
+      if (persist({...state,overrides,stars:original?state.stars:state.stars.filter(x=>x!==id)},'Local venue edit removed.')) {
+        $('#dialog').close(); render();
+      }
+      break;
+    }
+    case 'export-backup': download('venue-compass-private-backup.json',JSON.stringify({version:1,...state},null,2),'application/json'); toast('Private backup exported.'); break;
+    case 'export-venues': download('venues.json',JSON.stringify(db(),null,2)+'\n','application/json'); toast('Venue catalog exported.'); break;
+    case 'import-backup': $('#import-private').click(); break;
+  }
+});
+document.addEventListener('input',e=>{
+  if (e.target.form?.id==='filters' && e.target.name==='q') {
+    clearTimeout(filterTimer);
+    filterTimer=setTimeout(()=>{if ($('#filters')) readFilters();},180);
+  }
+});
+document.addEventListener('change',e=>{
+  const input=e.target;
+  if (input.form?.id==='filters') readFilters();
+  if (input.name==='candidate-venue') {
+    const r=input.closest('[data-candidate]');
+    r.querySelector('[name="candidate-round"]').innerHTML=roundOptions(get(input.value),'');
+    r.querySelector('[name="abstract-done"]').checked=false;
+  }
+  if (input.matches('[data-milestone-index]')) {
+    const p=getPaper(input.dataset.paper);
+    const milestones=p.milestones.map((m,i)=>i===Number(input.dataset.milestoneIndex)?{...m,done:input.checked}:m);
+    savePaper({...p,milestones},input.checked?'Milestone completed.':'Milestone reopened.');
+  }
+});
+const valueOf=(container,name)=>container.querySelector(`[name="${name}"]`).value.trim();
+const checked=(container,name)=>container.querySelector(`[name="${name}"]`).checked;
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const form=e.target;
+  if (form.id==='filters') return readFilters();
+  const {form:kind,id}=form.dataset;
+  const data=new FormData(form);
+  const val=key=>String(data.get(key)??'').trim();
+  const p=getPaper(id);
+  const fail=message=>form.querySelector('.form-error').textContent=message;
+  fail('');
+  if (kind==='venue') {
+    const rounds=[];
+    for (const [i,row] of [...form.querySelectorAll('[data-round]')].entries()) {
+      const round={id:row.dataset.key,label:valueOf(row,'round-label')||`Round ${i+1}`,required:checked(row,'required'),dates:{}};
+      for (const key of Object.keys(DATE_NAMES)) {
+        const date=valueOf(row,key+'-date');
+        const time=valueOf(row,key+'-time');
+        const zone=valueOf(row,key+'-zone')||'AoE';
+        if (!date) continue;
+        const item={date,time,zone};
+        if (!Number.isFinite(deadlineStamp(item))) return fail(`${round.label}: ${DATE_NAMES[key]} has an invalid timezone or ambiguous local time. Use an explicit UTC offset if needed.`);
+        round.dates[key]=item;
+      }
+      if (round.required && (!round.dates.abstract || !round.dates.paper || deadlineStamp(round.dates.abstract)>deadlineStamp(round.dates.paper))) return fail('A mandatory abstract requires both dates, with the abstract due by the paper deadline.');
+      if (Object.keys(round.dates).length || valueOf(row,'round-label')) rounds.push(round);
+    }
+    if (!val('name')||!val('full')||!val('track')) return fail('Enter a venue acronym, full name, and track.');
+    const venue={id:id||uid(),rounds,tags:list(val('tags')),types:TYPES.filter(type=>data.has('type-'+type)),rolling:data.has('rolling'),pages:Number(val('pages'))||null};
+    for (const key of ['name','full','kind','track','rank','ccf','location','event','colocation','format','review','cfp','submission','website','notes']) venue[key]=val(key);
+    if (persist({...state,overrides:{...state.overrides,[venue.id]:venue}},'Venue saved locally.')) { render(); venueDetail(venue); }
+  } else if (kind==='paper') {
+    if (!val('title')) return fail('Enter a working title.');
+    const paper={...(p||{id:uid(),candidates:[],history:[]}),tags:list(val('tags')),progress:Number(val('progress')),pages:Number(val('pages'))||null};
+    for (const key of ['title','description','authors','status','type','overleaf','github','data','notes']) paper[key]=val(key);
+    paper.milestones=[...form.querySelectorAll('[data-milestone]')].map(r=>({title:valueOf(r,'milestone-title'),date:valueOf(r,'milestone-date'),done:checked(r,'milestone-done')})).filter(m=>m.title);
+    savePaper(paper,'Paper saved.');
+  } else if (kind==='candidates' && p) {
+    const candidates=[...form.querySelectorAll('[data-candidate]')].map(r=>({venue:valueOf(r,'candidate-venue'),round:valueOf(r,'candidate-round'),abstractDone:checked(r,'abstract-done')})).filter(c=>c.venue);
+    if (new Set(candidates.map(c=>c.venue+'|'+c.round)).size!==candidates.length) return fail('Choose each venue and round only once.');
+    savePaper({...p,candidates},'Candidate ranking saved.');
+  } else if (kind==='history' && p) {
+    if (!val('venue')&&!val('venue-name')) return fail('Choose a venue or enter its name.');
+    if (val('decision') && val('decision')<val('date')) return fail('The decision date must be on or after submission.');
+    const entry={id:form.dataset.entry||uid(),venue:val('venue'),venueName:val('venue')?(get(val('venue'))?labelVenue(get(val('venue'))):val('venue-name')):val('venue-name'),date:val('date'),outcome:val('outcome'),decision:val('decision'),notes:val('notes')};
+    const history=p.history.some(h=>h.id===entry.id)?p.history.map(h=>h.id===entry.id?entry:h):[...p.history,entry];
+    savePaper({...p,history,status:data.has('update-status')?entry.outcome:p.status},'Submission history saved.');
+  }
+});
+function validateBackup(x) {
+  const arr=(value,test)=>Array.isArray(value)&&value.every(test);
+  const str=value=>typeof value==='string';
+  const boolean=value=>typeof value==='boolean';
+  const plain=value=>value&&typeof value==='object'&&!Array.isArray(value);
+  const fields=(obj,keys)=>plain(obj)&&keys.every(k=>str(obj[k]));
+  const optDate=value=>!value||(str(value)&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(deadlineStamp({date:value,zone:'UTC'})));
+  const venue=v=>fields(v,['id','name','full','track','kind','rank'])&&KINDS.includes(v.kind)&&RANKS.includes(v.rank)&&arr(v.tags,str)&&arr(v.types,t=>TYPES.includes(t))&&arr(v.rounds,r=>fields(r,['label'])&&boolean(r.required)&&plain(r.dates)&&Object.entries(r.dates).every(([k,d])=>Object.hasOwn(DATE_NAMES,k)&&fields(d,['date','time','zone'])&&Number.isFinite(deadlineStamp(d))));
+  const paper=p=>fields(p,['id','title','status','type'])&&TYPES.includes(p.type)&&STAGES.includes(p.status)&&Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=100&&arr(p.tags,str)&&arr(p.milestones,m=>fields(m,['title','date'])&&boolean(m.done)&&optDate(m.date))&&arr(p.candidates,c=>fields(c,['venue','round'])&&boolean(c.abstractDone))&&arr(p.history,h=>fields(h,['id','venue','date','outcome'])&&OUTCOMES.includes(h.outcome)&&h.date&&optDate(h.date)&&optDate(h.decision));
+  return plain(x)&&x.version===1&&arr(x.papers,paper)&&new Set(x.papers.map(p=>p.id)).size===x.papers.length&&plain(x.overrides)&&Object.entries(x.overrides).every(([id,v])=>venue(v)&&id===v.id)&&arr(x.stars,str)&&['light','dark'].includes(x.theme);
+}
+$('#import-private').addEventListener('change',async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if (!file) return;
+  try {
+    const backup=JSON.parse(await file.text());
+    if (!validateBackup(backup)) return toast('This file is not a valid Venue Compass backup.');
+    if (!confirm(`Replace this browser’s workspace with the backup containing ${backup.papers.length} papers?`)) return;
+    const {papers,overrides,stars,theme}=backup;
+    if (persist({papers,overrides,stars,theme},'Private backup restored.')) { render(); settings(); }
+  } catch { toast('The backup could not be read.'); }
+});
+window.addEventListener('storage',e=>{
+  if (e.key!==dataKey) return;
+  try {
+    const next=e.newValue?JSON.parse(e.newValue):structuredClone(defaults);
+    if (validateBackup({version:1,...next})) {
+      state=next;
+      if (!$('#dialog').open) render();
+    }
+  } catch {}
+});
+window.addEventListener('hashchange',()=>{
+  if ($('#dialog').open) $('#dialog').close();
+  $('#sidebar').classList.remove('mobile-open');
+  render();
+  window.scrollTo(0,0);
+});
+try {
+  const response=await fetch('./venues.json');
+  if (!response.ok) throw new Error('Catalog unavailable');
+  seed=await response.json();
+} catch { catalogError=true; }
+render();
+setInterval(tick,10000);

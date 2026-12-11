@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Track software engineering venues and plan your next research submission.">
+<meta name="theme-color" content="#f5f7f4">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Venue Compass</title>
+<link rel="icon" href="compass.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="workspace">
+<header class="topbar" id="topbar"></header>
+<main id="main" tabindex="-1"><div class="loading">Loading Venue Compass…</div></main>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" accept="application/json,.json" id="import-private" hidden>
+</body>
+</html>
