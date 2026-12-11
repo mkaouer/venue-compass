@@ -1,5 +1,6 @@
 import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
 import {overleafProjectUrl,readOverleafSource} from './overleaf.mjs';
+import {venueWebsiteUrl,venueWebsiteKey,suggestVenueName} from './venue-website.mjs';
 
 const icons = {
  dashboard:'<rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/>',
@@ -210,7 +211,7 @@ function venueResults() {
   <div class="venue-list">${shown.length?shown.map(venueCard).join(''):empty('search','No matching venues','Adjust your filters or add a venue.')}</div>`;
 }
 function venuesView() {
-  return pageHead('VENUE DIRECTORY','Venue tracker','Find calls for papers and keep your shortlist current.',mark('down','Export iCal','btn',action('export-ics'))+mark('plus','Add venue','btn primary',action('new-venue'))) + filterControls(true) + `<div id="venue-results">${venueResults()}</div>`;
+  return pageHead('VENUE DIRECTORY','Venue tracker','Find calls for papers and keep your shortlist current.',mark('down','Export iCal','btn',action('export-ics'))+mark('plus','Add venue','btn',action('new-venue'))+mark('globe','Add from website','btn primary',action('venue-from-website'))) + filterControls(true) + `<div id="venue-results">${venueResults()}</div>`;
 }
 function calendarView() {
   const first = new Date(month.getFullYear(),month.getMonth(),1);
@@ -283,8 +284,11 @@ function roundRow(round={id:uid(),label:'',required:false,dates:{}}) {
     return `<div class="deadline-field">${field(label,key+'-date',item.date,{type:'date'})}${field('Cutoff time',key+'-time',item.time,{type:'time',attrs:'step="1"'})}${field('Timezone',key+'-zone',item.zone||'AoE',{attrs:'placeholder="AoE" aria-label="'+label+' timezone"'})}</div>`;
   }).join('')}</div></fieldset>`;
 }
-function venueForm(v={id:'',tags:[],types:[],rounds:[]}) {
-  modal(v.id?'Edit venue':'Add venue',`<form data-form="venue" data-id="${esc(v.id)}">
+const blankVenue = {id:'',tags:[],types:[],rounds:[]};
+function venueForm(v=blankVenue, websiteMatches=null) {
+  const fromWebsite = websiteMatches!==null;
+  modal(fromWebsite?'Review venue from website':v.id?'Edit venue':'Add venue',`<form data-form="venue" data-id="${esc(v.id)}">
+  ${fromWebsite && websiteMatches.length?`<div class="conflict">${icon('warning')}<span>This website is already linked to ${esc(websiteMatches.map(match=>match.name+' ('+match.track+')').join(', '))}. You can save a separate entry for another track or edition.</span></div>`:''}
   <div class="form-grid">${field('Acronym and year','name',v.name,{required:true,attrs:'placeholder="ICSE 2028"'})}${field('Full venue or issue name','full',v.full,{required:true})}
   ${pick('Type','kind',KINDS,v.kind || 'Conference')}${field('Track','track',v.track||'Research',{required:true})}${pick('CORE rank','rank',RANKS,v.rank||'Unranked')}${field('CCF rank','ccf',v.ccf)}
   ${field('City / country','location',v.location)}${field('Event dates','event',v.event,{attrs:'placeholder="Apr 29–May 7, 2028"'})}${field('Co-located with','colocation',v.colocation)}${field('Topic tags (comma-separated)','tags',v.tags.join(', '))}
@@ -293,7 +297,12 @@ function venueForm(v={id:'',tags:[],types:[],rounds:[]}) {
   <div class="check-group"><strong>Eligible paper types</strong>${TYPES.map(t=>check('type-'+t,t,v.types.includes(t))).join('')}</div>${check('rolling','Accepts rolling submissions',v.rolling)}
   ${formSection('Deadlines',mark('plus','Add round','btn',action('add-round')))}<p class="muted">Use AoE (UTC−12), an offset such as UTC+05:30, or an IANA zone such as America/New_York. Leave the time blank if the CFP gives only a date.</p>
   <div id="rounds">${(v.rounds.length?v.rounds.map((r,i)=>({...r,id:r.id??String(i)})):[undefined]).map(roundRow).join('')}</div>
-  ${formEnd('Save venue',state.overrides[v.id]?mark('','Reset local entry','btn danger',action('revert-venue',v.id)):'')}</form>`,'Edits are stored in this browser. Export venue JSON to update your repository.');
+  ${formEnd('Save venue',state.overrides[v.id]?mark('','Reset local entry','btn danger',action('revert-venue',v.id)):'')}</form>`,fromWebsite?'Confirm the suggested acronym, then add the full name, track, and any deadlines you want to follow.':'Edits are stored in this browser. Export venue JSON to update your repository.');
+}
+function venueWebsiteForm() {
+  modal('Add venue from website',`<form data-form="venue-website"><div class="form-grid">
+    ${field('Venue website link','website','',{required:true,wide:true,attrs:'inputmode="url" placeholder="https://conf.researchr.org/home/icse-2028"'})}
+    </div>${formEnd('Review venue')}</form>`,'Paste the official website URL. Venue Compass uses the address to suggest the acronym and year when available.');
 }
 function milestoneRow(m={title:'',date:'',done:false}) {
   return `<div data-repeat data-milestone class="repeat-row">${field('Milestone','milestone-title',m.title)}${field('Target date','milestone-date',m.date,{type:'date'})}${check('milestone-done','Done',m.done)}${removeBtn}</div>`;
@@ -488,6 +497,7 @@ document.addEventListener('click',event=>{
     case 'sample': sample(); break;
     case 'venue': if (get(id)) venueDetail(get(id)); break;
     case 'new-venue': venueForm(); break;
+    case 'venue-from-website': venueWebsiteForm(); break;
     case 'edit-venue': if (get(id)) venueForm(get(id)); break;
     case 'star':
     case 'star-detail': {
@@ -585,6 +595,12 @@ document.addEventListener('submit',e=>{
   fail('');
   if (kind==='overleaf') {
     void reviewOverleaf(form,data,fail);
+  } else if (kind==='venue-website') {
+    const url=venueWebsiteUrl(val('website'));
+    if (!url) return fail('Enter a valid HTTP or HTTPS website address.');
+    const key=venueWebsiteKey(url.href);
+    const sameWebsite=db().filter(v=>v.website && venueWebsiteKey(v.website)===key);
+    venueForm({...blankVenue,name:suggestVenueName(url),website:url.href},sameWebsite);
   } else if (kind==='venue') {
     const rounds=[];
     for (const [i,row] of [...form.querySelectorAll('[data-round]')].entries()) {

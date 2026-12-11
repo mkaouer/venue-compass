@@ -12,6 +12,8 @@ Upload the contents of `dist/` to the root of a public GitHub repository, includ
 
 ## Edit the venue catalog
 
+Use **Venue tracker → Add from website** to start an entry with the venue’s official website URL. The address can suggest an acronym and edition year. Review the name, add the official details and deadlines, then save. Several tracks can use the same website.
+
 Edit `dist/venues.json` in this repository, or `venues.json` at the root of a Pages repository set up as above. The Add/Edit venue form stores browser-local edits. **Data & settings → Export venue JSON** exports the merged catalog so you can commit it deliberately. Use stable venue IDs. Each round can have a stable `id`, a `label`, a `required` abstract flag, and a `dates` object containing any of `abstract`, `paper`, `notification`, and `camera`. Set `date` to YYYY-MM-DD, `time` to HH:MM or HH:MM:SS, and `zone` to AoE, an explicit UTC offset, or an IANA zone. Leave the time empty when it is unconfirmed. Such dates export as all-day iCal entries. The planner uses end-of-day in the supplied zone as an estimate. Use a UTC offset to resolve an ambiguous local time around a clock change.
 
 `pages` is the main-text page limit. `format` can describe reference allowances and templates. `types` controls eligibility in suggestions. `rolling` marks an always-open journal. The bundled catalog is a curated starting point. Refer to each CFP for actual cutoffs and eligibility.
