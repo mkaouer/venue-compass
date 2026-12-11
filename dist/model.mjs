@@ -93,10 +93,10 @@ export function matches(paper, venues, now) {
   return venues.flatMap(venue => {
     if (rejected.has(venue.id) || candidates.has(venue.id) || !venue.types.includes(paper.type)) return [];
     const shared = venue.tags.filter(t => tags.has(t.toLowerCase()));
-    if (!shared.length || (venue.pages && paper.pages && paper.pages > venue.pages)) return [];
+    if (venue.pages && paper.pages && paper.pages > venue.pages) return [];
     const target = targets(venue,now)[0];
     return target || venue.rolling ? [{venue,target,shared}] : [];
-  }).sort((a,b) => (a.target?.ts ?? Infinity) - (b.target?.ts ?? Infinity) || RANKS.indexOf(a.venue.rank)-RANKS.indexOf(b.venue.rank));
+  }).sort((a,b) => (b.shared.length>0)-(a.shared.length>0) || (a.target?.ts ?? Infinity) - (b.target?.ts ?? Infinity) || RANKS.indexOf(a.venue.rank)-RANKS.indexOf(b.venue.rank));
 }
 
 export function paperRisk(paper, event, now) {

@@ -881,5 +881,137 @@
     "location": "Montreal, Canada",
     "event": "Jul 6–7, 2026",
     "colocation": "FSE 2026"
+  },
+  {
+    "id": "iisu-asset27",
+    "name": "IISU-ASSET 2027",
+    "full": "International Conference on AI Systems and Sustainable Technologies",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "https://iisuniv.ac.in/asset.html",
+    "cfp": "https://www.iisuniv.ac.in/asset/call-for-papers.html",
+    "location": "IIS (Deemed to be University), Jaipur, India (hybrid)",
+    "event": "Feb 5–6, 2027",
+    "tags": [
+      "SE4AI",
+      "security"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-12-31",
+            "zone": "AoE",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-01-12",
+            "zone": "AoE",
+            "time": ""
+          },
+          "camera": {
+            "date": "2027-01-24",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "submission": "https://cmt3.research.microsoft.com/IISUASSET2027",
+    "notes": "Proceedings in Springer LNNS (Scopus indexed). Camera-ready due within 12 days of notification. Cutoff time and timezone not stated; verify with the CFP. Contact: asset@iisuniv.ac.in."
+  },
+  {
+    "id": "icsoc27",
+    "name": "ICSOC 2027",
+    "full": "25th International Conference on Service-Oriented Computing",
+    "track": "Regular papers",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "",
+    "location": "Montréal, Canada (ÉTS)",
+    "event": "Oct 12–15, 2027",
+    "tags": [
+      "maintenance",
+      "tools"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-06-04",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-06-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Dates from the organizers' announcement. Website, notification and camera-ready dates not yet published; cutoff time and timezone not stated."
+  },
+  {
+    "id": "icmi27",
+    "name": "ICMI 2027",
+    "full": "IEEE 6th International Conference on Computing and Machine Intelligence",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "https://icmiconf.com/",
+    "cfp": "https://icmiconf.com/callforpapers.html",
+    "location": "Central Michigan University, Mt. Pleasant, Michigan, USA (hybrid)",
+    "event": "Apr 24–25, 2027",
+    "tags": [
+      "AI4SE",
+      "SE4AI"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-12-15",
+            "zone": "AoE",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-02-15",
+            "zone": "AoE",
+            "time": ""
+          },
+          "camera": {
+            "date": "2027-03-30",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 6,
+    "format": "IEEE conference template; final papers 5–6 pages, extra fee per page beyond 5",
+    "review": "Peer review (at least two referees)",
+    "submission": "https://cmt3.research.microsoft.com/ICMI2027",
+    "notes": "Registration due Mar 1, 2027. Accepted papers must be presented to appear in IEEE Xplore. Cutoff time and timezone not stated."
   }
 ]
