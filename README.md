@@ -1,0 +1,25 @@
+# Venue Compass
+
+A static research submission planner for software engineering. Plain HTML, CSS, and JavaScript keep the site deployable on GitHub Pages with no build step, dependencies, server, or account configuration.
+
+## Serve it
+
+Run `python3 -m http.server 8000 --directory dist` and open http://localhost:8000. Use a web server since the app loads the catalog using fetch.
+
+## GitHub Pages
+
+Upload the contents of `dist/` to the root of a public GitHub repository, including the empty `.nojekyll` file. In **Settings → Pages** select **Deploy from a branch**, your default branch, and **/(root)**. The app uses relative URLs. You can also use a GitHub Actions workflow to publish `dist/` directly.
+
+## Edit the venue catalog
+
+Edit `dist/venues.json` in this repository, or `venues.json` at the root of a Pages repository set up as above. The Add/Edit venue form stores browser-local edits. **Data & settings → Export venue JSON** exports the merged catalog so you can commit it deliberately. Use stable venue IDs. Each round can have a stable `id`, a `label`, a `required` abstract flag, and a `dates` object containing any of `abstract`, `paper`, `notification`, and `camera`. Set `date` to YYYY-MM-DD, `time` to HH:MM or HH:MM:SS, and `zone` to AoE, an explicit UTC offset, or an IANA zone. Leave the time empty when it is unconfirmed. Such dates export as all-day iCal entries. The planner uses end-of-day in the supplied zone as an estimate. Use a UTC offset to resolve an ambiguous local time around a clock change.
+
+`pages` is the main-text page limit. `format` can describe reference allowances and templates. `types` controls eligibility in suggestions. `rolling` marks an always-open journal. The bundled catalog is a curated starting point. Refer to each CFP for actual cutoffs and eligibility.
+
+## Private data and recovery
+
+Papers, submission history, stars, and venue edits use browser localStorage. Private data is never sent by the app or written to the repository. It is scoped to the browser profile and site origin. Use **Data & settings → Export backup** and import that JSON on another device or origin. Backup JSON contains readable private data. Keep it out of public repositories. Clearing browser storage erases the local workspace.
+
+The submission planner tries choices in rank order, skips rejected venues and closed rounds, and targets the mandatory abstract first. After you register it, mark it complete for that candidate. Log a rejection via **Log submission** so the planner knows which venue to exclude. The same-week check uses Monday-start local calendar weeks. Progress warnings are advisory and use status, progress, and milestone dates.
+
+For future sync, an authenticated backend can replace the storage adapter while keeping the static app. With Supabase, use per-user rows and row-level policies that check the authenticated owner on every read and write. Keep the local backup format for recovery.
