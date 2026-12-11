@@ -179,6 +179,8 @@ h3{font-size:16px;line-height:1.25}
 .paper-card .plan-row{border-top:none}
 .paper-card-foot{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:7px}
 .paper-card-row{padding:5px 0}
+.paper-card-foot{gap:8px;flex-wrap:wrap}
+.overleaf-source{margin:12px 0 6px}
 .paper-glyph{width:36px;height:36px}
 .paper-glyph svg{width:17px}
 .plan-state{display:grid;justify-items:end;gap:4px}

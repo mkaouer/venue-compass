@@ -18,6 +18,8 @@ Edit `dist/venues.json` in this repository, or `venues.json` at the root of a Pa
 
 ## Private data and recovery
 
+In **My papers → Import from Overleaf**, paste the project editor URL to create a linked paper. Optionally select a project **source ZIP** downloaded from Overleaf or the main `.tex` file to prefill the working title, authors, and abstract when present. Review the details before saving. Source files are processed in the browser. The paper and its link are included in private JSON backups. Reimport a source file to read updated metadata for a new paper, or edit an existing paper’s details directly. Imports are snapshots, with the **Open in Overleaf** link providing access to the current draft.
+
 Papers, submission history, stars, and venue edits use browser localStorage. Private data is never sent by the app or written to the repository. It is scoped to the browser profile and site origin. Use **Data & settings → Export backup** and import that JSON on another device or origin. Backup JSON contains readable private data. Keep it out of public repositories. Clearing browser storage erases the local workspace.
 
 The submission planner tries choices in rank order, skips rejected venues and closed rounds, and targets the mandatory abstract first. After you register it, mark it complete for that candidate. Log a rejection via **Log submission** so the planner knows which venue to exclude. The same-week check uses Monday-start local calendar weeks. Progress warnings are advisory and use status, progress, and milestone dates.

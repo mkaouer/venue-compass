@@ -1,4 +1,5 @@
 import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
+import {overleafProjectUrl,readOverleafSource} from './overleaf.mjs';
 
 const icons = {
  dashboard:'<rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/>',
@@ -226,8 +227,8 @@ function calendarView() {
 }
 function papersView() {
   const plans = planned();
-  return pageHead('PRIVATE WORKSPACE','My papers','Track manuscripts, rank candidate venues, and review submission history.',mark('down','Export backup','btn',action('export-backup'))) + conflicts(plans) +
-    (plans.length?`<div class="paper-grid">${plans.map(x=>`<section class="panel paper-card"><div class="venue-badges">${badge(x.paper.status,'success')}${badge(x.paper.type)}${x.paper.sample?badge('Sample'):''}</div><div class="paper-card-row">${paperRow(x)}</div><div class="paper-card-foot">${esc(x.paper.candidates.length)} candidate${x.paper.candidates.length===1?'':'s'} · ${esc(x.paper.progress)}% complete ${mark('edit','Edit','text-btn',action('edit-paper',x.paper.id))}</div></section>`).join('')}</div>`:
+  return pageHead('PRIVATE WORKSPACE','My papers','Track manuscripts, rank candidate venues, and review submission history.',mark('down','Import from Overleaf','btn primary',action('import-overleaf'))+mark('down','Export backup','btn',action('export-backup'))) + conflicts(plans) +
+    (plans.length?`<div class="paper-grid">${plans.map(x=>`<section class="panel paper-card"><div class="venue-badges">${badge(x.paper.status,'success')}${badge(x.paper.type)}${x.paper.sample?badge('Sample'):''}</div><div class="paper-card-row">${paperRow(x)}</div><div class="paper-card-foot"><span>${esc(x.paper.candidates.length)} candidate${x.paper.candidates.length===1?'':'s'} · ${esc(x.paper.progress)}% complete</span><div class="button-row">${link(x.paper.overleaf,'Open in Overleaf','text-btn')}${mark('edit','Edit','text-btn',action('edit-paper',x.paper.id))}</div></div></section>`).join('')}</div>`:
     `<section class="panel">${empty('papers','No papers yet','Create your first paper or try an example. Paper data stays on this browser.',`<div class="button-row centered">${mark('plus','Add a paper','btn primary',action('new-paper'))}${mark('','Try a sample','btn',action('sample'))}</div>`)}</section>`) + timeline(plans);
 }
 function render() {
@@ -297,15 +298,53 @@ function venueForm(v={id:'',tags:[],types:[],rounds:[]}) {
 function milestoneRow(m={title:'',date:'',done:false}) {
   return `<div data-repeat data-milestone class="repeat-row">${field('Milestone','milestone-title',m.title)}${field('Target date','milestone-date',m.date,{type:'date'})}${check('milestone-done','Done',m.done)}${removeBtn}</div>`;
 }
-function paperForm(p={id:'',title:'',tags:[],milestones:[],progress:0,status:'Idea',type:'Full'}) {
-  modal(p.id?'Edit paper':'New paper',`<form data-form="paper" data-id="${esc(p.id)}"><div class="form-grid">
+const blankPaper = {id:'',title:'',tags:[],milestones:[],progress:0,status:'Idea',type:'Full'};
+function paperForm(p=blankPaper, imported=false) {
+  modal(imported?'Review Overleaf import':p.id?'Edit paper':'New paper',`<form data-form="paper" data-id="${esc(p.id)}"${imported?' data-imported="true"':''}><div class="form-grid">
   ${field('Working title','title',p.title,{required:true,wide:true,attrs:'maxlength="180"'})}${area('Description / abstract','description',p.description)}
   ${field('Co-authors','authors',p.authors)}${field('Research tags (comma-separated)','tags',p.tags.join(', '))}
   ${pick('Status','status',STAGES,p.status)}${pick('Paper type','type',TYPES,p.type)}
   ${field('Progress (%)','progress',p.progress,{type:'number',required:true,attrs:'min="0" max="100"'})}${field('Estimated main-text pages','pages',p.pages,{type:'number',attrs:'min="1" max="10000"'})}
   ${field('Overleaf link','overleaf',p.overleaf,{type:'url'})}${field('GitHub link','github',p.github,{type:'url'})}${field('Data folder link','data',p.data,{type:'url'})}${area('Notes','notes',p.notes)}</div>
   ${formSection('Milestones',mark('plus','Add milestone','btn',action('add-milestone')))}<div id="milestones">${p.milestones.map(milestoneRow).join('')}</div>
-  ${formEnd('Save paper',p.id?mark('','Delete paper','btn danger',action('delete-paper',p.id)):'')}</form>`,'Saved in this browser’s private workspace.');
+  ${formEnd(imported?'Save imported paper':'Save paper',p.id?mark('','Delete paper','btn danger',action('delete-paper',p.id)):'')}</form>`,imported?'Review the title, co-authors, and abstract before saving.':'Saved in this browser’s private workspace.');
+}
+function overleafImportForm() {
+  modal('Import from Overleaf',`<p>Paste a project link to create a linked paper, or add an Overleaf source ZIP or LaTeX file to fill in the paper details.</p>
+    <form data-form="overleaf"><div class="form-grid">
+    ${field('Overleaf project link','overleaf','',{type:'url',wide:true,attrs:'placeholder="https://www.overleaf.com/project/…" aria-describedby="overleaf-link-help"'})}
+    </div><p id="overleaf-link-help" class="muted">Use the URL from your Overleaf editor. Anyone with a share link may have access to the project, so prefer the editor URL when saving backups.</p>
+    <label class="overleaf-source">Source ZIP or .tex file<input type="file" name="source" accept=".zip,.tex"></label>
+    <p class="muted">Files are read on this device. Venue Compass saves the paper details and link in your workspace.</p>
+    ${formEnd('Review paper')}</form>`);
+}
+function linkedPaper(url,id='') {
+  return url && state.papers.find(p=>p.id!==id && overleafProjectUrl(p.overleaf||'')===url);
+}
+async function reviewOverleaf(form,data,fail) {
+  const raw = String(data.get('overleaf')||'').trim();
+  const url = overleafProjectUrl(raw);
+  const file = data.get('source');
+  if (raw && !url) return fail('Paste a valid HTTPS Overleaf project or share link.');
+  if (!url && !file?.name) return fail('Enter a project link or select a source file.');
+  const duplicate = linkedPaper(url);
+  if (duplicate) {
+    paperDetail(duplicate);
+    toast('This Overleaf project is already linked to this paper.');
+    return;
+  }
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  submit.textContent = 'Reading source…';
+  try {
+    const metadata = file?.name ? await readOverleafSource(file) : {};
+    if (form.isConnected && $('#dialog').open) paperForm({...blankPaper,status:'Writing',overleaf:url,...metadata},true);
+  } catch (error) {
+    fail(error.message || 'The source could not be read.');
+  } finally {
+    submit.disabled = false;
+    submit.textContent = 'Review paper';
+  }
 }
 function labelVenue(v) {
   return [v.name,v.kind==='Journal special issue'?v.full:v.track].filter(Boolean).join(' · ');
@@ -351,7 +390,7 @@ function paperDetail(p) {
   ${p.description?`<p class="detail-notes">${esc(p.description)}</p>`:''}
   ${detailsList([['Co-authors',p.authors],['Estimated pages',p.pages]])}
   <div class="tags">${p.tags.map(t=>badge(t)).join('')}</div>
-  <div class="button-row source-links">${link(p.overleaf,'Overleaf','text-btn')}${link(p.github,'GitHub','text-btn')}${link(p.data,'Data folder','text-btn')}</div>
+  <div class="button-row source-links">${link(p.overleaf,'Open in Overleaf','text-btn')}${link(p.github,'GitHub','text-btn')}${link(p.data,'Data folder','text-btn')}</div>
   ${p.notes?`<p class="detail-notes">${esc(p.notes)}</p>`:''}
   <section class="detail-section"><h3>${p.status==='Rejected'?'Rejection fallback':'Next target'}</h3>
   ${plan?`<div class="event-detail"><div><strong>${esc(labelVenue(plan.venue))}</strong><small>${plan.rank===1?'First choice':`Backup ${plan.rank-1}`} · ${plan.target?esc(eventDate(plan.target)):'Rolling submissions'}</small>${plan.target?`<small>${esc(labelEvent(plan.target))} · ${esc(plan.target.round.label)}</small>`:''}</div><div>${counter(plan.target)}${risk?badge(risk,risk==='On track'?'success':'warm'):''}</div></div>`: `<p class="muted">${['Submitted','Under review','Major revision','Minor revision','Accepted'].includes(p.status)?'Paper is past the planning stage.':'No eligible candidate deadline is open.'}</p>`}
@@ -476,6 +515,7 @@ document.addEventListener('click',event=>{
       break;
     }
     case 'new-paper': paperForm(); break;
+    case 'import-overleaf': overleafImportForm(); break;
     case 'paper': if (paper) paperDetail(paper); break;
     case 'edit-paper': if (paper) paperForm(paper); break;
     case 'rank-paper': if (paper) candidateForm(paper); break;
@@ -543,7 +583,9 @@ document.addEventListener('submit',e=>{
   const p=getPaper(id);
   const fail=message=>form.querySelector('.form-error').textContent=message;
   fail('');
-  if (kind==='venue') {
+  if (kind==='overleaf') {
+    void reviewOverleaf(form,data,fail);
+  } else if (kind==='venue') {
     const rounds=[];
     for (const [i,row] of [...form.querySelectorAll('[data-round]')].entries()) {
       const round={id:row.dataset.key,label:valueOf(row,'round-label')||`Round ${i+1}`,required:checked(row,'required'),dates:{}};
@@ -565,6 +607,9 @@ document.addEventListener('submit',e=>{
     if (persist({...state,overrides:{...state.overrides,[venue.id]:venue}},'Venue saved locally.')) { render(); venueDetail(venue); }
   } else if (kind==='paper') {
     if (!val('title')) return fail('Enter a working title.');
+    const project = overleafProjectUrl(val('overleaf'));
+    if (form.dataset.imported && val('overleaf') && !project) return fail('Paste a valid HTTPS Overleaf project or share link.');
+    if (project && project!==overleafProjectUrl(p?.overleaf||'') && linkedPaper(project,id)) return fail('This Overleaf project is already linked to another paper.');
     const paper={...(p||{id:uid(),candidates:[],history:[]}),tags:list(val('tags')),progress:Number(val('progress')),pages:Number(val('pages'))||null};
     for (const key of ['title','description','authors','status','type','overleaf','github','data','notes']) paper[key]=val(key);
     paper.milestones=[...form.querySelectorAll('[data-milestone]')].map(r=>({title:valueOf(r,'milestone-title'),date:valueOf(r,'milestone-date'),done:checked(r,'milestone-done')})).filter(m=>m.title);
