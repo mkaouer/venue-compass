@@ -256,13 +256,19 @@ function selectedVenues() {
     (!q || [v.name,v.full,v.track,v.kind,v.rank,v.journalRank,v.rankYear,v.sjr,v.location,v.colocation,v.notes,...v.tags].join(' ').toLowerCase().includes(q))
   ));
 }
+// Only offer tracks used by the selected type; drop a selection that no longer applies.
+function trackOptions(venues) {
+  const tracks = [...new Set(venues.filter(v=>!filters.kind || v.kind===filters.kind).map(v=>v.track))].sort();
+  if (!tracks.includes(filters.track)) filters.track='';
+  return tracks;
+}
 const filterControls = withSearch => {
   const venues = db();
   return `<form id="filters" class="panel filters" role="search">
     <div class="filter-top">${withSearch?`<label class="search-field">${icon('search')}<input name="q" aria-label="Search venues" placeholder="Search acronym, location, or topic…" value="${esc(filters.q)}"></label>`:''}
     ${check('star','Starred only',filters.star)}${check('past','Show past deadlines',filters.past)}
     ${mark('','Reset','text-btn',action('reset-filters'))}</div>
-    <div class="filter-grid">${[['kind','Type',KINDS],['track','Track',[...new Set(venues.map(v=>v.track))].sort()],['rank','Rank',rankOptions],['tag','Topic',[...new Set(venues.flatMap(v=>v.tags))].sort()]].map(([name,label,options])=>`<label>${label}<select name="${name}">${selectOptions(options,filters[name],'All '+(name==='kind'?'types':name==='rank'?'ranks':name==='tag'?'topics':'tracks'))}</select></label>`).join('')}</div></form>`;
+    <div class="filter-grid">${[['kind','Type',KINDS],['track','Track',trackOptions(venues)],['rank','Rank',rankOptions],['tag','Topic',[...new Set(venues.flatMap(v=>v.tags))].sort()]].map(([name,label,options])=>`<label>${label}<select name="${name}">${selectOptions(options,filters[name],'All '+(name==='kind'?'types':name==='rank'?'ranks':name==='tag'?'topics':'tracks'))}</select></label>`).join('')}</div></form>`;
 };
 function venueCard(v) {
   const events = allEvents(v);
@@ -668,6 +674,8 @@ function readFilters() {
   for (const key of ['q','kind','track','rank','tag']) filters[key]=String(f.get(key)||'');
   for (const key of ['past','star']) filters[key]=f.has(key);
   if (current==='venues') {
+    const tracks=trackOptions(db());
+    $('#filters').elements.namedItem('track').innerHTML=selectOptions(tracks,filters.track,'All tracks');
     $('#venue-results').innerHTML=venueResults();
     tick();
     return;
