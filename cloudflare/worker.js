@@ -1,5 +1,7 @@
 const SESSION_TTL=60*60*24*30;
 const OAUTH_TTL=60*10;
+const SYNC_MAX_BYTES=1_000_000;
+const SYNC_MAX_PAPERS=200;
 
 export default {
   async fetch(request,env){
@@ -185,6 +187,46 @@ export default {
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
         return corsJson(request,env,{paper},200);
+      }
+
+      if(url.pathname==='/sync'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const key='private-sync:'+result.session.user.id;
+        if(request.method==='GET'){
+          const stored=await getJson(env,key)||{papers:[],deleted:{},rev:0};
+          return corsJson(request,env,stored,200);
+        }
+        if(request.method==='DELETE'){
+          await env.SESSIONS.delete(key);
+          return corsJson(request,env,{ok:true},200);
+        }
+        if(request.method==='PUT'){
+          const text=await request.text();
+          if(text.length>SYNC_MAX_BYTES)return corsJson(request,env,{error:'Your papers are too large to sync.'},413);
+          let body;try{body=JSON.parse(text);}catch{return corsJson(request,env,{error:'Invalid JSON.'},400);}
+          const papers=Array.isArray(body.papers)?body.papers:null;
+          if(!papers||papers.length>SYNC_MAX_PAPERS)return corsJson(request,env,{error:'Too many papers to sync.'},413);
+          const ids=new Set();
+          const clean=[];
+          for(const input of papers){
+            const paper=normalizePaper(input);
+            if(!paper.title||ids.has(paper.id))return corsJson(request,env,{error:'Each paper needs a unique ID and a title.'},400);
+            ids.add(paper.id);
+            paper.updated_at=Number.isFinite(input.updated_at)?input.updated_at:0;
+            delete paper.sample;
+            clean.push(paper);
+          }
+          const deleted={};
+          for(const [id,ts] of Object.entries(body.deleted&&typeof body.deleted==='object'?body.deleted:{})){
+            if(Number.isFinite(ts)&&Object.keys(deleted).length<SYNC_MAX_PAPERS*5)deleted[String(id).slice(0,100)]=ts;
+          }
+          const current=await getJson(env,key)||{rev:0};
+          if(Number(body.base_rev)!==current.rev)return corsJson(request,env,{error:'Your papers changed on another device. Syncing again.',rev:current.rev},409);
+          const stored={papers:clean,deleted,rev:current.rev+1,updated_at:Date.now()};
+          await env.SESSIONS.put(key,JSON.stringify(stored));
+          return corsJson(request,env,stored,200);
+        }
       }
 
       return new Response('Not found',{status:404,headers:securityHeaders()});
