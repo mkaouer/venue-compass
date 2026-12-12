@@ -94,13 +94,21 @@ export default {
       if(url.pathname==='/collaboration'&&request.method==='GET'){
         const result=await requireSession(request,env);
         if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
-        await ensureOwnedWorkspace(result.session.user,env);
-        const ids=await getUserWorkspaces(result.session.user.id,env);
+        let ids=await getUserWorkspaces(result.session.user.id,env);
+        if(!ids.length){
+          const workspace=await ensureOwnedWorkspace(result.session.user,env);
+          ids=[workspace.id];
+        }
         const groups=[];
         for(const id of ids){
           const workspace=await getJson(env,'workspace:'+id);
           if(!workspace||!isMember(workspace,result.session.user.id))continue;
-          const papers=await getJson(env,'workspace-papers:'+id)||[];
+          const paperIds=await getJson(env,'workspace-paper-index:'+id)||[];
+          const papers=[];
+          for(const paperId of paperIds){
+            const paper=await getJson(env,'workspace-paper:'+id+':'+paperId);
+            if(paper)papers.push(paper);
+          }
           groups.push({workspace,papers});
         }
         return corsJson(request,env,{workspaces:groups},200);
@@ -147,12 +155,16 @@ export default {
         if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
         const paper=normalizePaper(body.paper);
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
-        const papers=await getJson(env,'workspace-papers:'+workspace.id)||[];
-        if(papers.some(p=>p.id===paper.id))return corsJson(request,env,{error:'A shared paper with this ID already exists.'},409);
+        const paperKey='workspace-paper:'+workspace.id+':'+paper.id;
+        if(await env.SESSIONS.get(paperKey))return corsJson(request,env,{error:'A shared paper with this ID already exists.'},409);
         paper.updated_at=Date.now();
         paper.updated_by=result.session.user.login;
-        papers.push(paper);
-        await env.SESSIONS.put('workspace-papers:'+workspace.id,JSON.stringify(papers));
+        await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        const paperIds=await getJson(env,'workspace-paper-index:'+workspace.id)||[];
+        if(!paperIds.includes(paper.id)){
+          paperIds.push(paper.id);
+          await env.SESSIONS.put('workspace-paper-index:'+workspace.id,JSON.stringify(paperIds));
+        }
         return corsJson(request,env,{paper},201);
       }
 
@@ -164,20 +176,21 @@ export default {
         const workspaceId=request.method==='PUT'?body.workspace_id:url.searchParams.get('workspace_id');
         const workspace=await getAuthorizedWorkspace(workspaceId,result.session.user.id,env);
         if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
-        const papers=await getJson(env,'workspace-papers:'+workspace.id)||[];
-        const index=papers.findIndex(p=>p.id===paperId);
-        if(index<0)return corsJson(request,env,{error:'Shared paper not found.'},404);
+        const paperKey='workspace-paper:'+workspace.id+':'+paperId;
+        const existing=await getJson(env,paperKey);
+        if(!existing)return corsJson(request,env,{error:'Shared paper not found.'},404);
         if(request.method==='DELETE'){
-          papers.splice(index,1);
-          await env.SESSIONS.put('workspace-papers:'+workspace.id,JSON.stringify(papers));
+          await env.SESSIONS.delete(paperKey);
+          const paperIds=(await getJson(env,'workspace-paper-index:'+workspace.id)||[]).filter(id=>id!==paperId);
+          await env.SESSIONS.put('workspace-paper-index:'+workspace.id,JSON.stringify(paperIds));
           return corsJson(request,env,{ok:true},200);
         }
         const paper=normalizePaper(body.paper);
+        if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         paper.id=paperId;
         paper.updated_at=Date.now();
         paper.updated_by=result.session.user.login;
-        papers[index]=paper;
-        await env.SESSIONS.put('workspace-papers:'+workspace.id,JSON.stringify(papers));
+        await env.SESSIONS.put(paperKey,JSON.stringify(paper));
         return corsJson(request,env,{paper},200);
       }
 
