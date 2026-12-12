@@ -402,6 +402,7 @@ function openSharePrivate(workspaceId){
 }
 function openPaperForm(existing,workspaceId){
   const p=existing||{id:'',title:'',description:'',authors:'',tags:[],status:'Idea',type:'Full',progress:0,pages:null,overleaf:'',github:'',data:'',notes:'',milestones:[],candidates:[],history:[],collaborator_ids:[]};
+  if(existing)bus.dispatchEvent(new CustomEvent('paper-seen',{detail:{paperId:p.id,workspaceId}}));
   const group=model.workspaces.find(g=>g.workspace.id===workspaceId);
   const activeMembers=(group?.workspace.members||[]).filter(m=>m.status!=='pending');
   const ownership=existing?(p.created_by?'Created by @'+p.created_by:'Owned by workspace @'+(group?.workspace.owner?.login||'owner')):'You will be recorded as the creator';
