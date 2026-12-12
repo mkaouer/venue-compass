@@ -206,6 +206,39 @@ try {
     assertClean(page); await page.context().close();
   });
 
+  await check('Deep-linked shared paper keeps its workspace selected', async () => {
+    signIn(1);
+    service.collab = {
+      workspace: {id: 'w1', name: 'Primary', owner: accounts[1], members: [{...accounts[1], role: 'owner'}]},
+      papers: [],
+      invitations: []
+    };
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    await page.route(`${WORKER}/collaboration`, route => {
+      route.fulfill({
+        status: 200,
+        headers: {'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          workspaces: [
+            {workspace: {id:'w1',name:'Primary',owner:accounts[1],members:[{...accounts[1],role:'owner'}]},papers:[]},
+            {workspace: {id:'w2',name:'Second',owner:accounts[2],members:[{...accounts[2],role:'owner'},{...accounts[1],role:'collaborator',status:'active'}]},papers:[{id:'p2',title:'Second workspace paper',status:'Writing',progress:20,candidates:[],collaborator_ids:[]}]}
+          ],
+          invitations: []
+        })
+      });
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { location.hash = '#shared/paper/p2'; });
+    await page.waitForSelector('#shared-page input[name=title]');
+    await page.click('#shared-page a[href="#shared"]');
+    await page.waitForSelector('#shared-page .workspace-picker select');
+    const selected = await page.inputValue('#shared-page .workspace-picker select');
+    expect(selected === 'w2', 'workspace selection after deep link: ' + selected);
+    assertClean(page); await page.context().close();
+  });
+
   await check('Accepting an invitation sends PATCH and refreshes the page', async () => {
     signIn(2);
     service.patches = [];
