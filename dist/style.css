@@ -1,5 +1,5 @@
-:root{color-scheme:light;--bg:#f4f5f7;--panel:#fff;--text:#131516;--muted:#52606d;--line:#d5d9df;--accent:#00274c;--accent-2:#2f65a7;--maize:#ffcb05;--bright:#e7eef7;--soft:#f1f3f5;--yellow:#fff3bf;--ochre:#5c4600;--purple:#eceaf5;--plum:#575294;--danger:#9a3324;--red-bg:#f7e7e4;--white:#fff;--sidebar:244px;--shadow:0 1px 3px #00274c18;--radius:10px;--focus:#2f65a7;font-family:Arial,"Open Sans","Helvetica Neue",sans-serif}
-:root[data-theme=dark]{color-scheme:dark;--bg:#071a2b;--panel:#0d2942;--text:#f7f9fb;--muted:#c2ccd5;--line:#31506a;--accent:#ffcb05;--accent-2:#8fb6e5;--maize:#ffcb05;--bright:#173c5c;--soft:#12334f;--yellow:#4d410d;--ochre:#ffdd5c;--purple:#29284a;--plum:#d8d5ff;--danger:#ffb3a5;--red-bg:#542c28;--white:#00274c;--shadow:none;--focus:#ffcb05}
+:root{color-scheme:light;--bg:#f4f5f7;--panel:#fff;--text:#131516;--muted:#52606d;--line:#d5d9df;--accent:#00274c;--accent-2:#2f65a7;--maize:#ffcb05;--bright:#e7eef7;--soft:#f1f3f5;--yellow:#fff3bf;--ochre:#5c4600;--purple:#eceaf5;--plum:#575294;--danger:#9a3324;--red-bg:#f7e7e4;--white:#fff;--sidebar:244px;--shadow:0 1px 3px #00274c18;--radius:10px;--focus:#2f65a7;--metric1:#00274c;--metric3:#2f65a7;font-family:Arial,"Open Sans","Helvetica Neue",sans-serif}
+:root[data-theme=dark]{color-scheme:dark;--bg:#071a2b;--panel:#0d2942;--text:#f7f9fb;--muted:#c2ccd5;--line:#31506a;--accent:#ffcb05;--accent-2:#8fb6e5;--maize:#ffcb05;--bright:#173c5c;--soft:#12334f;--yellow:#4d410d;--ochre:#ffdd5c;--purple:#29284a;--plum:#d8d5ff;--danger:#ffb3a5;--red-bg:#542c28;--white:#00274c;--shadow:none;--focus:#ffcb05;--metric1:#8fb6e5;--metric3:#5f8fc4}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
 button,input,select,textarea{font:inherit}
@@ -196,7 +196,7 @@ h3{font-size:16px;line-height:1.25}
 .progress span{display:block;background:var(--accent);height:100%}
 .conflict{display:flex;gap:8px;align-items:center;background:var(--yellow);color:var(--ochre);border-radius:10px;padding:11px 13px;margin-bottom:13px;font-size:14px}
 dialog{border:1px solid var(--line);border-radius:18px;padding:0;background:var(--panel);color:var(--text);width:min(720px,calc(100% - 24px));max-height:calc(100dvh - 28px);box-shadow:0 20px 80px #10251d45;overflow:auto}
-dialog::backdrop{background:#10271f75}
+dialog::backdrop{background:#00274c8c}
 .dialog-head{display:flex;justify-content:space-between;gap:9px;padding:17px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2;align-items:flex-start}
 .dialog-head h2{font-size:24px;overflow-wrap:anywhere}
 .dialog-head p{margin-top:3px;color:var(--muted);font-size:14px}
@@ -340,14 +340,14 @@ dialog:has(+ #toast.shown) .dialog-head{border-bottom-color:var(--accent)}
 
 :root[data-theme=dark] .btn.primary{background:#ffcb05;border-color:#ffcb05;color:#00274c}:root[data-theme=dark] .btn.primary:hover{background:#ffdd5c;border-color:#ffdd5c}
 
-.metric.panel{border-top:4px solid #00274c}
-.metric.panel:nth-child(2){border-top-color:#ffcb05}
-.metric.panel:nth-child(3){border-top-color:#2f65a7}
-.badge.success,.countdown[data-urgency=open]{background:#e7eef7;color:#00274c}
-.badge.warm,.countdown[data-urgency=soon]{background:#fff3bf;color:#5c4600}
-.progress span,.bar span,.bar i{background:#2f65a7}
-.today-date{background:#00274c;color:#fff}
-:root[data-theme=dark] .today-date{background:#ffcb05;color:#00274c}
-.calendar-event,.calendar-legend span{background:#e7eef7;color:#00274c}
+.metric.panel{border-top:4px solid var(--metric1)}
+.metric.panel:nth-child(2){border-top-color:var(--maize)}
+.metric.panel:nth-child(3){border-top-color:var(--metric3)}
+.badge.success,.countdown[data-urgency=open]{background:var(--bright);color:var(--accent)}
+.badge.warm,.countdown[data-urgency=soon]{background:var(--yellow);color:var(--ochre)}
+.progress span,.bar span,.bar i{background:var(--accent-2)}
+.today-date{background:var(--accent);color:var(--white)}
+.calendar-event,.calendar-legend span{background:var(--bright);color:var(--accent)}
 .starred{color:#00274c;background:#ffcb05}
 .shared-card{border-top:4px solid #ffcb05}
+.nav-item svg{flex:none}
