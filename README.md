@@ -40,3 +40,17 @@ The shared workspace owner can add collaborators by GitHub username. Collaborato
 When updating the deployed Worker in the Cloudflare dashboard, replace its code with `cloudflare/worker.js` and keep the existing bindings and secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, `APP_URL`, and the `SESSIONS` KV binding.
 
 **Worker API policy.** Every request other than `GET`/`HEAD` must carry an `Origin` header equal to the origin of `APP_URL`; anything else gets `403`. This blocks cross-site request forgery, because the session cookie is sent cross-site (`SameSite=None`). It also means the write endpoints are for the browser app only: a script, CLI or test harness must send that `Origin` header itself. `APP_URL` must be set, or all writes are refused.
+
+## Importing from SE Deadlines
+
+Many catalog entries (ids starting with `sed-`) were imported from [SE Deadlines](https://se-deadlines.github.io/) with the maintainers' permission. Thank you to its maintainers and contributors. Their CORE ranks and deadlines are only as current as their data, so check each call for papers.
+
+To refresh from their data, without overwriting entries that already exist here:
+
+```
+git clone --depth 1 https://github.com/se-deadlines/se-deadlines.github.io /tmp/se-deadlines
+npm install --no-save yaml
+node scripts/import-se-deadlines.mjs /tmp/se-deadlines
+```
+
+The script skips venues already in `dist/venues.json` (same call-for-papers link, id, or name and track) and lists any whose paper deadline differs from yours. Cutoff times are left blank unless their note says the deadline is AoE, and topic tags are inferred from the description by simple keyword rules, so review both. Abstract deadlines are read from their notes where the wording allows.

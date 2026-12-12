@@ -1013,5 +1013,4765 @@
     "review": "Peer review (at least two referees)",
     "submission": "https://cmt3.research.microsoft.com/ICMI2027",
     "notes": "Registration due Mar 1, 2027. Accepted papers must be presented to appear in IEEE Xplore. Cutoff time and timezone not stated."
+  },
+  {
+    "id": "sed-ease-pv-2027-posters-and-vision",
+    "name": "EASE-PV 2027",
+    "full": "International Conference on Evaluation and Assessment in Software Engineering",
+    "track": "Posters and Vision",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-posters-and-vision",
+    "location": "Hanoi, Vietnam",
+    "event": "June 15 - 18, 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-16",
+            "zone": "AoE",
+            "time": "23:59:59"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Submission deadline for both posters and vision papers. All deadlines are AoE. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-seip-2027-software-engineering-in-practice",
+    "name": "ICSE-SEIP 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Software Engineering in Practice",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-seip",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-seis-2027-software-engineering-in-society",
+    "name": "ICSE-SEIS 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Software Engineering in Society",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-seis",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-nier-2027-new-ideas-and-emerging-results",
+    "name": "ICSE-NIER 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "New Ideas and Emerging Results",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-new-ideas-and-emerging-results--nier-",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-tdt-2027-tool-demonstration-and-data-showcase",
+    "name": "ICSE-TDT 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Tool Demonstration and Data Showcase",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-demonstrations",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [
+      "tools"
+    ],
+    "types": [
+      "Tool"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-jf-2027-journal-first-papers",
+    "name": "ICSE-JF 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Journal-first Papers",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-journal-first-papers",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-30",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-seet-2027-software-engineering-education-and-training",
+    "name": "ICSE-SEET 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Software Engineering Education and Training",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-software-engineering-education-and-training--seet-",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-ds-2027-doctoral-symposium",
+    "name": "ICSE-DS 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Doctoral Symposium",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-doctoral-symposium",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-14",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-t-tb-2027-tutorials-and-technical-briefings",
+    "name": "ICSE-T&TB 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Tutorials and Technical Briefings",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-tutorials-and-technical-briefings",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-src-2027-student-research-competition",
+    "name": "ICSE-SRC 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Student Research Competition",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-src",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icse-ict-2027-industry-challenge-track",
+    "name": "ICSE-ICT 2027",
+    "full": "International Conference on Software Engineering",
+    "track": "Industry Challenge Track",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-industry-challenge",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-chainsec-2027",
+    "name": "ChainSEC 2027",
+    "full": "Workshop on Software Supply Chain Security",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://chain-sec.github.io/#cfp",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [
+      "security"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-smew-2027",
+    "name": "SMeW 2027",
+    "full": "Student Mentoring Workshop",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icse-2027/icse-2027-student-mentoring-workshop--smew-",
+    "location": "Dublin, Ireland",
+    "event": "April 25 - May 1, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-16",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      },
+      {
+        "label": "Round 2",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-12-03",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "1"
+      }
+    ],
+    "notes": "First call for papers people who will need a visa to visit Ireland. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-agent-2027",
+    "name": "AGENT 2027",
+    "full": "The Second International Workshop on Agentic Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/agent-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 26, 2027 with ICSE 2027",
+    "tags": [
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-designing-2027",
+    "name": "Designing 2027",
+    "full": "4th International Workshop on Designing Software",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/designing-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 26, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-encycris-2027",
+    "name": "EnCyCriS 2027",
+    "full": "8th International Workshop on Engineering and Cybersecurity of Critical Systems",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/encycris-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [
+      "security"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-greens-2027",
+    "name": "GREENS 2027",
+    "full": "11th International Workshop on Green and Sustainable Software",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://greensworkshop.github.io/",
+    "location": "Dublin, Ireland",
+    "event": "April 27, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ide-2027",
+    "name": "IDE 2027",
+    "full": "The 4th International Workshop on Integrated Development Environments",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://ide-workshop.github.io/",
+    "location": "Dublin, Ireland",
+    "event": "May 1, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Workshop date is subject to change. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-iwsib-2027-ai-native-software-organizations-platforms-and-value-creation",
+    "name": "IWSiB 2027",
+    "full": "10th International Workshop on Software-intensive Business",
+    "track": "AI-Native Software Organizations, Platforms, and Value Creation",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/iwsib-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-llm4code-2027",
+    "name": "LLM4Code 2027",
+    "full": "International Workshop on Large Language Models for Code",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://llm4code.github.io/",
+    "location": "Dublin, Ireland",
+    "event": "May 1, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Deadline and workshop date are marked tentative on the workshop website. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-mo2re-2027",
+    "name": "MO2RE 2027",
+    "full": "4th Workshop on Multi-disciplinary, Open, and integRatEd Requirements Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/mo2re-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-nlbse-2027",
+    "name": "NLBSE 2027",
+    "full": "6th Natural Language-based Software Engineering Workshop",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://nlbse2027.github.io/",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Tool competition submissions due November 27, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-q-se-2027",
+    "name": "Q-SE 2027",
+    "full": "8th International Workshop on Quantum Software Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/q-se-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-27",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-raise-2027",
+    "name": "RAISE 2027",
+    "full": "The Third International Workshop on Requirements Engineering for AI-powered SoftwarE",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/raise-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [
+      "requirements",
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Deadline is not published on the workshop website; using the standard ICSE 2027 workshop paper deadline. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-recode-2027",
+    "name": "ReCode 2027",
+    "full": "The 2nd International Workshop on Code Translation, Transformation, and Modernization",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/recode27",
+    "location": "Dublin, Ireland",
+    "event": "April 27, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-serp4iot-2027",
+    "name": "SERP4IoT 2027",
+    "full": "9th International Workshop on Software Engineering Research and Practices for the IoT",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/serp4iot-2027",
+    "location": "Dublin, Ireland",
+    "event": "May 1, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-sers-2027",
+    "name": "SERS 2027",
+    "full": "International Workshop on Software Engineering and Research Software",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/sers-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 27, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-sesos-2027",
+    "name": "SESoS 2027",
+    "full": "15th IEEE/ACM International Workshop on Software Engineering for Systems-of-Systems and Software Ecosystems",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/sesos-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-swebok-2027",
+    "name": "SWEBOK 2027",
+    "full": "IEEE SWEBOK Summit 2027",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/swebok-2027",
+    "location": "Dublin, Ireland",
+    "event": "May 1, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-uise-2027",
+    "name": "UISE 2027",
+    "full": "International Workshop on User Interface and Experience for Software Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/uise-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [
+      "HCI"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-wsese-2027",
+    "name": "WSESE 2027",
+    "full": "International Workshop on Methodological Issues with Empirical Studies in Software Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/WSESE-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 26, 2027 with ICSE 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Exact deadline not separately published; using the standard ICSE 2027 workshop paper deadline. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-agentverify-2027",
+    "name": "AGENTVERIFY 2027",
+    "full": "Workshop on Infrastructure for Trustworthy Software Agents",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/agentverify-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 25, 2027 with ICSE 2027",
+    "tags": [
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-11-01",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-11-06",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on November 1, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-aiperf-2027",
+    "name": "AIPerf 2027",
+    "full": "AIPerf: Workshop on AI for Software Performance and Performance Engineering for AI Systems",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/aiperf-2027",
+    "location": "Dublin, Ireland",
+    "event": "May 1, 2027 with ICSE 2027",
+    "tags": [
+      "AI4SE",
+      "SE4AI"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-amplify-2027",
+    "name": "AMPLIFY 2027",
+    "full": "The SE Idea Amplification Workshop",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/amplify-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 27, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Idea seed submission deadline; a non-traditional format for amplifying early-stage SE ideas rather than a regular paper track. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-case2space-2027",
+    "name": "CASE2Space 2027",
+    "full": "1st International Workshop on Software Engineering for Mission-Critical and Autonomous Systems: from Earth to Outer Space",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/case2space-2027",
+    "location": "Dublin, Ireland",
+    "event": "May 1, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-dtwise-2027",
+    "name": "DTwiSE 2027",
+    "full": "Digital Twin Software Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/dtwise-2027",
+    "location": "Dublin, Ireland",
+    "event": "May 1, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-hugs-2027",
+    "name": "HUGS 2027",
+    "full": "1st International Workshop on Human-First Generative Software Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/hugs-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 27, 2027 with ICSE 2027",
+    "tags": [
+      "HCI"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-trustedsoftwair-2027",
+    "name": "TrustedSoftwAIr 2027",
+    "full": "International Workshop on Building Trusted Software with AI",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/icse-2027/trustedsoftwair-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 26, 2027 with ICSE 2027",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Workshop date is tentative; deadline not separately published, using the standard ICSE 2027 workshop paper deadline. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-fse-2027-research-papers",
+    "name": "FSE 2027",
+    "full": "International Conference on the Foundations of Software Engineering",
+    "track": "Research Papers",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-papers",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 16, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-02",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-fse-ip-2027-industry-papers",
+    "name": "FSE-IP 2027",
+    "full": "International Conference on the Foundations of Software Engineering",
+    "track": "Industry Papers",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-industry-papers",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 16, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-fse-see-2027-software-engineering-education",
+    "name": "FSE-SEE 2027",
+    "full": "International Conference on the Foundations of Software Engineering",
+    "track": "Software Engineering Education",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-software-engineering-education",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 16, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-29",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-fse-pos-2027-posters",
+    "name": "FSE-POS 2027",
+    "full": "International Conference on the Foundations of Software Engineering",
+    "track": "Posters",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-posters",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 16, 2027",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-26",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-fse-comp-2027-fse-aiware-joint-competition",
+    "name": "FSE-COMP 2027",
+    "full": "International Conference on the Foundations of Software Engineering",
+    "track": "FSE-AIWare Joint Competition",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-aiware-joint-competition",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 16, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-04-02",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Dates is tentative. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-promise-2026",
+    "name": "PROMISE 2026",
+    "full": "International Conference on Predictive Models and Data Analytics in Software Engineering",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/promise-2026",
+    "location": "Montreal, Canada",
+    "event": "TBD, co-hosted with FSE 2026",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-01-16",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on Jan 9, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-aiware-2027-main-track",
+    "name": "AIware 2027",
+    "full": "International Conference on AIware",
+    "track": "Main Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://2027.aiwareconf.org/track/aiware-2027-papers",
+    "location": "Shenzhen, China",
+    "event": "July 13-14, co-hosted with FSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-26",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-aiware-axvt-2027-arxiv-track",
+    "name": "AIware-AXVT 2027",
+    "full": "International Conference on AIware",
+    "track": "ArXiv Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://2027.aiwareconf.org/track/aiware-2027-arxiv-track",
+    "location": "Shenzhen, China",
+    "event": "July 13-14, co-hosted with FSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-aiware-bdt-2027-benchmark-dataset-track",
+    "name": "AIware-BDT 2027",
+    "full": "International Conference on AIware",
+    "track": "Benchmark & Dataset Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://2027.aiwareconf.org/track/aiware-2027-benchmark---dataset-track",
+    "location": "Shenzhen, China",
+    "event": "July 13-14, co-hosted with FSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-aiware-idt-2027-industry-demo-track",
+    "name": "AIware-IDT 2027",
+    "full": "International Conference on AIware",
+    "track": "Industry Demo Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://2027.aiwareconf.org/track/aiware-2027-industry-demo-track",
+    "location": "Shenzhen, China",
+    "event": "July 13-14, co-hosted with FSE 2027",
+    "tags": [
+      "tools"
+    ],
+    "types": [
+      "Tool"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-esem-2026-technical-papers-track",
+    "name": "ESEM 2026",
+    "full": "International Symposium on Empirical Software Engineering and Measurement",
+    "track": "Technical Papers Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/eseiw-2026/eseiw-2026-esem---technical-track",
+    "location": "München, Germany",
+    "event": "October 4 - October 9, 2026",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-05-11",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-05-18",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on May 11, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-esem-ervr-2026-emerging-results-vision-and-reflection-papers",
+    "name": "ESEM-ERVR 2026",
+    "full": "International Symposium on Empirical Software Engineering and Measurement",
+    "track": "Emerging Results, Vision and Reflection Papers",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/eseiw-2026/eseiw-2026-emerging-results-and-vision-track",
+    "location": "München, Germany",
+    "event": "October 4 - October 9, 2026",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-05-22",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-05-29",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on May 22, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-esem-rr-2026-registered-reports",
+    "name": "ESEM-RR 2026",
+    "full": "International Symposium on Empirical Software Engineering and Measurement",
+    "track": "Registered Reports",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/eseiw-2026/eseiw-2026-esem---registered-reports-track",
+    "location": "München, Germany",
+    "event": "October 4 - October 9, 2026",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-04-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Multiple deadlines, see call for papers for details. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-esem-jfp-2026-journal-first-papers",
+    "name": "ESEM-JFP 2026",
+    "full": "International Symposium on Empirical Software Engineering and Measurement",
+    "track": "Journal-First Papers",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/eseiw-2026/eseiw-2026-esem---journal-first-track",
+    "location": "München, Germany",
+    "event": "October 4 - October 9, 2026",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-01",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-esem-igc-2026-industry-government-and-community",
+    "name": "ESEM-IGC 2026",
+    "full": "International Symposium on Empirical Software Engineering and Measurement",
+    "track": "Industry, Government, and Community",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/eseiw-2026/eseiw-2026-esem---industry--government--and-community-track",
+    "location": "München, Germany",
+    "event": "October 4 - October 9, 2026",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-05-20",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-05-27",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on May 20, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-esem-idoese-2026",
+    "name": "ESEM-IDoESE 2026",
+    "full": "International Doctoral Symposium on Empirical Software Engineering",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/eseiw-2026/eseiw-2026-idoese---doctoral-symposium",
+    "location": "München, Germany",
+    "event": "October 4 - October 9, 2026",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-03",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-csee-t-2027",
+    "name": "CSEE&T 2027",
+    "full": "Conference on Software Engineering Education and Training",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "C",
+    "website": "",
+    "cfp": "https://cyprusconferences.org/csee-t2027/call-for-papers/",
+    "location": "Limassol, Cyprus",
+    "event": "July 8-9, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-02-19",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-02-26",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Optional abstract deadline on February 19, 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-scored-2026",
+    "name": "SCORED 2026",
+    "full": "Conference on Software Supply Chain Offensive Research and Ecosystem Defenses",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://scored.dev/",
+    "location": "Prague, Czechia",
+    "event": "October 6, 2026 with OpenSSF Community Day 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-19",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-2027-research-track",
+    "name": "ICSME 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Research Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-papers",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-02-19",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-02-26",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on February 19, 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-nier-2027-visions-and-emerging-results",
+    "name": "ICSME-NIER 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Visions and Emerging Results",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-nier",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-rrt-2027-registered-reports-track",
+    "name": "ICSME-RRT 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Registered Reports Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-registered-reports",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-04-28",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-tdt-2027-tool-demonstration-track",
+    "name": "ICSME-TDT 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Tool Demonstration Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-tool-demonstration",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance",
+      "tools"
+    ],
+    "types": [
+      "Tool"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-bdt-2027-benchmark-dataset-track",
+    "name": "ICSME-BDT 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Benchmark & Dataset Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-benchmark---dataset-track",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-it-2027-industry-track",
+    "name": "ICSME-IT 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Industry Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-industry-track",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-jf-2027-journal-first-track",
+    "name": "ICSME-JF 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Journal First Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-journal-first",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-ds-2027-doctoral-symposium",
+    "name": "ICSME-DS 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Doctoral Symposium",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-doctoral-symposium",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-pos-2027-posters",
+    "name": "ICSME-POS 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Posters",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-posters",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-05-31",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-art-2027-artifact-evaluation",
+    "name": "ICSME-ART 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Artifact Evaluation",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-artifact",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance",
+      "reproducibility"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-tut-2027-tutorials",
+    "name": "ICSME-TUT 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Tutorials",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-tutorials",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsme-ws-2027-workshop-and-panel",
+    "name": "ICSME-WS 2027",
+    "full": "International Conference on Software Maintenance and Evolution",
+    "track": "Workshop and Panel",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icsme-2027/icsme-2027-workshop-and-panel",
+    "location": "Toronto, Canada",
+    "event": "September 7 - September 11, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-30",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Workshop proposal deadline. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-fta-2026",
+    "name": "FTA 2026",
+    "full": "International Workshop on Firmware Testing and Analysis",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/splash-issta-2026/fta-2026",
+    "location": "Oakland, California, United States",
+    "event": "October 5, 2026",
+    "tags": [
+      "testing"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-06",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-secdev-2027-research-track",
+    "name": "SecDev 2027",
+    "full": "Secure Development Conference",
+    "track": "Research Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/secdev-2027/secdev-2027-papers",
+    "location": "Shenzhen, China",
+    "event": "July 12 - July 13, 2027",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-29",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Co-located with FSE 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-secdev-pra-2027-practitioner-track",
+    "name": "SecDev-PRA 2027",
+    "full": "Secure Development Conference",
+    "track": "Practitioner Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/secdev-2027/secdev-2027-practitioner-papers",
+    "location": "Shenzhen, China",
+    "event": "July 12 - July 13, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-26",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Co-located with FSE 2027. Two-page practitioner papers. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-secdev-pos-2027-poster-track",
+    "name": "SecDev-POS 2027",
+    "full": "Secure Development Conference",
+    "track": "Poster Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/secdev-2027/secdev-2027-posters",
+    "location": "Shenzhen, China",
+    "event": "July 12 - July 13, 2027",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-04-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Co-located with FSE 2027. Non-archival two-page abstracts. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-issre-2027-research-track",
+    "name": "ISSRE 2027",
+    "full": "International Symposium on Software Reliability Engineering",
+    "track": "Research Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/issre-2027/issre-2027-papers",
+    "location": "Macau, China",
+    "event": "October 19 - 22, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-04-16",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on April 9 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-issre-jf-2027-journal-first-track",
+    "name": "ISSRE-JF 2027",
+    "full": "International Symposium on Software Reliability Engineering",
+    "track": "Journal-First Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/issre-2027/issre-2027-journal-first-track",
+    "location": "Macau, China",
+    "event": "October 19 - 22, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-07-20",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Papers accepted on or after January 1, 2026 are eligible. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-issre-fa-2026-fast-abstracts",
+    "name": "ISSRE-FA 2026",
+    "full": "International Symposium on Software Reliability Engineering",
+    "track": "Fast Abstracts",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://cyprusconferences.org/issre2026/industry-track/",
+    "location": "Limassol, Cyprus",
+    "event": "October 20 - 23, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-06-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-issre-j1c2-2026-journal-first-conference-second",
+    "name": "ISSRE-J1C2 2026",
+    "full": "International Symposium on Software Reliability Engineering",
+    "track": "Journal First, Conference Second",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://cyprusconferences.org/issre2026/cfp-j1c2/",
+    "location": "Limassol, Cyprus",
+    "event": "October 20 - 23, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-20",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-issre-dos-2026-doctoral-symposium",
+    "name": "ISSRE-DOS 2026",
+    "full": "International Symposium on Software Reliability Engineering",
+    "track": "Doctoral Symposium",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://cyprusconferences.org/issre2026/cfp-doctoral-symposium/",
+    "location": "Limassol, Cyprus",
+    "event": "October 20 - 23, 2026",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-22",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-saner-2027-research-track",
+    "name": "SANER 2027",
+    "full": "International Conference on Software Analysis, Evolution and Reengineering",
+    "track": "Research Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/saner-2027/saner-2027-papers",
+    "location": "Richmond, Virginia",
+    "event": "March 9 - 12, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-09-25",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on September 21 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-saner-it-2027-industrial-track",
+    "name": "SANER-IT 2027",
+    "full": "International Conference on Software Analysis, Evolution and Reengineering",
+    "track": "Industrial Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/saner-2027/saner-2027-industrial-track",
+    "location": "Richmond, Virginia, United States",
+    "event": "March 9 - 12, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on October 19 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-saner-era-2027-early-research-achievement",
+    "name": "SANER-ERA 2027",
+    "full": "International Conference on Software Analysis, Evolution and Reengineering",
+    "track": "Early Research Achievement",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/saner-2027/saner-2027-early-research-achievement-era--track",
+    "location": "Richmond, Virginia, United States",
+    "event": "March 9 - 12, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on October 19 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-saner-sp-pt-2027-short-papers-and-posters-track",
+    "name": "SANER-SP&PT 2027",
+    "full": "International Conference on Software Analysis, Evolution and Reengineering",
+    "track": "Short Papers and Posters Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/saner-2027/saner-2027-short-papers-and-posters-track",
+    "location": "Richmond, Virginia, United States",
+    "event": "March 9 - 12, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on October 19 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-saner-rene-2027-reproducibility-studies-and-negative-results-track",
+    "name": "SANER-RENE 2027",
+    "full": "International Conference on Software Analysis, Evolution and Reengineering",
+    "track": "Reproducibility Studies and Negative Results Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/saner-2027/saner-2027-reproducibility-studies-and-negative-results-rene-track",
+    "location": "Richmond, Virginia, United States",
+    "event": "March 9 - 12, 2027",
+    "tags": [
+      "maintenance",
+      "reproducibility"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on October 19 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-saner-jft-2027-journal-first-track",
+    "name": "SANER-JFT 2027",
+    "full": "International Conference on Software Analysis, Evolution and Reengineering",
+    "track": "Journal First Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/saner-2027/saner-2027-journal-first-track",
+    "location": "Richmond, Virginia, United States",
+    "event": "March 9 - 12, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-12-08",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-saner-tdt-2027-tool-demo-track",
+    "name": "SANER-TDT 2027",
+    "full": "International Conference on Software Analysis, Evolution and Reengineering",
+    "track": "Tool Demo Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/saner-2027/saner-2027-tool-demo-track",
+    "location": "Richmond, Virginia, United States",
+    "event": "March 9 - 12, 2027",
+    "tags": [
+      "maintenance",
+      "tools"
+    ],
+    "types": [
+      "Tool"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Optional abstract deadline on October 19 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-saner-rr-2027-registered-report-track",
+    "name": "SANER-RR 2027",
+    "full": "International Conference on Software Analysis, Evolution and Reengineering",
+    "track": "Registered Report Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/saner-2027/saner-2027-registered-report-track",
+    "location": "Richmond, Virginia, United States",
+    "event": "March 9 - 12, 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-10-30",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-11-06",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Authors submit an abstract of their initial report on October 30, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ast-2027",
+    "name": "AST 2027",
+    "full": "International Conference on Automation of Software Test",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "C",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/ast-2027",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "testing"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-30",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Theme: Testing in the Age of AI: Governance, Compliance, and Oversight. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-chase-2027-full-papers",
+    "name": "CHASE 2027",
+    "full": "International Conference on Cooperative and Human Aspects of Software Engineering",
+    "track": "Full Papers",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/chase-2027/chase-2027-papers",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "HCI"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-10-16",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on October 16, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-chase-ds-2027-doctoral-symposium",
+    "name": "CHASE-DS 2027",
+    "full": "International Conference on Cooperative and Human Aspects of Software Engineering",
+    "track": "Doctoral Symposium",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/chase-2027/chase-2027-decs-papers",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "HCI"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-10-16",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-01-28",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on October 16, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-forge-2027-research-papers",
+    "name": "FORGE 2027",
+    "full": "International conference on AI Foundation Models and Software Engineering",
+    "track": "Research Papers",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/forge-2027/forge-2027-research-papers",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-10-30",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on October 23, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-forge-db-2027-data-and-benchmarking-track",
+    "name": "FORGE-DB 2027",
+    "full": "International conference on AI Foundation Models and Software Engineering",
+    "track": "Data and Benchmarking Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/forge-2027/forge-2027-data-and-benchmarking-track",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-seams-2027",
+    "name": "SEAMS 2027",
+    "full": "International Conference on Software Engineering for Adaptive and Self-Managing Systems- Research Track",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/seams-2027/seams-2027-research-track",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-21",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-seams-at-2027-artifact-track",
+    "name": "SEAMS-AT 2027",
+    "full": "International Conference on Software Engineering for Adaptive and Self-Managing Systems",
+    "track": "Artifact Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/seams-2027/seams-2027-artifact-track",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "reproducibility"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-12-07",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on December 5 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-seams-jf-2027-journal-first-track",
+    "name": "SEAMS-JF 2027",
+    "full": "International Conference on Software Engineering for Adaptive and Self-Managing Systems",
+    "track": "Journal First Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/seams-2027/seams-2027-journal-first-track",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-msr-2027-technical-papers",
+    "name": "MSR 2027",
+    "full": "Mining Software Repositories",
+    "track": "Technical Papers",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/msr-2027/msr-2027-technical-papers",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline 20 October 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-msr-tt-2027-tutorial-track",
+    "name": "MSR-TT 2027",
+    "full": "Mining Software Repositories",
+    "track": "Tutorial Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://2027.msrconf.org/track/msr-2027-tutorials",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-msr-it-2027-industry-track",
+    "name": "MSR-IT 2027",
+    "full": "Mining Software Repositories",
+    "track": "Industry Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://2027.msrconf.org/track/msr-2027-industry-track",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-12-18",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-msr-rr-2027-registered-reports",
+    "name": "MSR-RR 2027",
+    "full": "Mining Software Repositories",
+    "track": "Registered Reports",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://2027.msrconf.org/track/msr-2027-registered-reports",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Initial abstract due Nov 13, 2026, and full initial report due Nov 20, 2026; there are multiple deadlines for different stages (check the call for papers). Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-msr-mc-2027-mining-challenge",
+    "name": "MSR-MC 2027",
+    "full": "Mining Software Repositories",
+    "track": "Mining Challenge",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://2027.msrconf.org/track/msr-2027-mining-challenge",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-12-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on Dec 18, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-msr-dt-2027-data-and-tool-showcase-track",
+    "name": "MSR-DT 2027",
+    "full": "Mining Software Repositories",
+    "track": "Data and Tool Showcase Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://2027.msrconf.org/track/msr-2027-data-and-tool-showcase-track",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "empirical",
+      "tools"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-10",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on Nov 5, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icpc-2027-research-track",
+    "name": "ICPC 2027",
+    "full": "International Conference on Program Comprehension",
+    "track": "Research Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icpc-2027/icpc-2027-research-track",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-05",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline 29 October, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icpc-era-2027-early-research-achievements-track",
+    "name": "ICPC-ERA 2027",
+    "full": "International Conference on Program Comprehension",
+    "track": "Early Research Achievements Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icpc-2027/icpc-2027-early-research-achievements--era-",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-26",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Optional abstract deadline 11 Novemeber, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icpc-rene-2027-reproducibility-studies-and-negative-results-track",
+    "name": "ICPC-RENE 2027",
+    "full": "International Conference on Program Comprehension",
+    "track": "Reproducibility Studies and Negative Results Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icpc-2027/icpc-2027-replications-and-negative-results--rene-",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "maintenance",
+      "reproducibility"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-18",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline 11 December, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icpc-jf-2027-journal-first-track",
+    "name": "ICPC-JF 2027",
+    "full": "International Conference on Program Comprehension",
+    "track": "Journal First Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/icpc-2027/icpc-2027-journal-first",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [
+      "maintenance"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-16",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-cain-2027-software-engineering-for-ai-research-track",
+    "name": "CAIN 2027",
+    "full": "International Conference on AI Engineering",
+    "track": "Software Engineering for AI - Research Track",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/cain-2027/cain-2027-call-for-papers",
+    "location": "Dublin, Ireland",
+    "event": "April 25-26, 2027 with ICSE 2027",
+    "tags": [
+      "AI4SE",
+      "SE4AI"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-30",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-cain-it-2027-software-engineering-for-ai-industry-track",
+    "name": "CAIN-IT 2027",
+    "full": "International Conference on AI Engineering",
+    "track": "Software Engineering for AI - Industry Track",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/cain-2027/cain-2027-industry-track",
+    "location": "Dublin, Ireland",
+    "event": "April 25-26, 2027 with ICSE 2027",
+    "tags": [
+      "AI4SE",
+      "SE4AI"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-06",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-techdebt-2027-technical-papers",
+    "name": "TechDebt 2027",
+    "full": "International Conference on Technical Debt",
+    "track": "Technical Papers",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/TechDebt-2027/TechDebt-2027-main",
+    "location": "Dublin, Ireland",
+    "event": "April 25-26, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-10-26",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on October 19 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-techdebt-jf-2027-journal-first-track",
+    "name": "TechDebt-JF 2027",
+    "full": "International Conference on Technical Debt",
+    "track": "Journal First Track",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/TechDebt-2027/TechDebt-2027-journal-first",
+    "location": "Dublin, Ireland",
+    "event": "April 25-26, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-techdebt-it-2027-industry-track",
+    "name": "TechDebt-IT 2027",
+    "full": "International Conference on Technical Debt",
+    "track": "Industry Track",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/TechDebt-2027/TechDebt-2027-industry-track",
+    "location": "Dublin, Ireland",
+    "event": "April 25-26, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-22",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-formalise-2027-research-track",
+    "name": "FormaliSE 2027",
+    "full": "FormaliSE",
+    "track": "Research Track",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/Formalise-2027#Call-for-Papers",
+    "location": "Dublin, Ireland",
+    "event": "April 26-27, 2027 with ICSE 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-10-30",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-11-06",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Mandatory abstract deadline on October 30, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-rp-2027-research-papers",
+    "name": "RE-RP 2027",
+    "full": "Requirements Engineering",
+    "track": "Research Papers",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-papers",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-01",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline February 22, 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-art-2027-artifacts",
+    "name": "RE-ART 2027",
+    "full": "Requirements Engineering",
+    "track": "Artifacts",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-artifacts",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements",
+      "reproducibility"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-06-07",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-ds-2027-doctoral-symposium",
+    "name": "RE-DS 2027",
+    "full": "Requirements Engineering",
+    "track": "Doctoral Symposium",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-doctoral-symposium",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-06-03",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-iip-2027-industry-innovation-track",
+    "name": "RE-IIP 2027",
+    "full": "Requirements Engineering",
+    "track": "Industry Innovation Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-industry-innovation-track",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-19",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline March 12, 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-jf-2027-journal-first",
+    "name": "RE-JF 2027",
+    "full": "Requirements Engineering",
+    "track": "Journal-First",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-journal-first",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-04-19",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-ptd-2027-posters-and-tool-demos",
+    "name": "RE-PTD 2027",
+    "full": "Requirements Engineering",
+    "track": "Posters and Tool Demos",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-posters-and-tool-demos",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements",
+      "tools"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-06-03",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-odi-2027-re-open-dataset-track",
+    "name": "RE-ODI 2027",
+    "full": "Requirements Engineering",
+    "track": "RE Open Dataset Track",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-re-open-dataset-track",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-06-07",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-next-2027-next",
+    "name": "RE@Next! 2027",
+    "full": "Requirements Engineering",
+    "track": "Next!",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-re-next",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-19",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline March 12, 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-re-tut-2027-tutorials",
+    "name": "RE-TUT 2027",
+    "full": "Requirements Engineering",
+    "track": "Tutorials",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/RE-2027/RE-2027-tutorials",
+    "location": "Milan, Italy",
+    "event": "August 23 - August 27, 2027",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-04-19",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-refsq-rt-2027-research-track",
+    "name": "REFSQ-RT 2027",
+    "full": "Requirements Engineering Foundation for Software Quality",
+    "track": "Research Track",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://2027.refsq.org/track/refsq-2027-research-papers",
+    "location": "Basel, Switzerland",
+    "event": "August 17 - August 21, 2026",
+    "tags": [
+      "requirements"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-11-12",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Optional abstract deadline on November 5th. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-xp-rpt-2027-research-track",
+    "name": "XP-RPT 2027",
+    "full": "International Conference on Agile Software Development",
+    "track": "Research Track",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/xp-2027/xp-2027-research-papers",
+    "location": "Tampere, Finland",
+    "event": "May 31 - June 3, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-31",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Recommended abstract deadline on Jan 24 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-xp-ip-2027-industry-practice",
+    "name": "XP-IP 2027",
+    "full": "International Conference on Agile Software Development",
+    "track": "Industry & Practice",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/xp-2027/xp-2027-industry---practice",
+    "location": "Tampere, Finland",
+    "event": "May 31 - June 3, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-31",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-seaa-rpt-2026-research-paper-track",
+    "name": "SEAA-RPT 2026",
+    "full": "Euromicro Conference Series on Software Engineering and Advanced Applications (SEAA)",
+    "track": "Research Paper Track",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://dsd-seaa.com/seaa2026/",
+    "location": "Krakow, Poland",
+    "event": "September 2 - September 5, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-04-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-dsd-rpt-2026-research-paper-track",
+    "name": "DSD-RPT 2026",
+    "full": "Euromicro Conference Series on Digital System Design (DSD)",
+    "track": "Research Paper Track",
+    "kind": "Conference",
+    "rank": "C",
+    "website": "",
+    "cfp": "https://dsd-seaa.com/dsd2026/",
+    "location": "Krakow, Poland",
+    "event": "September 2 - September 5, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-04-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ase-is-2026-industry-showcase",
+    "name": "ASE-IS 2026",
+    "full": "International Conference on Automated Software Engineering (ASE)",
+    "track": "Industry Showcase",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ase-2026/ase-2026-industry-showcase",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-04-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ase-nier-2026-new-ideas-and-emerging-results-track",
+    "name": "ASE-NIER 2026",
+    "full": "International Conference on Automated Software Engineering (ASE)",
+    "track": "New Ideas and Emerging Results Track",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ase-2026/ase-2026-nier",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-05-12",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ase-td-2026-tools-and-datasets",
+    "name": "ASE-TD 2026",
+    "full": "International Conference on Automated Software Engineering (ASE)",
+    "track": "Tools and Datasets",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ase-2026/ase-2026-tools-and-data-sets",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026",
+    "tags": [
+      "tools"
+    ],
+    "types": [
+      "Tool"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-05-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ase-src-2026-student-research-competition",
+    "name": "ASE-SRC 2026",
+    "full": "International Conference on Automated Software Engineering (ASE)",
+    "track": "Student Research Competition",
+    "kind": "Conference",
+    "rank": "A*",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ase-2026/ase-2026-student-research-competition",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026",
+    "tags": [],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-23",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-klee-2026",
+    "name": "KLEE 2026",
+    "full": "International KLEE Workshop on Symbolic Execution",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://srg.doc.ic.ac.uk/klee26/",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-04-24",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      },
+      {
+        "label": "Round 2",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-10",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "1"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-mas-gain-2026",
+    "name": "MAS-GAIN 2026",
+    "full": "International Workshop on Multi-Agent Systems using Generative Artificial INtelligence for Automated Software Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/ase-2026/mas-gain-2026",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026 with ASE 2026",
+    "tags": [
+      "AI4SE",
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-07-17",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-07-22",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on July 17, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-asyde-2026",
+    "name": "ASYDE 2026",
+    "full": "International Workshop on Automated and verifiable Software sYstem DEvelopment",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/ase-2026/asyde-2026",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026 with ASE 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-07-10",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-07-17",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on July 10, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-aism-2026",
+    "name": "AISM 2026",
+    "full": "AI for Software Modernization",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/ase-2026/aism-2026",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026 with ASE 2026",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-08-07",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-rase-2026",
+    "name": "RASE 2026",
+    "full": "Reliable and trustworthy Automated Software Engineering",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/ase-2026/rase-2026",
+    "location": "Munich, Germany",
+    "event": "October 12 - October 16, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-07-24",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ssbse-2026-research-paper-track",
+    "name": "SSBSE 2026",
+    "full": "Symposium on Search-Based Software Engineering",
+    "track": "Research Paper Track",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/ssbse-2026",
+    "location": "Montreal, Canada",
+    "event": "July 5 - July 6, co-hosted with FSE 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-02-20",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ease-sper-2027-short-papers-and-emerging-results",
+    "name": "EASE-SPER 2027",
+    "full": "The International Conference on Evaluation and Assessment in Software Engineering (EASE)",
+    "track": "Short Papers and Emerging Results",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-short-papers-and-emerging-results",
+    "location": "Hanoi, Vietnam",
+    "event": "June 15 - June 18, 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-02-22",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-03-01",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on February 22, 2027 Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ease-ip-2027-industry-papers",
+    "name": "EASE-IP 2027",
+    "full": "The International Conference on Evaluation and Assessment in Software Engineering (EASE)",
+    "track": "Industry Papers",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-industry-papers#Call-for-Papers",
+    "location": "Hanoi, Vietnam",
+    "event": "June 15 - June 18, 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-02-22",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-03-01",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on February 22, 2027 Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ease-jf-2027-journal-first",
+    "name": "EASE-JF 2027",
+    "full": "The International Conference on Evaluation and Assessment in Software Engineering (EASE)",
+    "track": "Journal-first",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-journal-first",
+    "location": "Hanoi, Vietnam",
+    "event": "June 15 - June 18, 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-06",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ease-ds-2027-doctoral-symposium",
+    "name": "EASE-DS 2027",
+    "full": "The International Conference on Evaluation and Assessment in Software Engineering (EASE)",
+    "track": "Doctoral Symposium",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-doctoral-symposium",
+    "location": "Hanoi, Vietnam",
+    "event": "June 15 - June 18, 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-08",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ease-aid-2027-ai-models-data",
+    "name": "EASE-AID 2027",
+    "full": "The International Conference on Evaluation and Assessment in Software Engineering (EASE)",
+    "track": "AI Models / Data",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-ai-models---data",
+    "location": "Hanoi, Vietnam",
+    "event": "June 15 - June 18, 2027",
+    "tags": [
+      "AI4SE",
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ease-rpt-2027-reproducibility-and-negative-results",
+    "name": "EASE-RPT 2027",
+    "full": "The International Conference on Evaluation and Assessment in Software Engineering (EASE)",
+    "track": "Reproducibility and Negative Results",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-reproducibility-and-negative-results",
+    "location": "Hanoi, Vietnam",
+    "event": "June 15 - June 18, 2027",
+    "tags": [
+      "empirical",
+      "reproducibility"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-02-22",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-03-01",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on February 22, 2027 Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ease-tut-2027-tutorials",
+    "name": "EASE-TUT 2027",
+    "full": "The International Conference on Evaluation and Assessment in Software Engineering (EASE)",
+    "track": "Tutorials",
+    "kind": "Conference",
+    "rank": "A",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/ease-2027/ease-2027-tutorial",
+    "location": "Hanoi, Vietnam",
+    "event": "June 15 - June 18, 2027",
+    "tags": [
+      "empirical"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-01",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ist-isa-2027-special-issue",
+    "name": "IST-ISA 2027",
+    "full": "Evaluation of Qualitative Aspects of Intelligent Software Assistants",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://www.sciencedirect.com/special-issue/336952/evaluation-of-qualitative-aspects-of-intelligent-software-assistants",
+    "location": "",
+    "event": "",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-ist-agentic-arch-2027-special-issue",
+    "name": "IST-AGENTIC-ARCH 2027",
+    "full": "Innovations in Software Architecture using Agentic AI - Design, Evaluation, and Runtime Solutions",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://www.sciencedirect.com/special-issue/339796/innovations-in-software-architecture-using-agentic-ai-design-evaluation-and-runtime-solutions",
+    "location": "",
+    "event": "",
+    "tags": [
+      "AI4SE",
+      "agents"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-03-31",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-jss-ast-2026-special-issue",
+    "name": "JSS-AST 2026",
+    "full": "Bridging AI, Automation, and Sustainability in Software Testing (AST 2026 Selected Papers)",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://www.sciencedirect.com/special-issue/333679/bridging-ai-automation-and-sustainability-in-software-testing-ast-2026-selected-papers",
+    "location": "",
+    "event": "",
+    "tags": [
+      "testing",
+      "AI4SE"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-12-15",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-jss-saiads-2027-special-issue",
+    "name": "JSS-SAiaDS 2027",
+    "full": "Software Architecture in a Digital Society",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://www.sciencedirect.com/special-issue/331752/software-architecture-in-a-digital-society",
+    "location": "",
+    "event": "",
+    "tags": [],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-01-31",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-jss-rtase-2027-special-issue",
+    "name": "JSS-RTASE 2027",
+    "full": "Reliable and Trustworthy Automated Software Engineering",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://www.sciencedirect.com/special-issue/337660/special-issue-on-reliable-and-trustworthy-automated-software-engineering",
+    "location": "",
+    "event": "",
+    "tags": [],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-05-31",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-tosem-humanai-2026-special-issue",
+    "name": "TOSEM-HUMANAI 2026",
+    "full": "Human AI Collaboration in Software Engineering",
+    "track": "Special issue",
+    "kind": "Journal special issue",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://dl.acm.org/journal/tosem/human-ai-collaboration-software-engineering",
+    "location": "",
+    "event": "",
+    "tags": [
+      "AI4SE",
+      "HCI"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-09-01",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-data4softsec-2026",
+    "name": "Data4SoftSec 2026",
+    "full": "The 1st Workshop on Datasets for Software Security",
+    "track": "Research",
+    "kind": "Workshop",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://data4softsec26.ieee-security.org",
+    "location": "San Francisco, California, USA",
+    "event": "May 21, 2026 with IEEE S&P 2026",
+    "tags": [
+      "security"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-02-20",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-icsob-2026",
+    "name": "ICSOB 2026",
+    "full": "International Conference on Software Business",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://icsob2026.github.io/",
+    "location": "Gothenburg, Sweden",
+    "event": "October 26-28, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2026-08-03",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-apsec-2026",
+    "name": "APSEC 2026",
+    "full": "Asia-Pacific Software Engineering Conference",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "C",
+    "website": "",
+    "cfp": "https://conf.researchr.org/home/apsec-2026",
+    "location": "Bali, Indonesia",
+    "event": "December 7-10, 2026",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2026-07-06",
+            "zone": "AoE",
+            "time": ""
+          },
+          "paper": {
+            "date": "2026-07-13",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Abstract deadline on July 6, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
   }
 ]
