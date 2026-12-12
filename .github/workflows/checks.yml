@@ -1,0 +1,41 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax-check browser modules and Worker
+        run: |
+          set -e
+          for f in dist/*.mjs; do node --check "$f"; done
+          mkdir -p "$RUNNER_TEMP/worker"
+          cp cloudflare/worker.js "$RUNNER_TEMP/worker/worker.mjs"
+          node --check "$RUNNER_TEMP/worker/worker.mjs"
+
+      - name: Validate venue catalog
+        run: |
+          node -e "
+          const v=JSON.parse(require('fs').readFileSync('dist/venues.json','utf8'));
+          const ids=new Set();
+          for(const x of v){
+            if(!x.id||!x.name||!x.kind||!Array.isArray(x.rounds)||!Array.isArray(x.types)||!Array.isArray(x.tags))throw new Error('Invalid venue: '+(x.id||x.name));
+            if(ids.has(x.id))throw new Error('Duplicate id: '+x.id);
+            ids.add(x.id);
+            for(const r of x.rounds)for(const [k,d] of Object.entries(r.dates||{}))if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))throw new Error(x.id+' '+k+': bad date');
+          }
+          console.log(v.length+' venues OK');"
