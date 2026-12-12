@@ -12,7 +12,7 @@ export default {
       const url=new URL(request.url);
 
       if(!['GET','HEAD'].includes(request.method)){
-        const allowedOrigin=env.APP_URL?new URL(env.APP_URL).origin:'';
+        const allowedOrigin=appUrl(env)?.origin||'';
         if(!allowedOrigin||request.headers.get('Origin')!==allowedOrigin)return corsJson(request,env,{error:'Origin not allowed.'},403);
       }
       if(request.method==='OPTIONS')return corsResponse(request,env,null,204);
@@ -83,11 +83,12 @@ export default {
         const name=escapeHtml(result.session.user.name||result.session.user.login);
         const login=escapeHtml(result.session.user.login);
         const avatar=escapeHtml(result.session.user.avatar_url||'');
-        // Without a popup, this page replaces the app, so send the user back to it.
-        const appUrl=env.APP_URL?escapeHtml(new URL(env.APP_URL).href):'';
-        const refresh=appUrl?'<meta http-equiv="refresh" content="3;url='+appUrl+'">':'';
-        const back=appUrl?'<p><a href="'+appUrl+'">Return to Venue Compass</a></p>':'';
-        const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+refresh+'<title>Venue Compass</title><style>body{font-family:system-ui,sans-serif;margin:0;background:#f5f7f4;color:#162018;min-height:100vh;display:grid;place-items:center}.card{background:white;padding:32px;border-radius:18px;box-shadow:0 14px 50px rgba(0,0,0,.08);max-width:420px;text-align:center}img{width:72px;height:72px;border-radius:50%}p{color:#5e685f}</style></head><body><main class="card">'+(avatar?'<img src="'+avatar+'" alt="">':'')+'<h1>Signed in successfully</h1><p>Welcome, '+name+' (<strong>@'+login+'</strong>).</p>'+back+'</main></body></html>';
+        // In a popup the app closes this window itself. Only a full-page visit is sent back, and never from inside a popup.
+        const app=appUrl(env);
+        const appHref=app?escapeHtml(app.href):'';
+        const back=app?'<p><a href="'+appHref+'">Return to Venue Compass</a></p>':'';
+        const redirect=app?'<script>if(!window.opener)setTimeout(function(){location.replace('+JSON.stringify(app.href).replace(/</g,'\\u003c')+')},3000)</script>':'';
+        const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+'<title>Venue Compass</title><style>body{font-family:system-ui,sans-serif;margin:0;background:#f5f7f4;color:#162018;min-height:100vh;display:grid;place-items:center}.card{background:white;padding:32px;border-radius:18px;box-shadow:0 14px 50px rgba(0,0,0,.08);max-width:420px;text-align:center}img{width:72px;height:72px;border-radius:50%}p{color:#5e685f}</style></head><body><main class="card">'+(avatar?'<img src="'+avatar+'" alt="">':'')+'<h1>Signed in successfully</h1><p>Welcome, '+name+' (<strong>@'+login+'</strong>).</p>'+back+'</main>'+redirect+'</body></html>';
         return new Response(html,{headers:{'Content-Type':'text/html; charset=UTF-8',...securityHeaders()}});
       }
 
@@ -453,7 +454,7 @@ function corsJson(request,env,value,status=200){
 }
 function corsResponse(request,env,body,status=200){
   const origin=request.headers.get('Origin');
-  const allowed=env.APP_URL?new URL(env.APP_URL).origin:'';
+  const allowed=appUrl(env)?.origin||'';
   const headers=new Headers({...securityHeaders(),'Content-Type':'application/json; charset=UTF-8','Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type',Vary:'Origin'});
   if(origin&&origin===allowed)headers.set('Access-Control-Allow-Origin',origin);
   return new Response(body,{status,headers});
@@ -467,6 +468,10 @@ function base64UrlDecode(value){
   const normalized=value.replace(/-/g,'+').replace(/_/g,'/');
   const padded=normalized+'='.repeat((4-normalized.length%4)%4);
   return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
+}
+// APP_URL must be a valid http(s) URL; anything else is treated as unset (so cross-origin writes are refused).
+function appUrl(env){
+  try{const u=new URL(env.APP_URL);return u.protocol==='https:'||u.protocol==='http:'?u:null;}catch{return null;}
 }
 function securityHeaders(){return{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};}
 function escapeHtml(value){return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
