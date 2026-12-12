@@ -68,3 +68,16 @@ node scripts/import-se-deadlines.mjs /tmp/se-deadlines
 Entries whose id starts with `sed-` belong to the importer and are regenerated from their data on every run, so edits made to them by hand are overwritten. To keep an edited entry, remove the `sed-` prefix from its id. Entries without that prefix are yours: the script never changes them, and it lists any whose paper deadline differs from theirs. A venue that disappears from their data is left in the catalog.
 
 Cutoff times are left blank unless their note says the deadline is AoE, and topic tags are inferred from the description by simple keyword rules, so review both. Abstract deadlines are read from their notes where the wording allows. CORE ranks are conference-level: a conference's other tracks (demo, industry, workshops and so on) inherit the main conference's rank, which is not a separate CORE ranking of the track. Some venues share one call-for-papers link (for example the FSE workshops), so duplicate links in the catalog are expected.
+
+
+### Venue rankings
+
+Venue Compass uses different ranking systems for conferences and journals:
+
+- **Conferences** use the existing CORE rank field (A*, A, B, C, or Unranked).
+- **Journals and journal special issues** use SCImago Journal Rank quartiles (Q1–Q4), with the SJR value and source year stored alongside the quartile.
+- The venue directory's **Rank** filter contains both CORE and SCImago choices so the systems are not conflated.
+- Journal special issues inherit SCImago metadata from their parent journal when the parent can be identified from the catalog entry.
+- Ranking metadata is year-specific and should be refreshed as SCImago releases new annual data.
+
+The initial SCImago data set uses 2025 values for TSE, TOSEM, EMSE, JSS, IST, Automated Software Engineering, STVR, and Software: Practice and Experience. Each ranked journal entry stores its SCImago profile URL as the source.
