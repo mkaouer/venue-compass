@@ -62,6 +62,21 @@ const db = () => {
   for (const [id,venue] of Object.entries(state.overrides)) result.set(id,venue);
   return [...result.values()];
 };
+const isJournalVenue = venue => ['Journal','Journal special issue'].includes(venue?.kind);
+const rankKey = venue => {
+  if (isJournalVenue(venue) && /^Q[1-4]$/.test(venue?.journalRank||'')) return 'sjr:'+venue.journalRank;
+  if (venue?.rank && venue.rank!=='Unranked') return 'core:'+venue.rank;
+  return 'unranked';
+};
+const rankLabel = venue => {
+  if (isJournalVenue(venue) && /^Q[1-4]$/.test(venue?.journalRank||'')) return `SCImago ${venue.journalRank}${venue.rankYear?' · '+venue.rankYear:''}`;
+  return venue?.rank && venue.rank!=='Unranked' ? 'CORE '+venue.rank : 'Unranked';
+};
+const rankOptions = [
+  ['core:A*','CORE A*'],['core:A','CORE A'],['core:B','CORE B'],['core:C','CORE C'],
+  ['sjr:Q1','SCImago Q1'],['sjr:Q2','SCImago Q2'],['sjr:Q3','SCImago Q3'],['sjr:Q4','SCImago Q4'],
+  ['unranked','Unranked']
+];
 const get = id => db().find(v=>v.id===id);
 const getPaper = id => state.papers.find(p=>p.id===id);
 const now = () => Date.now();
@@ -179,7 +194,7 @@ const metric = (glyph,value,label,text,color) => `<div class="metric panel"><spa
 const empty = (glyph,title,copy,buttons='') => `<div class="empty"><span class="empty-icon">${icon(glyph)}</span><strong>${esc(title)}</strong><p>${esc(copy)}</p>${buttons}</div>`;
 const panelTitle = (title,subtitle,button='')=>`<div class="panel-title"><div><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>${button}</div>`;
 function venueRow(e) {
-  return `<button type="button" class="deadline-row" ${action('venue',e.venue.id)}>${dateTile(e)}<span class="deadline-name"><strong>${esc(e.venue.name)} ${badge(e.venue.rank==='Unranked'?'':e.venue.rank,'rank')}</strong><small>${esc(e.venue.track)} · ${esc(labelEvent(e))}</small></span>${counter(e)}${icon('chev')}</button>`;
+  return `<button type="button" class="deadline-row" ${action('venue',e.venue.id)}>${dateTile(e)}<span class="deadline-name"><strong>${esc(e.venue.name)} ${badge(rankLabel(e.venue),'rank')}</strong><small>${esc(e.venue.track)} · ${esc(labelEvent(e))}</small></span>${counter(e)}${icon('chev')}</button>`;
 }
 function planned() {
   const venues = db();
@@ -237,8 +252,8 @@ function selectedVenues() {
   return ordered(db().filter(v=>
     (!filters.star || state.stars.includes(v.id)) &&
     (!filters.kind || v.kind===filters.kind) && (!filters.track || v.track===filters.track) &&
-    (!filters.rank || v.rank===filters.rank) && (!filters.tag || v.tags.includes(filters.tag)) &&
-    (!q || [v.name,v.full,v.track,v.kind,v.rank,v.location,v.colocation,v.notes,...v.tags].join(' ').toLowerCase().includes(q))
+    (!filters.rank || rankKey(v)===filters.rank) && (!filters.tag || v.tags.includes(filters.tag)) &&
+    (!q || [v.name,v.full,v.track,v.kind,v.rank,v.journalRank,v.rankYear,v.sjr,v.location,v.colocation,v.notes,...v.tags].join(' ').toLowerCase().includes(q))
   ));
 }
 const filterControls = withSearch => {
@@ -247,7 +262,7 @@ const filterControls = withSearch => {
     <div class="filter-top">${withSearch?`<label class="search-field">${icon('search')}<input name="q" aria-label="Search venues" placeholder="Search acronym, location, or topic…" value="${esc(filters.q)}"></label>`:''}
     ${check('star','Starred only',filters.star)}${check('past','Show past deadlines',filters.past)}
     ${mark('','Reset','text-btn',action('reset-filters'))}</div>
-    <div class="filter-grid">${[['kind','Type',KINDS],['track','Track',[...new Set(venues.map(v=>v.track))].sort()],['rank','CORE rank',RANKS],['tag','Topic',[...new Set(venues.flatMap(v=>v.tags))].sort()]].map(([name,label,options])=>`<label>${label}<select name="${name}">${selectOptions(options,filters[name],'All '+(name==='kind'?'types':name==='rank'?'ranks':name==='tag'?'topics':'tracks'))}</select></label>`).join('')}</div></form>`;
+    <div class="filter-grid">${[['kind','Type',KINDS],['track','Track',[...new Set(venues.map(v=>v.track))].sort()],['rank','Rank',rankOptions],['tag','Topic',[...new Set(venues.flatMap(v=>v.tags))].sort()]].map(([name,label,options])=>`<label>${label}<select name="${name}">${selectOptions(options,filters[name],'All '+(name==='kind'?'types':name==='rank'?'ranks':name==='tag'?'topics':'tracks'))}</select></label>`).join('')}</div></form>`;
 };
 function venueCard(v) {
   const events = allEvents(v);
@@ -256,10 +271,10 @@ function venueCard(v) {
   const starred = state.stars.includes(v.id);
   const subtitle = v.kind==='Journal special issue' ? v.full : [v.full,v.location].filter(Boolean).join(' · ');
   return `<article class="panel venue-card ${displayed && displayed.ts<=now()?'past':''}"><div class="venue-main">
-    <div class="venue-badges">${badge(v.kind,'success')}${badge(v.track)}${badge(v.rank==='Unranked'?'Unranked':'CORE '+v.rank,'rank')}${v.ccf?badge('CCF '+v.ccf):''}</div>
+    <div class="venue-badges">${badge(v.kind,'success')}${badge(v.track)}${badge(rankLabel(v),'rank')}${v.ccf?badge('CCF '+v.ccf):''}</div>
     <button type="button" class="heading-button" ${action('venue',v.id)}><h2>${esc(v.name)}</h2></button><p>${esc(subtitle)}</p><div class="tags">${v.tags.slice(0,7).map(t=>badge(t)).join('')}</div></div>
     <div class="venue-when">${displayed?`<strong>${esc(labelEvent(displayed))} · ${esc(dateOnly(displayed.key,{month:'short',day:'numeric'}))}</strong>${counter(displayed)}`:badge(v.rolling?'Rolling submissions':'Dates TBA','success')}</div>
-    <div class="venue-tools">${mark('star','',`icon-btn ${starred?'starred':''}`,action('star',v.id)+` aria-label="${starred?'Unstar':'Star'} ${esc(v.name)}" aria-pressed="${starred}"`)}${mark('chev','','icon-btn',action('venue',v.id)+' aria-label="Venue details"')}</div></article>`;
+    <div class="venue-tools">${link(v.website||v.cfp,'Website','text-btn venue-card-site')}${mark('star','',`icon-btn ${starred?'starred':''}`,action('star',v.id)+` aria-label="${starred?'Unstar':'Star'} ${esc(v.name)}" aria-pressed="${starred}"`)}${mark('chev','','icon-btn',action('venue',v.id)+' aria-label="Venue details"')}</div></article>`;
 }
 function venueResults() {
   const shown = selectedVenues().filter(v=>filters.past || nextOf(v) || !allEvents(v).length);
@@ -332,10 +347,10 @@ function acceptanceSection(v) {
 function venueDetail(v) {
   const favored = state.stars.includes(v.id);
   const events=allEvents(v);
-  modal(v.name,`<div class="venue-badges">${badge(v.kind,'success')}${badge(v.track)}${badge('CORE '+v.rank,'rank')}${v.ccf?badge('CCF '+v.ccf):''}</div>
+  modal(v.name,`<div class="venue-badges">${badge(v.kind,'success')}${badge(v.track)}${badge(rankLabel(v),'rank')}${v.ccf?badge('CCF '+v.ccf):''}</div>
     <div class="detail-actions">${mark('star',favored?'Starred':'Star venue',`btn ${favored?'starred':''}`,action('star-detail',v.id)+' aria-pressed="'+favored+'"')}${mark('edit','Edit venue','btn',action('edit-venue',v.id))}${mark('down','Download iCal','btn',action('ics-one',v.id)+(events.length?'':' disabled'))}</div>
-    <div class="button-row source-links">${link(v.cfp,'Call for papers','text-btn')}${link(v.submission,'Submission portal','text-btn')}${link(v.website,'Venue website','text-btn')}</div>
-    ${detailsList([['Location',v.location],['Event dates',v.event],['Co-location',v.colocation],['Page limit / format',v.format||v.pages],['Review model',v.review],['Paper types',v.types.join(', ')]])}
+    <div class="button-row source-links">${link(v.cfp,'Call for papers','text-btn')}${link(v.submission,'Submission portal','text-btn')}${link(v.website,'Venue website','text-btn')}${link(v.rankSourceUrl,'SCImago profile','text-btn')}</div>
+    ${detailsList([['Location',v.location],['Event dates',v.event],['Co-location',v.colocation],['Page limit / format',v.format||v.pages],['Review model',v.review],['Paper types',v.types.join(', ')],['SCImago ranking',v.journalRank?`${v.journalRank} (${v.rankYear||'year not set'})`:'' ],['SJR',v.sjr||'']])}
     ${v.notes?`<p class="detail-notes">${esc(v.notes)}</p>`:''}<div class="tags">${v.tags.map(t=>badge(t)).join('')}</div>
     ${acceptanceSection(v)}
     ${v.rounds.length?v.rounds.map((round,i)=>{
@@ -358,7 +373,9 @@ function venueForm(v=blankVenue, websiteMatches=null) {
   modal(fromWebsite?'Review venue from website':v.id?'Edit venue':'Add venue',`<form data-form="venue" data-id="${esc(v.id)}">
   ${fromWebsite && websiteMatches.length?`<div class="conflict">${icon('warning')}<span>This website is already linked to ${esc(websiteMatches.map(match=>match.name+' ('+match.track+')').join(', '))}. You can save a separate entry for another track or edition.</span></div>`:''}
   <div class="form-grid">${field('Acronym and year','name',v.name,{required:true,attrs:'placeholder="ICSE 2028"'})}${field('Full venue or issue name','full',v.full,{required:true})}
-  ${pick('Type','kind',KINDS,v.kind || 'Conference')}${field('Track','track',v.track||'Research',{required:true})}${pick('CORE rank','rank',RANKS,v.rank||'Unranked')}${field('CCF rank','ccf',v.ccf)}
+  ${pick('Type','kind',KINDS,v.kind || 'Conference')}${field('Track','track',v.track||'Research',{required:true})}${pick('CORE rank (conferences)','rank',RANKS,v.rank||'Unranked')}${field('CCF rank','ccf',v.ccf)}
+  ${pick('SCImago quartile (journals)','journalRank',['Q1','Q2','Q3','Q4'],v.journalRank||'',true)}${field('SCImago year','rankYear',v.rankYear,{type:'number',attrs:'min="1999" max="2100"'})}
+  ${field('SJR','sjr',v.sjr,{type:'number',attrs:'min="0" step="0.001"'})}${field('SCImago profile','rankSourceUrl',v.rankSourceUrl,{type:'url'})}
   ${field('City / country','location',v.location)}${field('Event dates','event',v.event,{attrs:'placeholder="Apr 29–May 7, 2028"'})}${field('Co-located with','colocation',v.colocation)}${field('Topic tags (comma-separated)','tags',v.tags.join(', '))}
   ${field('Main-text page limit','pages',v.pages,{type:'number',attrs:'min="1" max="10000"'})}${field('Page format and reference allowance','format',v.format)}
   ${field('Review model','review',v.review)}${field('CFP / track link','cfp',v.cfp,{type:'url'})}${field('Submission portal link','submission',v.submission,{type:'url'})}${field('Venue website link','website',v.website,{type:'url'})}${area('Notes','notes',v.notes)}</div>
@@ -782,7 +799,7 @@ document.addEventListener('submit',e=>{
     }
     if (!val('name')||!val('full')||!val('track')) return fail('Enter a venue acronym, full name, and track.');
     const venue={id:id||uid(),rounds,tags:list(val('tags')),types:TYPES.filter(type=>data.has('type-'+type)),rolling:data.has('rolling'),pages:Number(val('pages'))||null};
-    for (const key of ['name','full','kind','track','rank','ccf','location','event','colocation','format','review','cfp','submission','website','notes']) venue[key]=val(key);
+    for (const key of ['name','full','kind','track','rank','ccf','journalRank','rankYear','sjr','rankSourceUrl','location','event','colocation','format','review','cfp','submission','website','notes']) venue[key]=val(key);
     if (persist({...state,overrides:{...state.overrides,[venue.id]:venue}},'Venue saved locally.')) { render(); venueDetail(venue); }
   } else if (kind==='paper') {
     if (!val('title')) return fail('Enter a working title.');
