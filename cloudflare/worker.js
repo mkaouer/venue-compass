@@ -103,12 +103,7 @@ export default {
         for(const id of ids){
           const workspace=await getJson(env,'workspace:'+id);
           if(!workspace||!isMember(workspace,result.session.user.id))continue;
-          const paperIds=await getJson(env,'workspace-paper-index:'+id)||[];
-          const papers=[];
-          for(const paperId of paperIds){
-            const paper=await getJson(env,'workspace-paper:'+id+':'+paperId);
-            if(paper)papers.push(paper);
-          }
+          const papers=await listWorkspacePapers(id,env);
           groups.push({workspace,papers});
         }
         return corsJson(request,env,{workspaces:groups},200);
@@ -160,11 +155,6 @@ export default {
         paper.updated_at=Date.now();
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
-        const paperIds=await getJson(env,'workspace-paper-index:'+workspace.id)||[];
-        if(!paperIds.includes(paper.id)){
-          paperIds.push(paper.id);
-          await env.SESSIONS.put('workspace-paper-index:'+workspace.id,JSON.stringify(paperIds));
-        }
         return corsJson(request,env,{paper},201);
       }
 
@@ -181,8 +171,6 @@ export default {
         if(!existing)return corsJson(request,env,{error:'Shared paper not found.'},404);
         if(request.method==='DELETE'){
           await env.SESSIONS.delete(paperKey);
-          const paperIds=(await getJson(env,'workspace-paper-index:'+workspace.id)||[]).filter(id=>id!==paperId);
-          await env.SESSIONS.put('workspace-paper-index:'+workspace.id,JSON.stringify(paperIds));
           return corsJson(request,env,{ok:true},200);
         }
         const paper=normalizePaper(body.paper);
@@ -244,6 +232,20 @@ async function getJson(env,key){
   const raw=await env.SESSIONS.get(key);
   if(!raw)return null;
   try{return JSON.parse(raw);}catch{return null;}
+}
+async function listWorkspacePapers(workspaceId,env){
+  const papers=[];
+  let cursor=undefined;
+  do{
+    const page=await env.SESSIONS.list({prefix:'workspace-paper:'+workspaceId+':',cursor});
+    for(const key of page.keys){
+      const paper=await getJson(env,key.name);
+      if(paper)papers.push(paper);
+    }
+    cursor=page.list_complete?undefined:page.cursor;
+  }while(cursor);
+  papers.sort((a,b)=>(b.updated_at||0)-(a.updated_at||0));
+  return papers;
 }
 async function readJson(request){try{return await request.json();}catch{return {};}}
 function normalizePaper(input){
