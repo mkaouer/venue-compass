@@ -319,7 +319,7 @@ function googleLink(e) {
   return link('https://calendar.google.com/calendar/render?'+params,'Add to Google Calendar','text-btn');
 }
 function acceptanceSection(v) {
-  const rows = /research/i.test(v.track) ? (acceptance[String(v.name).split(/[ -]/)[0].toUpperCase()] || []) : [];
+  const rows = /^research( papers?| track)?$/i.test(String(v.track).trim()) ? (acceptance[String(v.name).split(/[ -]/)[0].toUpperCase()] || []) : [];
   const years = rows.filter(r=>r.year<=new Date().getFullYear()).sort((a,b)=>b.year-a.year).slice(0,8);
   if (!years.length) return '';
   const top = Math.max(...years.map(r=>r.rate));
