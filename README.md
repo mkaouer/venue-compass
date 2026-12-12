@@ -142,3 +142,15 @@ Shared workspaces support an explicit collaboration workflow:
 - **Storage:** invitations and membership metadata are stored with the workspace in Cloudflare KV. Each person's list of workspaces uses one `user-workspace:<userId>:<workspaceId>` key per membership, so a decline and a new invitation arriving together can't overwrite each other (the older single-list key is migrated automatically). Comments over 2,000 characters are rejected with a 400 instead of being cut. Paper activity uses independent workspace-activity keys (named by the paper's own activity ID and a reverse timestamp, so the newest are listed first) to avoid a shared read-modify-write activity array. Deleting a paper removes its newest comments and orphans the rest, which no later paper can reach.
 
 These collaboration endpoints are implemented in cloudflare/worker.js, so the Worker must be redeployed after this feature is merged.
+
+
+### Collaboration notifications
+
+When signed in, Venue Compass surfaces collaboration follow-up on the dashboard and in the notification bell:
+
+- pending workspace invitations are counted and shown on the Shared papers navigation;
+- shared papers assigned to the current GitHub user appear under **Assigned to me** on the dashboard;
+- comments and create/update activity from other collaborators are fetched from the existing per-paper activity feed and shown as unread collaboration activity;
+- opening a shared paper marks that paper's collaboration notices as read.
+
+Read/unread state is intentionally browser-local and keyed by GitHub user ID. It is not synced to Cloudflare KV, so another browser can have its own unread state. The activity feed itself remains the source of truth and no Worker API change is required for this feature.
