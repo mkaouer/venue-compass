@@ -5,7 +5,7 @@
 // Any other entry is yours and is never changed. To protect an edited imported entry, remove the `sed-` prefix from its id.
 //
 //   git clone --depth 1 https://github.com/se-deadlines/se-deadlines.github.io /tmp/se-deadlines
-//   npm install --no-save yaml
+//   npm install        (installs yaml, declared in package.json)
 //   node scripts/import-se-deadlines.mjs /tmp/se-deadlines
 //
 // Topic tags are inferred from the venue description with simple keyword rules; review them.
