@@ -1,5 +1,5 @@
 import {STAGES,paperPlan,backwardPlan} from './model.mjs';
-import {setSharedPapers,bus} from './store.mjs';
+import {setSharedPapers,setSharedNotices,bus} from './store.mjs';
 const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
 const DATA_KEY='venue-compass.v1';
 let session=null;
@@ -46,7 +46,27 @@ async function load(){
   // The hub follows data changes. A form is drawn once, so unsaved edits are never wiped by a background refresh.
   if(r&&host&&(first||!r[0]))renderRoute();
 }
+// Built from what /collaboration already returns: pending invitations, and papers that list you as a collaborator.
+function notices(){
+  if(!session)return [];
+  const invites=model.invitations.map(i=>({
+    id:'invite:'+i.workspace_id+':'+(i.invited_at||''),
+    title:'@'+(i.owner?.login||'Someone')+' invited you to collaborate',
+    detail:i.workspace_name||'Shared workspace',
+  }));
+  const papers=model.workspaces.flatMap(g=>(g.papers||[])
+    .filter(p=>(p.collaborator_ids||[]).map(Number).includes(session.id)&&p.created_by_id!==session.id)
+    .map(p=>({
+      id:'paper:'+g.workspace.id+':'+p.id,
+      title:'You were added to a paper',
+      detail:p.title||'Untitled paper',
+      paperId:p.id,
+      workspaceId:g.workspace.id,
+    })));
+  return [...invites,...papers];
+}
 function publish(){
+  setSharedNotices(session?.id??null,notices());
   setSharedPapers(model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({...p,workspace_id:g.workspace.id}))));
 }
 let selectedId=null;
@@ -395,12 +415,14 @@ function openPaperForm(existing,workspaceId){
   }
   candidateLabel.append(candidate);
   const pickedCandidates=()=>[...candidate.selectedOptions].flatMap(o=>{const kept=(p.candidates||[]).filter(c=>c.venue===o.value);return kept.length?kept:[{venue:o.value,round:'',abstractDone:false}];});
-  const milestones=structuredClone(Array.isArray(p.milestones)?p.milestones:[]);
+  const MAX_MILESTONES=50;
+  const milestones=structuredClone(Array.isArray(p.milestones)?p.milestones:[]).slice(0,MAX_MILESTONES);
   const milestoneBox=el('section',{class:'wide shared-milestones'});
   const drawMilestones=()=>{
     milestoneBox.replaceChildren(el('h3',{},'Milestones'));
     const plan=paperPlan({...p,history:p.history||[],candidates:pickedCandidates()},venues,Date.now());
-    const added=plan?.target?backwardPlan(plan.target,milestones,Date.now()):[];
+    const room=Math.max(0,MAX_MILESTONES-milestones.length);
+    const added=(plan?.target?backwardPlan(plan.target,milestones,Date.now()):[]).slice(0,room);
     if(plan?.target){
       const row=el('div',{class:'button-row'});
       row.append(el('p',{class:'muted'},'Target: '+plan.venue.name+' · '+plan.target.item.date+(plan.target.round?.label?' · '+plan.target.round.label:'')));
@@ -428,9 +450,10 @@ function openPaperForm(existing,workspaceId){
     const mt=el('input',{type:'text',placeholder:'New milestone','aria-label':'New milestone title',maxlength:'200'});
     const md=el('input',{type:'date','aria-label':'New milestone date'});
     const addBtn=button('Add');
-    addBtn.addEventListener('click',()=>{const title=mt.value.trim();if(!title)return;milestones.push({title,date:md.value||'',done:false});milestones.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));drawMilestones();});
+    if(!room){addBtn.disabled=true;mt.disabled=true;md.disabled=true;}
+    addBtn.addEventListener('click',()=>{const title=mt.value.trim();if(!title||milestones.length>=MAX_MILESTONES)return;milestones.push({title,date:md.value||'',done:false});milestones.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));drawMilestones();});
     add.append(mt,md,addBtn);
-    milestoneBox.append(add,el('small',{class:'muted'},'Milestones are saved with the paper (Save shared paper).'));
+    milestoneBox.append(add,el('small',{class:'muted'},room?'Milestones are saved with the paper (Save shared paper). Up to '+MAX_MILESTONES+' per paper.':'Limit of '+MAX_MILESTONES+' milestones reached. Remove one to add another.'));
   };
   candidate.addEventListener('change',drawMilestones);
   drawMilestones();
@@ -538,6 +561,7 @@ async function init(){
     if(paperId)location.hash='#shared/paper/'+encodeURIComponent(paperId);
   });
   bus.addEventListener('render-shared',renderRoute);
+  bus.addEventListener('refresh-notices',load);
   bus.addEventListener('signed-in',async()=>{
     await load();
     renderRoute();

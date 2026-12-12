@@ -285,6 +285,36 @@ try {
     assertClean(page); await page.context().close();
   });
 
+  await check('The bell counts invitations and paper assignments, then marks them read', async () => {
+    signIn(2);
+    service.collab = null;
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    expect(await page.locator('.notice-count').count() === 0, 'badge shown with nothing new');
+    service.collab.invitations = [{workspace_id: 'w9', workspace_name: 'Other lab', owner: accounts[1], invited_at: 5}];
+    service.collab.papers = [
+      {id: 'n1', title: 'Assigned paper', collaborator_ids: [2], created_by_id: 1},
+      {id: 'n2', title: 'My own paper', collaborator_ids: [2], created_by_id: 2},
+      {id: 'n3', title: 'Someone else', collaborator_ids: [1], created_by_id: 1},
+    ];
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForSelector('.notice-count');
+    expect(await page.innerText('.notice-count') === '2', 'unread count: ' + await page.innerText('.notice-count'));
+    await click(page, '.notice-bell');
+    await page.waitForSelector('#dialog .notice-row');
+    const text = await page.innerText('#dialog .notice-list');
+    expect(text.includes('Assigned paper') && text.includes('Other lab') && !text.includes('My own paper') && !text.includes('Someone else'), 'wrong entries: ' + text);
+    expect(await page.locator('.notice-count').count() === 0, 'badge not cleared');
+    await click(page, '[data-action=notice][data-id="paper:w1:n1"]');
+    await page.waitForSelector('#shared-page input[name=title]');
+    expect(await page.inputValue('#shared-page input[name=title]') === 'Assigned paper', 'wrong paper opened');
+    await page.reload();
+    await page.waitForSelector('.notice-bell');
+    await page.waitForTimeout(700);
+    expect(await page.locator('.notice-count').count() === 0, 'read state lost on reload');
+    assertClean(page); await page.context().close();
+  });
+
 } finally {
   await browser.close();
   server.close();

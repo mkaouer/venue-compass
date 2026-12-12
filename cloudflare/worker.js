@@ -467,13 +467,21 @@ async function listPaperActivity(workspaceId,activityId,env){
   return items.sort((a,b)=>(b.created_at||0)-(a.created_at||0));
 }
 async function readJson(request){try{return await request.json();}catch{return {};}}
+const MILESTONE_LIMIT=50;
+function realDate(value){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));
+  if(!m)return false;
+  const date=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3])));
+  return date.toISOString().slice(0,10)===m[0];
+}
 function cleanMilestones(list){
   if(!Array.isArray(list))return [];
-  return list.slice(0,50).map(m=>({
+  // Drop unusable entries first, then cap, so blanks can't push valid milestones past the limit.
+  return list.map(m=>({
     title:String(m&&m.title||'').trim().slice(0,200),
-    date:/^\d{4}-\d{2}-\d{2}$/.test(String(m&&m.date||''))?String(m.date):'',
-    done:Boolean(m&&m.done)
-  })).filter(m=>m.title);
+    date:realDate(m&&m.date)?String(m.date):'',
+    done:Boolean(m)&&m.done===true
+  })).filter(m=>m.title).slice(0,MILESTONE_LIMIT);
 }
 function normalizePaper(input){
   const p=input&&typeof input==='object'?input:{};
