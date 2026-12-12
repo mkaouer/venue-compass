@@ -519,7 +519,11 @@
       }
     ],
     "submission": "https://www.editorialmanager.com/emse/",
-    "notes": ""
+    "notes": "",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 0.92,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18650&tip=sid"
   },
   {
     "id": "emse-sec27",
@@ -555,7 +559,11 @@
       }
     ],
     "submission": "https://www.editorialmanager.com/emse/",
-    "notes": ""
+    "notes": "",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 0.92,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18650&tip=sid"
   },
   {
     "id": "emse-prompt27",
@@ -597,7 +605,11 @@
       }
     ],
     "submission": "https://www.editorialmanager.com/emse/",
-    "notes": ""
+    "notes": "",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 0.92,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18650&tip=sid"
   },
   {
     "id": "spe-ai27",
@@ -632,7 +644,11 @@
         },
         "id": "0"
       }
-    ]
+    ],
+    "journalRank": "Q2",
+    "rankYear": 2025,
+    "sjr": 0.688,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=20007&tip=sid"
   },
   {
     "id": "emse",
@@ -658,7 +674,11 @@
     "rounds": [],
     "rolling": true,
     "submission": "https://www.editorialmanager.com/emse/",
-    "notes": "Rolling submissions."
+    "notes": "Rolling submissions.",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 0.92,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18650&tip=sid"
   },
   {
     "id": "tosem",
@@ -684,7 +704,11 @@
     ],
     "rounds": [],
     "rolling": true,
-    "notes": "Rolling submissions."
+    "notes": "Rolling submissions.",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 1.59,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18121&tip=sid"
   },
   {
     "id": "ase27",
@@ -5997,7 +6021,11 @@
         "id": "0"
       }
     ],
-    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP.",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 1.054,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18732&tip=sid"
   },
   {
     "id": "sed-ist-agentic-arch-2027-special-issue",
@@ -6031,7 +6059,11 @@
         "id": "0"
       }
     ],
-    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP.",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 1.054,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18732&tip=sid"
   },
   {
     "id": "sed-jss-ast-2026-special-issue",
@@ -6065,7 +6097,11 @@
         "id": "0"
       }
     ],
-    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP.",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 0.95,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=19309&tip=sid"
   },
   {
     "id": "sed-jss-saiads-2027-special-issue",
@@ -6096,7 +6132,11 @@
         "id": "0"
       }
     ],
-    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP.",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 0.95,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=19309&tip=sid"
   },
   {
     "id": "sed-jss-rtase-2027-special-issue",
@@ -6127,7 +6167,11 @@
         "id": "0"
       }
     ],
-    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP.",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 0.95,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=19309&tip=sid"
   },
   {
     "id": "sed-tosem-humanai-2026-special-issue",
@@ -6161,7 +6205,11 @@
         "id": "0"
       }
     ],
-    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP.",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 1.59,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18121&tip=sid"
   },
   {
     "id": "sed-data4softsec-2026",
@@ -6262,5 +6310,183 @@
       }
     ],
     "notes": "Abstract deadline on July 6, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "tse",
+    "name": "TSE",
+    "full": "IEEE Transactions on Software Engineering",
+    "track": "Regular submissions",
+    "kind": "Journal",
+    "rank": "Unranked",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 1.568,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18711&tip=sid",
+    "website": "https://www.computer.org/csdl/journal/ts",
+    "cfp": "",
+    "submission": "",
+    "location": "",
+    "event": "",
+    "tags": [
+      "empirical",
+      "testing",
+      "AI4SE",
+      "security",
+      "requirements",
+      "maintenance"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [],
+    "rolling": true,
+    "notes": "Rolling submissions. SCImago quartile and SJR are for 2025."
+  },
+  {
+    "id": "jss",
+    "name": "JSS",
+    "full": "Journal of Systems and Software",
+    "track": "Regular submissions",
+    "kind": "Journal",
+    "rank": "Unranked",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 0.95,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=19309&tip=sid",
+    "website": "https://www.sciencedirect.com/journal/journal-of-systems-and-software",
+    "cfp": "",
+    "submission": "",
+    "location": "",
+    "event": "",
+    "tags": [
+      "empirical",
+      "testing",
+      "AI4SE",
+      "architecture",
+      "maintenance"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [],
+    "rolling": true,
+    "notes": "Rolling submissions. SCImago quartile and SJR are for 2025."
+  },
+  {
+    "id": "ist",
+    "name": "IST",
+    "full": "Information and Software Technology",
+    "track": "Regular submissions",
+    "kind": "Journal",
+    "rank": "Unranked",
+    "journalRank": "Q1",
+    "rankYear": 2025,
+    "sjr": 1.054,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=18732&tip=sid",
+    "website": "https://www.sciencedirect.com/journal/information-and-software-technology",
+    "cfp": "",
+    "submission": "",
+    "location": "",
+    "event": "",
+    "tags": [
+      "empirical",
+      "testing",
+      "requirements",
+      "maintenance",
+      "HCI"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [],
+    "rolling": true,
+    "notes": "Rolling submissions. SCImago quartile and SJR are for 2025."
+  },
+  {
+    "id": "ase-journal",
+    "name": "ASE Journal",
+    "full": "Automated Software Engineering",
+    "track": "Regular submissions",
+    "kind": "Journal",
+    "rank": "Unranked",
+    "journalRank": "Q2",
+    "rankYear": 2025,
+    "sjr": 0.795,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=24145&tip=sid",
+    "website": "https://link.springer.com/journal/10515",
+    "cfp": "",
+    "submission": "",
+    "location": "",
+    "event": "",
+    "tags": [
+      "AI4SE",
+      "testing",
+      "automation",
+      "program analysis"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [],
+    "rolling": true,
+    "notes": "Rolling submissions. SCImago quartile and SJR are for 2025."
+  },
+  {
+    "id": "stvr",
+    "name": "STVR",
+    "full": "Software Testing, Verification and Reliability",
+    "track": "Regular submissions",
+    "kind": "Journal",
+    "rank": "Unranked",
+    "journalRank": "Q2",
+    "rankYear": 2025,
+    "sjr": 0.482,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=20432&tip=sid",
+    "website": "https://onlinelibrary.wiley.com/journal/10991689",
+    "cfp": "https://onlinelibrary.wiley.com/page/journal/10991689/homepage/forauthors.html",
+    "submission": "",
+    "location": "",
+    "event": "",
+    "tags": [
+      "testing",
+      "verification",
+      "reliability",
+      "security"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [],
+    "rolling": true,
+    "notes": "Rolling submissions. SCImago quartile and SJR are for 2025."
+  },
+  {
+    "id": "spe",
+    "name": "SPE",
+    "full": "Software: Practice and Experience",
+    "track": "Regular submissions",
+    "kind": "Journal",
+    "rank": "Unranked",
+    "journalRank": "Q2",
+    "rankYear": 2025,
+    "sjr": 0.688,
+    "rankSourceUrl": "https://www.scimagojr.com/journalsearch.php?q=20007&tip=sid",
+    "website": "https://onlinelibrary.wiley.com/journal/1097024X",
+    "cfp": "https://onlinelibrary.wiley.com/page/journal/1097024x/homepage/forauthors.html",
+    "submission": "",
+    "location": "",
+    "event": "",
+    "tags": [
+      "software systems",
+      "architecture",
+      "distributed systems",
+      "practice"
+    ],
+    "types": [
+      "Journal"
+    ],
+    "rounds": [],
+    "rolling": true,
+    "notes": "Rolling submissions. SCImago quartile and SJR are for 2025."
   }
 ]
