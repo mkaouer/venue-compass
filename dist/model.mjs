@@ -144,13 +144,15 @@ export function titleEvent(event) {
 }
 
 export function buildICS(events,now=Date.now()) {
-  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Venue Compass//Submission deadlines//EN','CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Venue Compass//Submission deadlines//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Venue Compass deadlines','REFRESH-INTERVAL;VALUE=DURATION:P1D','X-PUBLISHED-TTL:PT24H'];
   for (const e of events) {
     const uid = encodeURIComponent(`${e.venue.id}-${e.round.id ?? e.roundIndex}-${e.kind}`);
     lines.push('BEGIN:VEVENT',`UID:${uid}@venue-compass`,`DTSTAMP:${stampICS(now)}`);
     if (e.item.time) lines.push(`DTSTART:${stampICS(e.ts)}`,`DTEND:${stampICS(e.ts+60000)}`);
     else lines.push(`DTSTART;VALUE=DATE:${e.item.date.replaceAll('-','')}`);
-    lines.push(`SUMMARY:${icsText(titleEvent(e))}`,`DESCRIPTION:${icsText([e.round.label,e.item.time ? `${e.item.date} ${e.item.time} ${e.item.zone}` : 'Cutoff time unconfirmed; verify with the CFP.',e.venue.cfp].filter(Boolean).join('\n'))}`,'END:VEVENT');
+    lines.push(`SUMMARY:${icsText(titleEvent(e))}`,`DESCRIPTION:${icsText([e.round.label,e.item.time ? `${e.item.date} ${e.item.time} ${e.item.zone}` : 'Cutoff time unconfirmed; verify with the CFP.',e.venue.cfp].filter(Boolean).join('\n'))}`);
+    if (['abstract','paper'].includes(e.kind)) for (const [trigger,when] of [['-P7D','in 7 days'],['-P1D','tomorrow']]) lines.push('BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsText(titleEvent(e)+' is due '+when)}`,`TRIGGER:${trigger}`,'END:VALARM');
+    lines.push('END:VEVENT');
   }
   return lines.map(fold).join('\r\n') + '\r\nEND:VCALENDAR\r\n';
 }
