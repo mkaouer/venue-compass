@@ -383,3 +383,8 @@ dialog:has(+ #toast.shown) .dialog-head{border-bottom-color:var(--accent)}
 .shared-page-body .shared-form-grid{max-width:900px}
 .shared-page-body .shared-activity{max-width:900px}
 @media(max-width:900px){.shared-layout{grid-template-columns:1fr}}
+.shared-milestones{border-top:1px solid var(--line);padding-top:14px}
+.shared-milestones .milestone-item span{flex:1}
+.shared-milestone-add{margin-top:10px;align-items:center}
+.shared-milestone-add input[type=text]{flex:1;min-width:160px}
+.shared-target{font-size:13px;font-weight:600;margin:2px 0 6px}

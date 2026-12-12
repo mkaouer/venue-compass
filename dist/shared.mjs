@@ -1,4 +1,4 @@
-import {STAGES} from './model.mjs';
+import {STAGES,paperPlan,backwardPlan} from './model.mjs';
 import {setSharedPapers,bus} from './store.mjs';
 const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
 const DATA_KEY='venue-compass.v1';
@@ -154,6 +154,10 @@ function paperCard(item){
   const assigned=active.filter(m=>(p.collaborator_ids||[]).includes(m.id));
   const owner=p.created_by?'Created by @'+p.created_by:'Workspace owner @'+(item.group.workspace.owner?.login||'owner');
   card.append(el('p',{class:'shared-ownership'},owner+(assigned.length?' · Assigned: '+assigned.map(m=>'@'+m.login).join(', '):' · No paper collaborators assigned')));
+  const plan=paperPlan({...p,history:p.history||[],candidates:p.candidates||[]},venues,Date.now());
+  if(plan)card.append(el('p',{class:'shared-target'},'Target: '+plan.venue.name+(plan.target?' · '+plan.target.item.date:' · rolling')));
+  const open=(p.milestones||[]).filter(m=>!m.done).length;
+  if((p.milestones||[]).length)card.append(el('p',{class:'shared-ownership'},open+' of '+p.milestones.length+' milestones open'));
   if(p.notes)card.append(el('p',{class:'detail-notes'},p.notes));
   const foot=el('div',{class:'paper-card-foot'});
   const members=(item.group.workspace.members||[]).filter(m=>m.status!=='pending').map(m=>'@'+m.login).join(', ');
@@ -390,6 +394,46 @@ function openPaperForm(existing,workspaceId){
     candidate.append(o);
   }
   candidateLabel.append(candidate);
+  const pickedCandidates=()=>[...candidate.selectedOptions].flatMap(o=>{const kept=(p.candidates||[]).filter(c=>c.venue===o.value);return kept.length?kept:[{venue:o.value,round:'',abstractDone:false}];});
+  const milestones=structuredClone(Array.isArray(p.milestones)?p.milestones:[]);
+  const milestoneBox=el('section',{class:'wide shared-milestones'});
+  const drawMilestones=()=>{
+    milestoneBox.replaceChildren(el('h3',{},'Milestones'));
+    const plan=paperPlan({...p,history:p.history||[],candidates:pickedCandidates()},venues,Date.now());
+    const added=plan?.target?backwardPlan(plan.target,milestones,Date.now()):[];
+    if(plan?.target){
+      const row=el('div',{class:'button-row'});
+      row.append(el('p',{class:'muted'},'Target: '+plan.venue.name+' · '+plan.target.item.date+(plan.target.round?.label?' · '+plan.target.round.label:'')));
+      if(added.length){
+        const planBtn=button('Plan backwards from deadline');
+        planBtn.addEventListener('click',()=>{milestones.push(...added);milestones.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));drawMilestones();});
+        row.append(planBtn);
+      }
+      milestoneBox.append(row);
+    }else{
+      milestoneBox.append(el('p',{class:'muted'},'Pick a candidate venue with an open deadline to plan backwards from it.'));
+    }
+    if(!milestones.length)milestoneBox.append(el('p',{class:'muted'},'No milestones yet.'));
+    milestones.forEach((m,i)=>{
+      const row=el('label',{class:'milestone-item'});
+      const box=el('input',{type:'checkbox'});
+      box.checked=Boolean(m.done);
+      box.addEventListener('change',()=>{m.done=box.checked;});
+      const rm=el('button',{type:'button',class:'text-btn'},'Remove');
+      rm.addEventListener('click',e=>{e.preventDefault();milestones.splice(i,1);drawMilestones();});
+      row.append(box,el('span',{},m.title||'Untitled'),el('small',{},m.date||'No target date'),rm);
+      milestoneBox.append(row);
+    });
+    const add=el('div',{class:'button-row shared-milestone-add'});
+    const mt=el('input',{type:'text',placeholder:'New milestone','aria-label':'New milestone title',maxlength:'200'});
+    const md=el('input',{type:'date','aria-label':'New milestone date'});
+    const addBtn=button('Add');
+    addBtn.addEventListener('click',()=>{const title=mt.value.trim();if(!title)return;milestones.push({title,date:md.value||'',done:false});milestones.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));drawMilestones();});
+    add.append(mt,md,addBtn);
+    milestoneBox.append(add,el('small',{class:'muted'},'Milestones are saved with the paper (Save shared paper).'));
+  };
+  candidate.addEventListener('change',drawMilestones);
+  drawMilestones();
   const actions=el('div',{class:'button-row wide'});
   if(existing){
     const del=button('Delete');
@@ -408,12 +452,12 @@ function openPaperForm(existing,workspaceId){
   actions.append(cancel);
   const submit=el('button',{type:'submit',class:'btn primary'},'Save shared paper');
   actions.append(submit);
-  form.append(title.label,authors.label,statusLabel,progress.label,overleaf.label,notes,collaboratorLabel,candidateLabel,actions);
+  form.append(title.label,authors.label,statusLabel,progress.label,overleaf.label,notes,collaboratorLabel,candidateLabel,milestoneBox,actions);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
-    const selected=[...candidate.selectedOptions].flatMap(o=>{const kept=(p.candidates||[]).filter(c=>c.venue===o.value);return kept.length?kept:[{venue:o.value,round:'',abstractDone:false}];});
+    const selected=pickedCandidates();
     const collaborator_ids=[...collaboratorSelect.selectedOptions].map(o=>Number(o.value));
-    const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),collaborator_ids,candidates:selected};
+    const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),collaborator_ids,candidates:selected,milestones};
     if(!paper.title)return;
     submit.disabled=true;
     try{

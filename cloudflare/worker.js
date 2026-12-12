@@ -467,6 +467,14 @@ async function listPaperActivity(workspaceId,activityId,env){
   return items.sort((a,b)=>(b.created_at||0)-(a.created_at||0));
 }
 async function readJson(request){try{return await request.json();}catch{return {};}}
+function cleanMilestones(list){
+  if(!Array.isArray(list))return [];
+  return list.slice(0,50).map(m=>({
+    title:String(m&&m.title||'').trim().slice(0,200),
+    date:/^\d{4}-\d{2}-\d{2}$/.test(String(m&&m.date||''))?String(m.date):'',
+    done:Boolean(m&&m.done)
+  })).filter(m=>m.title);
+}
 function normalizePaper(input){
   const p=input&&typeof input==='object'?input:{};
   return {
@@ -484,7 +492,7 @@ function normalizePaper(input){
     github:String(p.github||''),
     data:String(p.data||''),
     notes:String(p.notes||''),
-    milestones:Array.isArray(p.milestones)?p.milestones:[],
+    milestones:cleanMilestones(p.milestones),
     candidates:Array.isArray(p.candidates)?p.candidates:[],
     history:Array.isArray(p.history)?p.history:[]
   };

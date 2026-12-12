@@ -254,6 +254,37 @@ try {
     assertClean(page); await page.context().close();
   });
 
+  await check('Shared papers can plan backwards from a candidate venue and keep the milestones', async () => {
+    signIn(1);
+    service.collab = null;
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    await page.click('#shared-page a[href="#shared/new"]');
+    await page.waitForSelector('#shared-page form');
+    await page.fill('#shared-page input[name=title]', 'Planned shared paper');
+    const picked = await page.evaluate(() => {
+      const sel = document.querySelector('#shared-page select[name=candidates]');
+      for (const o of sel.options) {
+        for (const x of sel.options) x.selected = x === o;
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+        if ([...document.querySelectorAll('#shared-page .shared-milestones button')].some(b => b.textContent.startsWith('Plan backwards'))) return o.textContent;
+      }
+      return '';
+    });
+    expect(picked, 'no candidate venue offered a backward plan');
+    await page.evaluate(() => [...document.querySelectorAll('#shared-page .shared-milestones button')].find(b => b.textContent.startsWith('Plan backwards')).click());
+    const count = await page.locator('#shared-page .shared-milestones .milestone-item').count();
+    expect(count >= 3, `only ${count} milestones were added`);
+    expect(!(await page.locator('#shared-page .shared-milestones button', {hasText: 'Plan backwards'}).count()), 'plan button should disappear once the steps exist');
+    await page.evaluate(() => document.querySelector('#shared-page .shared-milestones .milestone-item input').click());
+    await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
+    await page.waitForSelector('#shared-page .shared-card');
+    const card = await page.innerText('#shared-page .shared-card');
+    expect(/Target:/.test(card) && new RegExp(`${count - 1} of ${count} milestones open`).test(card), `card text: ${card}`);
+    expect(service.collab.papers[0].milestones.length === count, 'milestones not saved');
+    assertClean(page); await page.context().close();
+  });
+
 } finally {
   await browser.close();
   server.close();
