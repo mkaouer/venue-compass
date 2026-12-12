@@ -293,7 +293,7 @@ function openPaperForm(existing,workspaceId){
   form.append(title.label,authors.label,statusLabel,progress.label,overleaf.label,notes,candidateLabel,actions);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
-    const selected=[...candidate.selectedOptions].map(o=>(p.candidates||[]).find(c=>c.venue===o.value)||{venue:o.value,round:'',abstractDone:false});
+    const selected=[...candidate.selectedOptions].flatMap(o=>{const kept=(p.candidates||[]).filter(c=>c.venue===o.value);return kept.length?kept:[{venue:o.value,round:'',abstractDone:false}];});
     const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),candidates:selected};
     if(!paper.title)return;
     submit.disabled=true;
