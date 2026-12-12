@@ -1,5 +1,7 @@
 const SESSION_TTL=60*60*24*30;
 const OAUTH_TTL=60*10;
+const GITHUB_TEX_FILES=8;
+const GITHUB_TEX_BYTES=2_000_000;
 
 export default {
   async fetch(request,env){
@@ -187,6 +189,38 @@ export default {
         return corsJson(request,env,{paper},200);
       }
 
+      if(url.pathname==='/github/tex'&&request.method==='GET'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const match=/^([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})$/.exec(url.searchParams.get('repo')||'');
+        if(!match||match[1]==='.'||match[1]==='..'||match[2]==='.'||match[2]==='..')return corsJson(request,env,{error:'Enter a repository as owner/name.'},400);
+        const [,owner,name]=match;
+        const token=result.session.access_token;
+        const meta=await githubApi('/repos/'+owner+'/'+name,token);
+        if(meta.status===404)return corsJson(request,env,{error:'Repository not found, or the Venue Compass GitHub app cannot access it. Public repositories always work.'},404);
+        if(!meta.ok)return corsJson(request,env,{error:'GitHub could not be reached. Try again shortly.'},502);
+        const repo=await meta.json();
+        const tree=await githubApi('/repos/'+owner+'/'+name+'/git/trees/'+encodeURIComponent(repo.default_branch)+'?recursive=1',token);
+        if(!tree.ok)return corsJson(request,env,{error:'The repository files could not be listed.'},502);
+        const listing=await tree.json();
+        const preferred=path=>/(^|\/)(main|paper|manuscript)\.tex$/i.test(path)?0:1;
+        const candidates=(listing.tree||[])
+          .filter(f=>f.type==='blob'&&/\.tex$/i.test(f.path)&&f.size<=1000000)
+          .sort((a,b)=>preferred(a.path)-preferred(b.path)||a.path.split('/').length-b.path.split('/').length)
+          .slice(0,GITHUB_TEX_FILES);
+        const files=[];
+        let total=0;
+        for(const file of candidates){
+          if(total+file.size>GITHUB_TEX_BYTES)break;
+          const blob=await githubApi('/repos/'+owner+'/'+name+'/git/blobs/'+encodeURIComponent(file.sha),token,'application/vnd.github.raw+json');
+          if(!blob.ok)continue;
+          const text=await blob.text();
+          total+=text.length;
+          files.push({name:file.path,text});
+        }
+        return corsJson(request,env,{repo:owner+'/'+name,files},200);
+      }
+
       return new Response('Not found',{status:404,headers:securityHeaders()});
     }catch(error){
       console.error(error);
@@ -312,6 +346,9 @@ async function refreshIfNeeded(id,session,env){
 async function fetchGitHubUser(token){
   const r=await fetch('https://api.github.com/user',{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'User-Agent':'Venue-Compass','X-GitHub-Api-Version':'2022-11-28'}});
   return r.ok?r.json():null;
+}
+function githubApi(path,token,accept='application/vnd.github+json'){
+  return fetch('https://api.github.com'+path,{headers:{Accept:accept,Authorization:'Bearer '+token,'User-Agent':'Venue-Compass','X-GitHub-Api-Version':'2022-11-28'}});
 }
 async function fetchGitHubLogin(login,token){
   const r=await fetch('https://api.github.com/users/'+encodeURIComponent(login),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'User-Agent':'Venue-Compass','X-GitHub-Api-Version':'2022-11-28'}});

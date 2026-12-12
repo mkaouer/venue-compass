@@ -352,3 +352,4 @@ dialog:has(+ #toast.shown) .dialog-head{border-bottom-color:var(--accent)}
 .shared-card{border-top:4px solid #ffcb05}
 .nav-item svg{flex:none}
 .acceptance-row{display:grid;grid-template-columns:44px minmax(60px,1fr) 52px 110px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.acceptance-row .progress{display:block;margin:0}.acceptance-row small{text-align:right}@media(max-width:520px){.acceptance-row{grid-template-columns:40px 1fr 48px}.acceptance-row small{display:none}}
+.overleaf-source textarea{display:block;width:100%;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
