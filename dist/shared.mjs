@@ -372,7 +372,7 @@ function openPaperForm(existing,workspaceId){
     list.append(el('p',{class:'muted'},'Loading activity…'));
     activity.append(list);
     const commentForm=el('form',{class:'comment-form'});
-    const comment=el('textarea',{name:'comment',rows:'2',placeholder:'Add a comment for collaborators…'});
+    const comment=el('textarea',{name:'comment',rows:'2',placeholder:'Add a comment for collaborators…',maxlength:'2000'});
     const send=el('button',{type:'submit',class:'btn'},'Comment');
     commentForm.append(comment,send);
     commentForm.addEventListener('submit',async e=>{

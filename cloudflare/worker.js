@@ -3,6 +3,7 @@ const OAUTH_TTL=60*10;
 const SYNC_MAX_BYTES=1_000_000;
 const SYNC_MAX_PAPERS=200;
 const SYNC_MAX_TOMBSTONES=1000;
+const COMMENT_LIMIT=2000;
 const ACTIVITY_LIMIT=30;
 const ACTIVITY_CLEANUP=35;
 const ACTIVITY_COALESCE_MS=10*60*1000;
@@ -223,8 +224,9 @@ export default {
           const activity=paper.activity_id?await listPaperActivity(workspace.id,paper.activity_id,env):[];
           return corsJson(request,env,{activity},200);
         }
-        const text=String(body.text||'').trim().slice(0,2000);
+        const text=String(body.text||'').trim();
         if(!text)return corsJson(request,env,{error:'Comment cannot be empty.'},400);
+        if(text.length>COMMENT_LIMIT)return corsJson(request,env,{error:'Comments can be at most '+COMMENT_LIMIT+' characters.'},400);
         if(!paper.activity_id){
           // Papers shared before activity existed get their activity ID on the first comment.
           paper.activity_id=crypto.randomUUID();
@@ -402,15 +404,28 @@ function validPaperCollaborators(ids,workspace){
   const active=new Set((workspace.members||[]).filter(m=>m.status!=='pending').map(m=>m.id));
   return [...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(id=>active.has(id)))].slice(0,50);
 }
-async function getUserWorkspaces(userId,env){return await getJson(env,'user-workspaces:'+userId)||[];}
-async function addUserWorkspace(userId,workspaceId,env){
-  const ids=await getUserWorkspaces(userId,env);
-  if(!ids.includes(workspaceId)){ids.push(workspaceId);await env.SESSIONS.put('user-workspaces:'+userId,JSON.stringify(ids));}
+// One KV key per membership, so concurrent invitations or declines never overwrite each other's entry.
+function userWorkspaceKey(userId,workspaceId){return 'user-workspace:'+userId+':'+workspaceId;}
+async function getUserWorkspaces(userId,env){
+  const legacyKey='user-workspaces:'+userId;
+  const legacy=await getJson(env,legacyKey);
+  if(Array.isArray(legacy)){
+    // One-time migration from the old single-array index.
+    for(const id of legacy)await env.SESSIONS.put(userWorkspaceKey(userId,id),'1');
+    await env.SESSIONS.delete(legacyKey);
+  }
+  const prefix='user-workspace:'+userId+':';
+  const ids=[];
+  let cursor;
+  do{
+    const page=await env.SESSIONS.list({prefix,cursor,limit:1000});
+    for(const k of page.keys)ids.push(k.name.slice(prefix.length));
+    cursor=page.list_complete?undefined:page.cursor;
+  }while(cursor);
+  return ids;
 }
-async function removeUserWorkspace(userId,workspaceId,env){
-  const ids=(await getUserWorkspaces(userId,env)).filter(id=>id!==workspaceId);
-  await env.SESSIONS.put('user-workspaces:'+userId,JSON.stringify(ids));
-}
+async function addUserWorkspace(userId,workspaceId,env){await env.SESSIONS.put(userWorkspaceKey(userId,workspaceId),'1');}
+async function removeUserWorkspace(userId,workspaceId,env){await env.SESSIONS.delete(userWorkspaceKey(userId,workspaceId));}
 async function getJson(env,key){
   const raw=await env.SESSIONS.get(key);
   if(!raw)return null;
