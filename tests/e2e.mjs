@@ -21,14 +21,14 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 // Mock of the auth Worker: one current account, one cloud copy per account.
-const service = {user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0};
+const service = {collab: null, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: []};
 const accounts = {1: {id: 1, login: 'account-a', name: 'Account A'}, 2: {id: 2, login: 'account-b', name: 'Account B'}};
 const signIn = id => { service.user = id ? accounts[id] : null; };
 async function mockWorker(page) {
   await page.route(`${WORKER}/**`, route => {
     const req = route.request();
     const path = req.url().slice(WORKER.length).split('?')[0];
-    const headers = {'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json'};
+    const headers = {'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json'};
     const reply = (status, body) => route.fulfill({status, headers, body: JSON.stringify(body)});
     if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers});
     if (path === '/session') return service.user ? reply(200, {authenticated: true, user: service.user}) : reply(401, {authenticated: false});
@@ -44,6 +44,14 @@ async function mockWorker(page) {
       service.cloud[service.user.id] = {papers: body.papers, deleted: body.deleted, rev: cloud.rev + 1};
       return reply(200, service.cloud[service.user.id]);
     }
+    if (path === '/collaboration') {
+      const c = service.collab ||= {workspace: {id: 'w1', name: 'Shared', owner: accounts[1], members: [{...accounts[1], role: 'owner'}, {...accounts[2], role: 'collaborator', status: 'active'}]}, papers: [], invitations: []};
+      return reply(200, {workspaces: [{workspace: c.workspace, papers: c.papers}], invitations: c.invitations});
+    }
+    if (path === '/shared-papers' && req.method() === 'POST') { const {paper} = JSON.parse(req.postData()); service.collab.papers.push({...paper, created_by: service.user.login}); return reply(201, {paper}); }
+    if (path.startsWith('/shared-papers/') && path.endsWith('/activity')) return reply(200, {activity: []});
+    if (path.startsWith('/shared-papers/') && req.method() === 'PUT') { const {paper} = JSON.parse(req.postData()); service.collab.papers = service.collab.papers.map(x => x.id === paper.id ? paper : x); return reply(200, {paper}); }
+    if (path.startsWith('/collaborators/') && req.method() === 'PATCH') { const {action} = JSON.parse(req.postData()); service.patches.push(action); service.collab.invitations = []; return reply(200, {ok: true}); }
     if (path === '/github/tex') return reply(200, {repo: 'o/r', files: service.repoFiles});
     return reply(404, {error: 'not mocked'});
   });
@@ -56,11 +64,11 @@ async function newPage(hash = 'papers') {
   const context = await browser.newContext({viewport: {width: 1200, height: 900}});
   const page = await context.newPage();
   page.errors = [];
-  page.on('pageerror', e => page.errors.push(String(e)));
+  page.on('pageerror', e => page.errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' <- ')));
   page.on('dialog', d => d.accept());
   await mockWorker(page);
   await page.goto(`${origin}/#${hash}`);
-  await page.waitForSelector('[data-action=import-overleaf]');
+  await page.waitForSelector(hash.startsWith('shared') ? '#shared-page' : '[data-action=import-overleaf]');
   await page.waitForTimeout(500);
   return page;
 }
@@ -155,6 +163,94 @@ try {
     await submitDialogForm(page);
     const error = await page.evaluate(() => document.querySelector('#dialog .form-error')?.textContent || '');
     expect(/main page of the repository/.test(error), `message was "${error}"`);
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Shared papers opens as a full page, not a pop-up', async () => {
+    signIn(1);
+    service.collab = null;
+    const page = await newPage('dashboard');
+    await page.click('#sidebar a[href="#shared"]');
+    await page.waitForSelector('#shared-page .shared-layout');
+    const state = await page.evaluate(() => ({hash: location.hash, dialogs: [...document.querySelectorAll('dialog')].filter(d => d.open).length, h1: document.querySelector('#shared-page h1')?.textContent, members: document.querySelectorAll('#shared-page .member-row').length, active: document.querySelector('#sidebar a.active')?.getAttribute('href')}));
+    expect(state.hash === '#shared' && state.dialogs === 0, `route/dialog state ${JSON.stringify(state)}`);
+    expect(state.h1 === 'Shared papers' && state.members === 2 && state.active === '#shared', `page content ${JSON.stringify(state)}`);
+    assertClean(page); await page.context().close();
+  });
+
+  await check('New shared paper is a page that saves and returns to the list; Edit and deep links work', async () => {
+    signIn(1);
+    service.collab = null;
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    await page.click('#shared-page a[href="#shared/new"]');
+    await page.waitForSelector('#shared-page form');
+    expect(await page.evaluate(() => location.hash) === '#shared/new', 'new-paper route not used');
+    await page.fill('#shared-page input[name=title]', 'Full page paper');
+    await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
+    await page.waitForSelector('#shared-page .shared-card');
+    expect(await page.evaluate(() => location.hash) === '#shared', 'did not return to the list after saving');
+    expect((await page.innerText('#shared-page .shared-card')).includes('Full page paper'), 'saved paper missing from the list');
+    await page.click('#shared-page .shared-card a.text-btn');
+    await page.waitForSelector('#shared-page form');
+    expect((await page.evaluate(() => location.hash)).startsWith('#shared/paper/'), 'edit route not used');
+    // A background refresh (window focus) must not wipe unsaved edits.
+    await page.fill('#shared-page input[name=title]', 'Edited, unsaved');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(800);
+    expect(await page.inputValue('#shared-page input[name=title]') === 'Edited, unsaved', 'unsaved edit was lost on refresh');
+    expect(await page.locator('#shared-page .shared-activity').count() === 1, 'comments section missing');
+    await page.reload();
+    await page.waitForSelector('#shared-page form');
+    expect(await page.inputValue('#shared-page input[name=title]') === 'Full page paper', 'deep link did not load the paper');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Deep-linked shared paper keeps its workspace selected', async () => {
+    signIn(1);
+    service.collab = {
+      workspace: {id: 'w1', name: 'Primary', owner: accounts[1], members: [{...accounts[1], role: 'owner'}]},
+      papers: [],
+      invitations: []
+    };
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    await page.route(`${WORKER}/collaboration`, route => {
+      route.fulfill({
+        status: 200,
+        headers: {'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          workspaces: [
+            {workspace: {id:'w1',name:'Primary',owner:accounts[1],members:[{...accounts[1],role:'owner'}]},papers:[]},
+            {workspace: {id:'w2',name:'Second',owner:accounts[2],members:[{...accounts[2],role:'owner'},{...accounts[1],role:'collaborator',status:'active'}]},papers:[{id:'p2',title:'Second workspace paper',status:'Writing',progress:20,candidates:[],collaborator_ids:[]}]}
+          ],
+          invitations: []
+        })
+      });
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { location.hash = '#shared/paper/p2'; });
+    await page.waitForSelector('#shared-page input[name=title]');
+    await page.click('#shared-page a[href="#shared"]');
+    await page.waitForSelector('#shared-page .workspace-picker select');
+    const selected = await page.inputValue('#shared-page .workspace-picker select');
+    expect(selected === 'w2', 'workspace selection after deep link: ' + selected);
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Accepting an invitation sends PATCH and refreshes the page', async () => {
+    signIn(2);
+    service.patches = [];
+    service.collab = null;
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    service.collab.invitations = [{workspace_id: 'w1', workspace_name: 'Shared', owner: accounts[1]}];
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForSelector('#shared-page .invite-row');
+    await page.evaluate(() => document.querySelector('#shared-page .invite-row .btn.primary').click());
+    await page.waitForFunction(() => !document.querySelector('#shared-page .invite-row'));
+    expect(service.patches.join() === 'accept', `PATCH calls: ${service.patches}`);
     assertClean(page); await page.context().close();
   });
 
