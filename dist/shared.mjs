@@ -185,7 +185,11 @@ function renderRoute(){
     const id=decodeURIComponent(r[1]);
     for(const g of model.workspaces){
       const paper=(g.papers||[]).find(x=>x.id===id);
-      if(paper){openPaperForm(paper,g.workspace.id);return;}
+      if(paper){
+        selectedId=g.workspace.id;
+        openPaperForm(paper,g.workspace.id);
+        return;
+      }
     }
     location.replace('#shared');
     return;
@@ -485,7 +489,8 @@ async function init(){
     venues=[...merged.values()];
   }catch{}
   bus.addEventListener('open-paper',e=>{
-    const {paperId}=e.detail||{};
+    const {paperId,workspaceId}=e.detail||{};
+    if(workspaceId)selectedId=workspaceId;
     if(paperId)location.hash='#shared/paper/'+encodeURIComponent(paperId);
   });
   bus.addEventListener('render-shared',renderRoute);
