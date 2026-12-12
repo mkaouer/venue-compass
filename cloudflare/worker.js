@@ -1,0 +1,352 @@
+const SESSION_TTL=60*60*24*30;
+const OAUTH_TTL=60*10;
+
+export default {
+  async fetch(request,env){
+    try{
+      const url=new URL(request.url);
+      if(request.method==='OPTIONS')return corsResponse(request,env,null,204);
+
+      if(url.pathname==='/')return new Response('Venue Compass authentication service is running.',{headers:securityHeaders()});
+
+      if(url.pathname==='/github/login'&&request.method==='GET'){
+        const state=randomString(32);
+        const verifier=randomString(48);
+        const challenge=await sha256Base64Url(verifier);
+        const authorize=new URL('https://github.com/login/oauth/authorize');
+        authorize.searchParams.set('client_id',env.GITHUB_CLIENT_ID);
+        authorize.searchParams.set('redirect_uri',url.origin+'/github/callback');
+        authorize.searchParams.set('state',state);
+        authorize.searchParams.set('scope','offline_access');
+        authorize.searchParams.set('code_challenge',challenge);
+        authorize.searchParams.set('code_challenge_method','S256');
+        const headers=new Headers({Location:authorize.toString(),...securityHeaders()});
+        headers.append('Set-Cookie',cookie('vc_oauth_state',state,OAUTH_TTL,'Lax'));
+        headers.append('Set-Cookie',cookie('vc_pkce',verifier,OAUTH_TTL,'Lax'));
+        return new Response(null,{status:302,headers});
+      }
+
+      if(url.pathname==='/github/callback'&&request.method==='GET'){
+        const code=url.searchParams.get('code');
+        const state=url.searchParams.get('state');
+        const cookies=parseCookies(request.headers.get('Cookie')||'');
+        if(!code||!state||!cookies.vc_oauth_state||!cookies.vc_pkce||state!==cookies.vc_oauth_state){
+          return new Response('Invalid GitHub authorization request.',{status:400,headers:securityHeaders()});
+        }
+        const tokenResponse=await fetch('https://github.com/login/oauth/access_token',{
+          method:'POST',
+          headers:{Accept:'application/json','Content-Type':'application/json'},
+          body:JSON.stringify({
+            client_id:env.GITHUB_CLIENT_ID,
+            client_secret:env.GITHUB_CLIENT_SECRET,
+            code,
+            redirect_uri:url.origin+'/github/callback',
+            code_verifier:cookies.vc_pkce
+          })
+        });
+        const tokenData=await tokenResponse.json();
+        if(!tokenResponse.ok||!tokenData.access_token)return new Response('GitHub authentication failed.',{status:502,headers:securityHeaders()});
+        const user=await fetchGitHubUser(tokenData.access_token);
+        if(!user)return new Response('Unable to retrieve GitHub account.',{status:502,headers:securityHeaders()});
+        const sessionId=randomString(48);
+        const now=Date.now();
+        const session={
+          user:{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url,html_url:user.html_url},
+          access_token:tokenData.access_token,
+          refresh_token:tokenData.refresh_token||null,
+          access_expires_at:tokenData.expires_in?now+Number(tokenData.expires_in)*1000:null,
+          refresh_expires_at:tokenData.refresh_token_expires_in?now+Number(tokenData.refresh_token_expires_in)*1000:null,
+          created_at:now
+        };
+        await env.SESSIONS.put('session:'+sessionId,JSON.stringify(session),{expirationTtl:SESSION_TTL});
+        const signed=await makeSessionCookieValue(sessionId,env.SESSION_SECRET);
+        const headers=new Headers({Location:url.origin+'/signed-in',...securityHeaders()});
+        headers.append('Set-Cookie',clearCookie('vc_oauth_state','Lax'));
+        headers.append('Set-Cookie',clearCookie('vc_pkce','Lax'));
+        headers.append('Set-Cookie',cookie('vc_session',signed,SESSION_TTL,'None'));
+        return new Response(null,{status:302,headers});
+      }
+
+      if(url.pathname==='/signed-in'&&request.method==='GET'){
+        const result=await requireSession(request,env);
+        if(!result)return new Response('Session could not be established.',{status:401,headers:securityHeaders()});
+        const name=escapeHtml(result.session.user.name||result.session.user.login);
+        const login=escapeHtml(result.session.user.login);
+        const avatar=escapeHtml(result.session.user.avatar_url||'');
+        const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Venue Compass</title><style>body{font-family:system-ui,sans-serif;margin:0;background:#f5f7f4;color:#162018;min-height:100vh;display:grid;place-items:center}.card{background:white;padding:32px;border-radius:18px;box-shadow:0 14px 50px rgba(0,0,0,.08);max-width:420px;text-align:center}img{width:72px;height:72px;border-radius:50%}p{color:#5e685f}</style></head><body><main class="card">'+(avatar?'<img src="'+avatar+'" alt="">':'')+'<h1>Signed in successfully</h1><p>Welcome, '+name+' (<strong>@'+login+'</strong>).</p><p>Venue Compass authentication is working.</p></main></body></html>';
+        return new Response(html,{headers:{'Content-Type':'text/html; charset=UTF-8',...securityHeaders()}});
+      }
+
+      if(url.pathname==='/session'&&request.method==='GET'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{authenticated:false},401);
+        return corsJson(request,env,{authenticated:true,user:result.session.user},200);
+      }
+
+      if(url.pathname==='/logout'&&request.method==='POST'){
+        const result=await getSession(request,env);
+        if(result)await env.SESSIONS.delete('session:'+result.id);
+        const response=corsJson(request,env,{ok:true},200);
+        response.headers.append('Set-Cookie',clearCookie('vc_session','None'));
+        return response;
+      }
+
+      if(url.pathname==='/collaboration'&&request.method==='GET'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        await ensureOwnedWorkspace(result.session.user,env);
+        const ids=await getUserWorkspaces(result.session.user.id,env);
+        const groups=[];
+        for(const id of ids){
+          const workspace=await getJson(env,'workspace:'+id);
+          if(!workspace||!isMember(workspace,result.session.user.id))continue;
+          const papers=await getJson(env,'workspace-papers:'+id)||[];
+          groups.push({workspace,papers});
+        }
+        return corsJson(request,env,{workspaces:groups},200);
+      }
+
+      if(url.pathname==='/collaborators'&&request.method==='POST'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const body=await readJson(request);
+        const login=String(body.login||'').trim().replace(/^@/,'');
+        if(!login)return corsJson(request,env,{error:'GitHub username is required.'},400);
+        const workspace=await ensureOwnedWorkspace(result.session.user,env);
+        if(workspace.owner.id!==result.session.user.id)return corsJson(request,env,{error:'Only the workspace owner can add collaborators.'},403);
+        const target=await fetchGitHubLogin(login,result.session.access_token);
+        if(!target)return corsJson(request,env,{error:'GitHub user not found.'},404);
+        if(target.id===result.session.user.id)return corsJson(request,env,{error:'You are already the workspace owner.'},400);
+        if(!workspace.members.some(m=>m.id===target.id)){
+          workspace.members.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,role:'collaborator'});
+          await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+          await addUserWorkspace(target.id,workspace.id,env);
+        }
+        return corsJson(request,env,{workspace},200);
+      }
+
+      if(url.pathname.startsWith('/collaborators/')&&request.method==='DELETE'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const memberId=Number(decodeURIComponent(url.pathname.slice('/collaborators/'.length)));
+        const workspace=await ensureOwnedWorkspace(result.session.user,env);
+        if(workspace.owner.id!==result.session.user.id)return corsJson(request,env,{error:'Only the workspace owner can remove collaborators.'},403);
+        const member=workspace.members.find(m=>m.id===memberId);
+        if(!member||member.role==='owner')return corsJson(request,env,{error:'Collaborator not found.'},404);
+        workspace.members=workspace.members.filter(m=>m.id!==memberId);
+        await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+        await removeUserWorkspace(memberId,workspace.id,env);
+        return corsJson(request,env,{ok:true},200);
+      }
+
+      if(url.pathname==='/shared-papers'&&request.method==='POST'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const body=await readJson(request);
+        const workspace=await getAuthorizedWorkspace(body.workspace_id,result.session.user.id,env);
+        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
+        const paper=normalizePaper(body.paper);
+        if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
+        const papers=await getJson(env,'workspace-papers:'+workspace.id)||[];
+        if(papers.some(p=>p.id===paper.id))return corsJson(request,env,{error:'A shared paper with this ID already exists.'},409);
+        paper.updated_at=Date.now();
+        paper.updated_by=result.session.user.login;
+        papers.push(paper);
+        await env.SESSIONS.put('workspace-papers:'+workspace.id,JSON.stringify(papers));
+        return corsJson(request,env,{paper},201);
+      }
+
+      if(url.pathname.startsWith('/shared-papers/')&&(request.method==='PUT'||request.method==='DELETE')){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const paperId=decodeURIComponent(url.pathname.slice('/shared-papers/'.length));
+        const body=request.method==='PUT'?await readJson(request):{};
+        const workspaceId=request.method==='PUT'?body.workspace_id:url.searchParams.get('workspace_id');
+        const workspace=await getAuthorizedWorkspace(workspaceId,result.session.user.id,env);
+        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
+        const papers=await getJson(env,'workspace-papers:'+workspace.id)||[];
+        const index=papers.findIndex(p=>p.id===paperId);
+        if(index<0)return corsJson(request,env,{error:'Shared paper not found.'},404);
+        if(request.method==='DELETE'){
+          papers.splice(index,1);
+          await env.SESSIONS.put('workspace-papers:'+workspace.id,JSON.stringify(papers));
+          return corsJson(request,env,{ok:true},200);
+        }
+        const paper=normalizePaper(body.paper);
+        paper.id=paperId;
+        paper.updated_at=Date.now();
+        paper.updated_by=result.session.user.login;
+        papers[index]=paper;
+        await env.SESSIONS.put('workspace-papers:'+workspace.id,JSON.stringify(papers));
+        return corsJson(request,env,{paper},200);
+      }
+
+      return new Response('Not found',{status:404,headers:securityHeaders()});
+    }catch(error){
+      console.error(error);
+      return new Response('Authentication service error.',{status:500,headers:securityHeaders()});
+    }
+  }
+};
+
+async function ensureOwnedWorkspace(user,env){
+  const id='owner-'+user.id;
+  let workspace=await getJson(env,'workspace:'+id);
+  if(!workspace){
+    workspace={
+      id,
+      name:(user.name||user.login)+' shared workspace',
+      owner:{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url},
+      members:[{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url,role:'owner'}],
+      created_at:Date.now()
+    };
+    await env.SESSIONS.put('workspace:'+id,JSON.stringify(workspace));
+  }else{
+    const owner=workspace.members.find(m=>m.id===user.id);
+    if(owner){
+      owner.login=user.login;owner.name=user.name||user.login;owner.avatar_url=user.avatar_url;owner.role='owner';
+    }
+    workspace.owner={id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url};
+    await env.SESSIONS.put('workspace:'+id,JSON.stringify(workspace));
+  }
+  await addUserWorkspace(user.id,id,env);
+  return workspace;
+}
+async function getAuthorizedWorkspace(id,userId,env){
+  if(!id)return null;
+  const workspace=await getJson(env,'workspace:'+id);
+  return workspace&&isMember(workspace,userId)?workspace:null;
+}
+function isMember(workspace,userId){return Array.isArray(workspace.members)&&workspace.members.some(m=>m.id===userId);}
+async function getUserWorkspaces(userId,env){return await getJson(env,'user-workspaces:'+userId)||[];}
+async function addUserWorkspace(userId,workspaceId,env){
+  const ids=await getUserWorkspaces(userId,env);
+  if(!ids.includes(workspaceId)){ids.push(workspaceId);await env.SESSIONS.put('user-workspaces:'+userId,JSON.stringify(ids));}
+}
+async function removeUserWorkspace(userId,workspaceId,env){
+  const ids=(await getUserWorkspaces(userId,env)).filter(id=>id!==workspaceId);
+  await env.SESSIONS.put('user-workspaces:'+userId,JSON.stringify(ids));
+}
+async function getJson(env,key){
+  const raw=await env.SESSIONS.get(key);
+  if(!raw)return null;
+  try{return JSON.parse(raw);}catch{return null;}
+}
+async function readJson(request){try{return await request.json();}catch{return {};}}
+function normalizePaper(input){
+  const p=input&&typeof input==='object'?input:{};
+  return {
+    ...p,
+    id:String(p.id||crypto.randomUUID()),
+    title:String(p.title||'').slice(0,180),
+    description:String(p.description||''),
+    authors:String(p.authors||''),
+    tags:Array.isArray(p.tags)?p.tags.map(String).slice(0,50):[],
+    status:String(p.status||'Idea'),
+    type:String(p.type||'Full'),
+    progress:Math.max(0,Math.min(100,Number(p.progress)||0)),
+    pages:p.pages==null?null:Number(p.pages)||null,
+    overleaf:String(p.overleaf||''),
+    github:String(p.github||''),
+    data:String(p.data||''),
+    notes:String(p.notes||''),
+    milestones:Array.isArray(p.milestones)?p.milestones:[],
+    candidates:Array.isArray(p.candidates)?p.candidates:[],
+    history:Array.isArray(p.history)?p.history:[]
+  };
+}
+
+async function requireSession(request,env){
+  const result=await getSession(request,env);
+  if(!result)return null;
+  const refreshed=await refreshIfNeeded(result.id,result.session,env);
+  return refreshed?{id:result.id,session:refreshed}:null;
+}
+async function getSession(request,env){
+  const cookies=parseCookies(request.headers.get('Cookie')||'');
+  if(!cookies.vc_session)return null;
+  const id=await verifySessionCookieValue(cookies.vc_session,env.SESSION_SECRET);
+  if(!id)return null;
+  const stored=await env.SESSIONS.get('session:'+id);
+  if(!stored)return null;
+  try{return{id,session:JSON.parse(stored)}}catch{return null}
+}
+async function refreshIfNeeded(id,session,env){
+  if(!session.access_expires_at||session.access_expires_at>Date.now()+5*60*1000)return session;
+  if(!session.refresh_token){await env.SESSIONS.delete('session:'+id);return null;}
+  const response=await fetch('https://github.com/login/oauth/access_token',{
+    method:'POST',
+    headers:{Accept:'application/json','Content-Type':'application/json'},
+    body:JSON.stringify({client_id:env.GITHUB_CLIENT_ID,client_secret:env.GITHUB_CLIENT_SECRET,grant_type:'refresh_token',refresh_token:session.refresh_token})
+  });
+  const data=await response.json();
+  if(!response.ok||!data.access_token){await env.SESSIONS.delete('session:'+id);return null;}
+  const now=Date.now();
+  session.access_token=data.access_token;
+  session.access_expires_at=data.expires_in?now+Number(data.expires_in)*1000:null;
+  if(data.refresh_token)session.refresh_token=data.refresh_token;
+  session.refresh_expires_at=data.refresh_token_expires_in?now+Number(data.refresh_token_expires_in)*1000:session.refresh_expires_at;
+  await env.SESSIONS.put('session:'+id,JSON.stringify(session),{expirationTtl:SESSION_TTL});
+  return session;
+}
+async function fetchGitHubUser(token){
+  const r=await fetch('https://api.github.com/user',{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'User-Agent':'Venue-Compass','X-GitHub-Api-Version':'2022-11-28'}});
+  return r.ok?r.json():null;
+}
+async function fetchGitHubLogin(login,token){
+  const r=await fetch('https://api.github.com/users/'+encodeURIComponent(login),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'User-Agent':'Venue-Compass','X-GitHub-Api-Version':'2022-11-28'}});
+  return r.ok?r.json():null;
+}
+async function makeSessionCookieValue(id,secret){return id+'.'+await hmacSign(id,secret);}
+async function verifySessionCookieValue(value,secret){
+  const i=value.lastIndexOf('.');
+  if(i<1)return null;
+  const id=value.slice(0,i),sig=value.slice(i+1);
+  const key=await hmacKey(secret);
+  let provided;try{provided=base64UrlDecode(sig)}catch{return null}
+  const valid=await crypto.subtle.verify('HMAC',key,provided,new TextEncoder().encode(id));
+  return valid?id:null;
+}
+async function hmacSign(value,secret){
+  const key=await hmacKey(secret);
+  const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(value));
+  return base64UrlEncode(new Uint8Array(sig));
+}
+function hmacKey(secret){return crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
+async function sha256Base64Url(value){
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+  return base64UrlEncode(new Uint8Array(digest));
+}
+function cookie(name,value,maxAge,sameSite='Lax'){return name+'='+encodeURIComponent(value)+'; HttpOnly; Secure; SameSite='+sameSite+'; Path=/; Max-Age='+maxAge;}
+function clearCookie(name,sameSite='Lax'){return name+'=; HttpOnly; Secure; SameSite='+sameSite+'; Path=/; Max-Age=0';}
+function parseCookies(header){
+  const out={};
+  for(const part of header.split(';')){
+    const item=part.trim();if(!item)continue;
+    const i=item.indexOf('=');if(i<0)continue;
+    try{out[item.slice(0,i)]=decodeURIComponent(item.slice(i+1));}catch{out[item.slice(0,i)]=item.slice(i+1);}
+  }
+  return out;
+}
+function corsJson(request,env,value,status=200){
+  return corsResponse(request,env,JSON.stringify(value),status);
+}
+function corsResponse(request,env,body,status=200){
+  const origin=request.headers.get('Origin');
+  const allowed=env.APP_URL?new URL(env.APP_URL).origin:'';
+  const headers=new Headers({...securityHeaders(),'Content-Type':'application/json; charset=UTF-8','Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type',Vary:'Origin'});
+  if(origin&&origin===allowed)headers.set('Access-Control-Allow-Origin',origin);
+  return new Response(body,{status,headers});
+}
+function randomString(n=32){return base64UrlEncode(crypto.getRandomValues(new Uint8Array(n)));}
+function base64UrlEncode(bytes){
+  let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
+}
+function base64UrlDecode(value){
+  const normalized=value.replace(/-/g,'+').replace(/_/g,'/');
+  const padded=normalized+'='.repeat((4-normalized.length%4)%4);
+  return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
+}
+function securityHeaders(){return{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};}
+function escapeHtml(value){return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
