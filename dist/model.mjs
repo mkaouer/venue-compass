@@ -156,3 +156,39 @@ export function buildICS(events,now=Date.now()) {
   }
   return lines.map(fold).join('\r\n') + '\r\nEND:VCALENDAR\r\n';
 }
+
+const PLAN_STEPS = [
+  ['Experiments and results complete', 42],
+  ['Full draft complete', 21],
+  ['Internal review finished', 10],
+  ['Proofread and replication package ready', 3],
+];
+
+function shiftKey(key, days) {
+  const date = new Date(key + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
+
+// Milestones counted back from a target deadline. If less than six weeks remain, the steps are compressed
+// to fit and none is dated before today. Titles already on the paper are not repeated.
+export function backwardPlan(target, existing = [], now = Date.now()) {
+  if (!target) return [];
+  const round = target.round.dates || {};
+  const paperDeadline = round.paper ? allEvents(target.venue).find(e => e.roundIndex === target.roundIndex && e.kind === 'paper') : null;
+  const base = paperDeadline || target;
+  const today = localKey(now);
+  const left = Math.max(0, Math.floor((new Date(base.key + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / DAY));
+  const scale = Math.min(1, left / PLAN_STEPS[0][1]);
+  const steps = PLAN_STEPS.map(([title, days]) => [title, Math.round(days * scale)]);
+  if (round.abstract) {
+    const abstract = allEvents(target.venue).find(e => e.roundIndex === target.roundIndex && e.kind === 'abstract');
+    if (abstract) steps.unshift(['Title and abstract ready for registration', -(Math.round((abstract.ts - base.ts) / DAY)) + 2]);
+  }
+  const have = new Set(existing.map(m => String(m.title).trim().toLowerCase()));
+  return steps.flatMap(([title, days]) => {
+    if (have.has(title.toLowerCase())) return [];
+    const date = shiftKey(base.key, days);
+    return [{title, date: date < today ? today : date, done: false}];
+  }).sort((a, b) => a.date.localeCompare(b.date));
+}
