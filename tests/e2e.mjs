@@ -308,6 +308,67 @@ try {
     assertClean(page); await page.context().close();
   });
 
+  await check('Shared papers can plan backwards from a candidate venue and keep the milestones', async () => {
+    signIn(1);
+    service.collab = null;
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    await page.click('#shared-page a[href="#shared/new"]');
+    await page.waitForSelector('#shared-page form');
+    await page.fill('#shared-page input[name=title]', 'Planned shared paper');
+    const picked = await page.evaluate(() => {
+      const sel = document.querySelector('#shared-page select[name=candidates]');
+      for (const o of sel.options) {
+        for (const x of sel.options) x.selected = x === o;
+        sel.dispatchEvent(new Event('change', {bubbles: true}));
+        if ([...document.querySelectorAll('#shared-page .shared-milestones button')].some(b => b.textContent.startsWith('Plan backwards'))) return o.textContent;
+      }
+      return '';
+    });
+    expect(picked, 'no candidate venue offered a backward plan');
+    await page.evaluate(() => [...document.querySelectorAll('#shared-page .shared-milestones button')].find(b => b.textContent.startsWith('Plan backwards')).click());
+    const count = await page.locator('#shared-page .shared-milestones .milestone-item').count();
+    expect(count >= 3, `only ${count} milestones were added`);
+    expect(!(await page.locator('#shared-page .shared-milestones button', {hasText: 'Plan backwards'}).count()), 'plan button should disappear once the steps exist');
+    await page.evaluate(() => document.querySelector('#shared-page .shared-milestones .milestone-item input').click());
+    await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
+    await page.waitForSelector('#shared-page .shared-card');
+    const card = await page.innerText('#shared-page .shared-card');
+    expect(/Target:/.test(card) && new RegExp(`${count - 1} of ${count} milestones open`).test(card), `card text: ${card}`);
+    expect(service.collab.papers[0].milestones.length === count, 'milestones not saved');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('The bell counts invitations and paper assignments, then marks them read', async () => {
+    signIn(2);
+    service.collab = null;
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    expect(await page.locator('.notice-count').count() === 0, 'badge shown with nothing new');
+    service.collab.invitations = [{workspace_id: 'w9', workspace_name: 'Other lab', owner: accounts[1], invited_at: 5}];
+    service.collab.papers = [
+      {id: 'n1', title: 'Assigned paper', collaborator_ids: [2], created_by_id: 1},
+      {id: 'n2', title: 'My own paper', collaborator_ids: [2], created_by_id: 2},
+      {id: 'n3', title: 'Someone else', collaborator_ids: [1], created_by_id: 1},
+    ];
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForSelector('.notice-count');
+    expect(await page.innerText('.notice-count') === '2', 'unread count: ' + await page.innerText('.notice-count'));
+    await click(page, '.notice-bell');
+    await page.waitForSelector('#dialog .notice-row');
+    const text = await page.innerText('#dialog .notice-list');
+    expect(text.includes('Assigned paper') && text.includes('Other lab') && !text.includes('My own paper') && !text.includes('Someone else'), 'wrong entries: ' + text);
+    expect(await page.locator('.notice-count').count() === 0, 'badge not cleared');
+    await click(page, '[data-action=notice][data-id="paper:w1:n1"]');
+    await page.waitForSelector('#shared-page input[name=title]');
+    expect(await page.inputValue('#shared-page input[name=title]') === 'Assigned paper', 'wrong paper opened');
+    await page.reload();
+    await page.waitForSelector('.notice-bell');
+    await page.waitForTimeout(700);
+    expect(await page.locator('.notice-count').count() === 0, 'read state lost on reload');
+    assertClean(page); await page.context().close();
+  });
+
 } finally {
   await browser.close();
   server.close();

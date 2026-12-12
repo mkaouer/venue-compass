@@ -1,5 +1,5 @@
-import {STAGES} from './model.mjs';
-import {setSharedPapers,bus} from './store.mjs';
+import {STAGES,paperPlan,backwardPlan} from './model.mjs';
+import {setSharedPapers,setSharedNotices,bus} from './store.mjs';
 const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
 const DATA_KEY='venue-compass.v1';
 let session=null;
@@ -46,7 +46,27 @@ async function load(){
   // The hub follows data changes. A form is drawn once, so unsaved edits are never wiped by a background refresh.
   if(r&&host&&(first||!r[0]))renderRoute();
 }
+// Built from what /collaboration already returns: pending invitations, and papers that list you as a collaborator.
+function notices(){
+  if(!session)return [];
+  const invites=model.invitations.map(i=>({
+    id:'invite:'+i.workspace_id+':'+(i.invited_at||''),
+    title:'@'+(i.owner?.login||'Someone')+' invited you to collaborate',
+    detail:i.workspace_name||'Shared workspace',
+  }));
+  const papers=model.workspaces.flatMap(g=>(g.papers||[])
+    .filter(p=>(p.collaborator_ids||[]).map(Number).includes(session.id)&&p.created_by_id!==session.id)
+    .map(p=>({
+      id:'paper:'+g.workspace.id+':'+p.id,
+      title:'You were added to a paper',
+      detail:p.title||'Untitled paper',
+      paperId:p.id,
+      workspaceId:g.workspace.id,
+    })));
+  return [...invites,...papers];
+}
 function publish(){
+  setSharedNotices(session?.id??null,notices());
   setSharedPapers(model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({...p,workspace_id:g.workspace.id}))));
 }
 let selectedId=null;
@@ -154,6 +174,10 @@ function paperCard(item){
   const assigned=active.filter(m=>(p.collaborator_ids||[]).includes(m.id));
   const owner=p.created_by?'Created by @'+p.created_by:'Workspace owner @'+(item.group.workspace.owner?.login||'owner');
   card.append(el('p',{class:'shared-ownership'},owner+(assigned.length?' · Assigned: '+assigned.map(m=>'@'+m.login).join(', '):' · No paper collaborators assigned')));
+  const plan=paperPlan({...p,history:p.history||[],candidates:p.candidates||[]},venues,Date.now());
+  if(plan)card.append(el('p',{class:'shared-target'},'Target: '+plan.venue.name+(plan.target?' · '+plan.target.item.date:' · rolling')));
+  const open=(p.milestones||[]).filter(m=>!m.done).length;
+  if((p.milestones||[]).length)card.append(el('p',{class:'shared-ownership'},open+' of '+p.milestones.length+' milestones open'));
   if(p.notes)card.append(el('p',{class:'detail-notes'},p.notes));
   const foot=el('div',{class:'paper-card-foot'});
   const members=(item.group.workspace.members||[]).filter(m=>m.status!=='pending').map(m=>'@'+m.login).join(', ');
@@ -390,6 +414,49 @@ function openPaperForm(existing,workspaceId){
     candidate.append(o);
   }
   candidateLabel.append(candidate);
+  const pickedCandidates=()=>[...candidate.selectedOptions].flatMap(o=>{const kept=(p.candidates||[]).filter(c=>c.venue===o.value);return kept.length?kept:[{venue:o.value,round:'',abstractDone:false}];});
+  const MAX_MILESTONES=50;
+  const milestones=structuredClone(Array.isArray(p.milestones)?p.milestones:[]).slice(0,MAX_MILESTONES);
+  const milestoneBox=el('section',{class:'wide shared-milestones'});
+  const drawMilestones=()=>{
+    milestoneBox.replaceChildren(el('h3',{},'Milestones'));
+    const plan=paperPlan({...p,history:p.history||[],candidates:pickedCandidates()},venues,Date.now());
+    const room=Math.max(0,MAX_MILESTONES-milestones.length);
+    const added=(plan?.target?backwardPlan(plan.target,milestones,Date.now()):[]).slice(0,room);
+    if(plan?.target){
+      const row=el('div',{class:'button-row'});
+      row.append(el('p',{class:'muted'},'Target: '+plan.venue.name+' · '+plan.target.item.date+(plan.target.round?.label?' · '+plan.target.round.label:'')));
+      if(added.length){
+        const planBtn=button('Plan backwards from deadline');
+        planBtn.addEventListener('click',()=>{milestones.push(...added);milestones.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));drawMilestones();});
+        row.append(planBtn);
+      }
+      milestoneBox.append(row);
+    }else{
+      milestoneBox.append(el('p',{class:'muted'},'Pick a candidate venue with an open deadline to plan backwards from it.'));
+    }
+    if(!milestones.length)milestoneBox.append(el('p',{class:'muted'},'No milestones yet.'));
+    milestones.forEach((m,i)=>{
+      const row=el('label',{class:'milestone-item'});
+      const box=el('input',{type:'checkbox'});
+      box.checked=Boolean(m.done);
+      box.addEventListener('change',()=>{m.done=box.checked;});
+      const rm=el('button',{type:'button',class:'text-btn'},'Remove');
+      rm.addEventListener('click',e=>{e.preventDefault();milestones.splice(i,1);drawMilestones();});
+      row.append(box,el('span',{},m.title||'Untitled'),el('small',{},m.date||'No target date'),rm);
+      milestoneBox.append(row);
+    });
+    const add=el('div',{class:'button-row shared-milestone-add'});
+    const mt=el('input',{type:'text',placeholder:'New milestone','aria-label':'New milestone title',maxlength:'200'});
+    const md=el('input',{type:'date','aria-label':'New milestone date'});
+    const addBtn=button('Add');
+    if(!room){addBtn.disabled=true;mt.disabled=true;md.disabled=true;}
+    addBtn.addEventListener('click',()=>{const title=mt.value.trim();if(!title||milestones.length>=MAX_MILESTONES)return;milestones.push({title,date:md.value||'',done:false});milestones.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));drawMilestones();});
+    add.append(mt,md,addBtn);
+    milestoneBox.append(add,el('small',{class:'muted'},room?'Milestones are saved with the paper (Save shared paper). Up to '+MAX_MILESTONES+' per paper.':'Limit of '+MAX_MILESTONES+' milestones reached. Remove one to add another.'));
+  };
+  candidate.addEventListener('change',drawMilestones);
+  drawMilestones();
   const actions=el('div',{class:'button-row wide'});
   if(existing){
     const del=button('Delete');
@@ -408,12 +475,12 @@ function openPaperForm(existing,workspaceId){
   actions.append(cancel);
   const submit=el('button',{type:'submit',class:'btn primary'},'Save shared paper');
   actions.append(submit);
-  form.append(title.label,authors.label,statusLabel,progress.label,overleaf.label,notes,collaboratorLabel,candidateLabel,actions);
+  form.append(title.label,authors.label,statusLabel,progress.label,overleaf.label,notes,collaboratorLabel,candidateLabel,milestoneBox,actions);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
-    const selected=[...candidate.selectedOptions].flatMap(o=>{const kept=(p.candidates||[]).filter(c=>c.venue===o.value);return kept.length?kept:[{venue:o.value,round:'',abstractDone:false}];});
+    const selected=pickedCandidates();
     const collaborator_ids=[...collaboratorSelect.selectedOptions].map(o=>Number(o.value));
-    const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),collaborator_ids,candidates:selected};
+    const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),collaborator_ids,candidates:selected,milestones};
     if(!paper.title)return;
     submit.disabled=true;
     try{
@@ -494,6 +561,7 @@ async function init(){
     if(paperId)location.hash='#shared/paper/'+encodeURIComponent(paperId);
   });
   bus.addEventListener('render-shared',renderRoute);
+  bus.addEventListener('refresh-notices',load);
   bus.addEventListener('signed-in',async()=>{
     await load();
     renderRoute();
