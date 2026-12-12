@@ -64,7 +64,7 @@ To refresh from their data:
 
 ```
 git clone --depth 1 https://github.com/se-deadlines/se-deadlines.github.io /tmp/se-deadlines
-npm install --no-save yaml
+npm install
 node scripts/import-se-deadlines.mjs /tmp/se-deadlines
 ```
 
@@ -85,3 +85,15 @@ Venue Compass uses different ranking systems for conferences and journals:
 - Ranking metadata is year-specific and should be refreshed as SCImago releases new annual data.
 
 The initial SCImago data set uses 2025 values for TSE, TOSEM, EMSE, JSS, IST, Automated Software Engineering, STVR, and Software: Practice and Experience. Each ranked journal entry stores its SCImago profile URL as the source.
+
+## Development and QA
+
+The site has no build step; `package.json` only holds development tooling.
+
+```
+npm install
+npm run lint        # ESLint over dist/*.mjs, cloudflare/worker.js and scripts/
+npm run lint:fix    # apply the safe automatic fixes
+```
+
+The **Lint** workflow runs `npm ci` and ESLint (`--max-warnings 0`) on every pull request and on pushes to `main`, next to the **Checks** workflow (syntax checks, calendar feed, catalog validation). The rules in `eslint.config.mjs` are ESLint's recommended set plus a few that catch real mistakes in this code base: `eqeqeq`, `no-var`, `prefer-const`, and bans on `eval`, `new Function` and `javascript:` URLs. Unused function arguments and empty `catch` blocks are allowed. To make the lint check required before merging, add **Lint / eslint** under *Settings → Branches → Branch protection rules → Require status checks*.
