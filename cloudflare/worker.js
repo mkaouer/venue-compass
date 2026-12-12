@@ -333,13 +333,15 @@ export default {
         const match=/^([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})$/.exec(url.searchParams.get('repo')||'');
         if(!match||match[1]==='.'||match[1]==='..'||match[2]==='.'||match[2]==='..')return corsJson(request,env,{error:'Enter a repository as owner/name.'},400);
         const [,owner,name]=match;
+        // The branch is validated exactly as sent (no trimming), so a blank or padded value is rejected instead of silently reading the default branch.
+        const rawRef=url.searchParams.get('ref');
+        if(rawRef!==null&&!/^(?!-)(?!.*\.\.)[A-Za-z0-9._/@+-]{1,200}$/.test(rawRef))return corsJson(request,env,{error:'That branch or tag name is not valid.'},400);
         const token=result.session.access_token;
         const meta=await githubApi('/repos/'+owner+'/'+name,token);
         if(meta.status===404)return corsJson(request,env,{error:'Repository not found, or the Venue Compass GitHub app cannot access it. Public repositories always work.'},404);
         if(!meta.ok)return corsJson(request,env,{error:'GitHub could not be reached. Try again shortly.'},502);
         const repo=await meta.json();
-        const wanted=(url.searchParams.get('ref')||'').trim();
-        if(wanted&&!/^(?!-)(?!.*\.\.)[A-Za-z0-9._/@+-]{1,200}$/.test(wanted))return corsJson(request,env,{error:'That branch or tag name is not valid.'},400);
+        const wanted=rawRef===null?'':rawRef;
         let treeRef=repo.default_branch;
         let usedRef=repo.default_branch;
         if(wanted){
