@@ -515,7 +515,14 @@ function scheduleSync() {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(()=>void syncNow(),1500);
 }
-async function syncNow({manual=false}={}) {
+function syncOffRemotely() {
+  clearTimeout(syncTimer);
+  persist({...state,sync:{enabled:false,deleted:{},last:0}});
+  syncMessage = '';
+  toast('Sync was turned off for this account, so it is now off here too. Your papers on this device are kept.');
+  if ($('#dialog').open) settings();
+}
+async function syncNow({manual=false,enabling=false}={}) {
   if (!state.sync.enabled||auth.status!=='authenticated') return;
   if (syncing) { scheduleSync(); return; }
   syncing = true;
@@ -526,6 +533,7 @@ async function syncNow({manual=false}={}) {
       if (response.status===401) { syncMessage='Sign in again to sync.'; return; }
       if (!response.ok) throw new Error('pull');
       const remote = await response.json();
+      if (remote.disabled && !enabling) { syncOffRemotely(); return; }
       const merged = mergePapers({local:state.papers,remote:Array.isArray(remote.papers)?remote.papers:[],localDeleted:state.sync.deleted,remoteDeleted:remote.deleted});
       if (merged.syncable.length>MAX_SYNC_PAPERS) { syncMessage=`Sync stopped: more than ${MAX_SYNC_PAPERS} papers.`; return; }
       if (!validateBackup({version:1,papers:merged.papers,overrides:{},stars:[],theme:'light'})) { syncMessage='Sync stopped: the cloud copy is not valid.'; return; }
@@ -533,9 +541,10 @@ async function syncNow({manual=false}={}) {
         if (!persist({...state,papers:merged.papers,sync:{...state.sync,deleted:merged.deleted}})) return;
         if ($('#dialog').open) staleView = true; else render();
       }
-      if (merged.changedRemote) {
-        const put = await fetch(`${authBase}/sync`,{method:'PUT',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({papers:merged.syncable,deleted:merged.deleted,base_rev:remote.rev||0})});
+      if (merged.changedRemote || (enabling && remote.disabled)) {
+        const put = await fetch(`${authBase}/sync`,{method:'PUT',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({papers:merged.syncable,deleted:merged.deleted,base_rev:remote.rev||0,enable:enabling})});
         if (put.status===409) continue;
+        if (put.status===403) { syncOffRemotely(); return; }
         if (!put.ok) throw new Error('push');
       }
       persist({...state,sync:{...state.sync,deleted:merged.deleted,last:now()}});
@@ -555,7 +564,7 @@ async function enableSync() {
   if (auth.status!=='authenticated') return toast('Sign in with GitHub first.');
   if (!confirm('Upload your private papers to the Venue Compass service under your GitHub account? They are stored unencrypted and the service operator can read them. You can turn this off and delete the cloud copy at any time.')) return;
   if (!persist({...state,sync:{...state.sync,enabled:true}})) return;
-  await syncNow({manual:true});
+  await syncNow({manual:true,enabling:true});
   settings();
 }
 async function disableSync() {

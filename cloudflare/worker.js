@@ -2,6 +2,7 @@ const SESSION_TTL=60*60*24*30;
 const OAUTH_TTL=60*10;
 const SYNC_MAX_BYTES=1_000_000;
 const SYNC_MAX_PAPERS=200;
+const SYNC_MAX_TOMBSTONES=1000;
 
 export default {
   async fetch(request,env){
@@ -195,15 +196,18 @@ export default {
         const key='private-sync:'+result.session.user.id;
         if(request.method==='GET'){
           const stored=await getJson(env,key)||{papers:[],deleted:{},rev:0};
-          return corsJson(request,env,stored,200);
+          return corsJson(request,env,{papers:stored.papers||[],deleted:stored.deleted||{},rev:stored.rev||0,disabled:Boolean(stored.disabled)},200);
         }
         if(request.method==='DELETE'){
-          await env.SESSIONS.delete(key);
+          // Keep a small marker instead of deleting the key. It holds no paper data, but it bumps the revision and
+          // blocks writers that were already running, so they cannot recreate the cloud copy after the user deleted it.
+          const current=await getJson(env,key)||{rev:0};
+          await env.SESSIONS.put(key,JSON.stringify({papers:[],deleted:{},rev:(current.rev||0)+1,disabled:true,updated_at:Date.now()}));
           return corsJson(request,env,{ok:true},200);
         }
         if(request.method==='PUT'){
           const text=await request.text();
-          if(text.length>SYNC_MAX_BYTES)return corsJson(request,env,{error:'Your papers are too large to sync.'},413);
+          if(new TextEncoder().encode(text).byteLength>SYNC_MAX_BYTES)return corsJson(request,env,{error:'Your papers are too large to sync.'},413);
           let body;try{body=JSON.parse(text);}catch{return corsJson(request,env,{error:'Invalid JSON.'},400);}
           const papers=Array.isArray(body.papers)?body.papers:null;
           if(!papers||papers.length>SYNC_MAX_PAPERS)return corsJson(request,env,{error:'Too many papers to sync.'},413);
@@ -217,13 +221,17 @@ export default {
             delete paper.sample;
             clean.push(paper);
           }
+          const entries=Object.entries(body.deleted&&typeof body.deleted==='object'?body.deleted:{});
+          if(entries.length>SYNC_MAX_TOMBSTONES)return corsJson(request,env,{error:'Too many deleted-paper records to sync.'},413);
           const deleted={};
-          for(const [id,ts] of Object.entries(body.deleted&&typeof body.deleted==='object'?body.deleted:{})){
-            if(Number.isFinite(ts)&&Object.keys(deleted).length<SYNC_MAX_PAPERS*5)deleted[String(id).slice(0,100)]=ts;
+          for(const [id,ts] of entries){
+            if(!Number.isFinite(ts)||String(id).length>100)return corsJson(request,env,{error:'Invalid deleted-paper record.'},400);
+            deleted[id]=ts;
           }
           const current=await getJson(env,key)||{rev:0};
-          if(Number(body.base_rev)!==current.rev)return corsJson(request,env,{error:'Your papers changed on another device. Syncing again.',rev:current.rev},409);
-          const stored={papers:clean,deleted,rev:current.rev+1,updated_at:Date.now()};
+          if(current.disabled&&body.enable!==true)return corsJson(request,env,{error:'Sync was turned off for this account.',disabled:true,rev:current.rev},403);
+          if(Number(body.base_rev)!==(current.rev||0))return corsJson(request,env,{error:'Your papers changed on another device. Syncing again.',rev:current.rev},409);
+          const stored={papers:clean,deleted,rev:(current.rev||0)+1,updated_at:Date.now()};
           await env.SESSIONS.put(key,JSON.stringify(stored));
           return corsJson(request,env,stored,200);
         }

@@ -26,18 +26,18 @@ Papers, submission history, stars, and venue edits use browser localStorage. By 
 
 The submission planner tries choices in rank order, skips rejected venues and closed rounds, and targets the mandatory abstract first. After you register it, mark it complete for that candidate. Log a rejection via **Log submission** so the planner knows which venue to exclude. The same-week check uses Monday-start local calendar weeks. Progress warnings are advisory and use status, progress, and milestone dates.
 
-For future sync, an authenticated backend can replace the storage adapter while keeping the static app. With Supabase, use per-user rows and row-level policies that check the authenticated owner on every read and write. Keep the local backup format for recovery.
+Cross-device sync is available as an opt-in feature (see **Optional sync across devices** below). It is off by default, and the local backup format remains the way to recover or move data without it.
 
 
 
 ### Optional sync across devices
 
-**Data & settings → Sync across devices** (GitHub sign-in required, off by default) copies your private papers to the auth Worker's KV under your GitHub user ID, so they follow you between browsers. It is **not** end-to-end encrypted: the person who runs the Worker can read the stored papers. It is not written to the repository. Turning it on asks for confirmation, and **Turn off and delete cloud copy** removes the stored copy.
+**Data & settings → Sync across devices** (GitHub sign-in required, off by default) copies your private papers to the auth Worker's KV under your GitHub user ID, so they follow you between browsers. It is **not** end-to-end encrypted: the person who runs the Worker can read the stored papers. It is not written to the repository. Turning it on asks for confirmation, and **Turn off and delete cloud copy** removes the stored papers and leaves a small marker (no paper data) that blocks devices that are still syncing from recreating the copy; those devices switch sync off the next time they connect. Turning sync on again from any device clears the marker.
 
 - Synced: papers (details, notes, milestones, candidate venues, submission history). Not synced: venue edits, stars, theme, and sample papers.
 - Merge: each paper carries an `updated_at` stamp. On every sync the newest copy of each paper wins, and deletions are kept as tombstones for 90 days so a deleted paper does not reappear from another device. Two devices editing the *same paper* at the same time keep whichever saved last; the other change is overwritten.
 - When: on turning it on, on opening the app, when the tab becomes visible again, and about 1.5 seconds after each change.
-- Limits: 200 papers and about 1 MB per account. The Worker rejects writes whose revision is stale (HTTP 409) and the app re-reads and merges again.
+- Limits: 200 papers, 1,000 deletion records (the newest are kept) and 1 MB (UTF-8 bytes) per account. The Worker rejects writes whose revision is stale (HTTP 409) and the app re-reads and merges again.
 - Worker API: `GET /sync`, `PUT /sync` (body `{papers, deleted, base_rev}`), `DELETE /sync`, all behind the session cookie and the Origin check.
 - Deploying: replace the Worker code with `cloudflare/worker.js` in the Cloudflare dashboard. No new bindings or secrets are needed. Until you do, the sync button reports a failure and the rest of the app works as before.
 

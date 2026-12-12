@@ -2,6 +2,7 @@
 // Pure functions so the same code can be tested in Node and run in the browser.
 export const TOMBSTONE_TTL = 1000*60*60*24*90;
 export const MAX_SYNC_PAPERS = 200;
+export const MAX_TOMBSTONES = 1000; // the Worker rejects more; the newest ones are kept
 
 const stamp = p => Number.isFinite(p?.updated_at) ? p.updated_at : 0;
 
@@ -16,6 +17,10 @@ export function mergePapers({local=[],remote=[],localDeleted={},remoteDeleted={}
   for (const source of [localDeleted,remoteDeleted])
     for (const [id,ts] of Object.entries(source||{}))
       if (Number.isFinite(ts) && now-ts<TOMBSTONE_TTL) deleted[id]=Math.max(deleted[id]||0,ts);
+  // Keep only the newest tombstones, on purpose, so what we send is exactly what we keep.
+  const newest = Object.entries(deleted).sort((a,b)=>b[1]-a[1]).slice(0,MAX_TOMBSTONES);
+  for (const id of Object.keys(deleted)) delete deleted[id];
+  for (const [id,ts] of newest) deleted[id]=ts;
   const byId = new Map();
   for (const p of theirs) byId.set(p.id,p);
   for (const p of mine) {
