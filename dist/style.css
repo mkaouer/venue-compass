@@ -362,3 +362,12 @@ dialog:has(+ #toast.shown) .dialog-head{border-bottom-color:var(--accent)}
 
 .venue-card-site{white-space:nowrap;font-weight:700}.venue-tools{flex-wrap:wrap;justify-content:flex-end}
 .shared-signin{margin-top:12px}
+
+/* Shared-paper collaboration workflow */
+.invite-row{gap:16px;align-items:center}.invite-row>div:first-child{display:grid;gap:3px}.invite-row small{color:var(--muted)}
+.shared-ownership{font-size:12px;color:var(--muted);margin:2px 0 8px}.shared-form label small{display:block;margin-top:6px;font-weight:400}
+.shared-activity{border-top:1px solid var(--line);padding-top:18px}.activity-list{display:grid;gap:10px;margin:10px 0 14px}
+.activity-row{border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:10px 12px}.activity-row p{margin:7px 0 0;white-space:pre-wrap}
+.activity-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.activity-head time{font-size:11px;color:var(--muted)}
+.comment-form{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end}.comment-form textarea{min-height:62px}
+@media(max-width:650px){.invite-row,.activity-head{align-items:flex-start}.invite-row{flex-direction:column}.comment-form{grid-template-columns:1fr}.activity-head{flex-direction:column;gap:3px}}
