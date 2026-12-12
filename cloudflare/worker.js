@@ -202,7 +202,14 @@ export default {
         const repo=await meta.json();
         const tree=await githubApi('/repos/'+owner+'/'+name+'/git/trees/'+encodeURIComponent(repo.default_branch)+'?recursive=1',token);
         if(!tree.ok)return corsJson(request,env,{error:'The repository files could not be listed.'},502);
-        const listing=await tree.json();
+        let listing=await tree.json();
+        if(listing.truncated){
+          // Very large repository: GitHub cut the recursive listing short, so ranking it would miss files.
+          // Fall back to the top level only, where main.tex normally lives.
+          const top=await githubApi('/repos/'+owner+'/'+name+'/git/trees/'+encodeURIComponent(repo.default_branch),token);
+          listing=top.ok?await top.json():{tree:[]};
+          if(!(listing.tree||[]).some(f=>f.type==='blob'&&/\.tex$/i.test(f.path)))return corsJson(request,env,{error:'This repository is too large to scan and has no .tex files at its top level. Paste your LaTeX instead.'},413);
+        }
         const preferred=path=>/(^|\/)(main|paper|manuscript)\.tex$/i.test(path)?0:1;
         const candidates=(listing.tree||[])
           .filter(f=>f.type==='blob'&&/\.tex$/i.test(f.path)&&f.size<=1000000)
@@ -211,11 +218,13 @@ export default {
         const files=[];
         let total=0;
         for(const file of candidates){
-          if(total+file.size>GITHUB_TEX_BYTES)break;
+          if(total+file.size>GITHUB_TEX_BYTES)continue;
           const blob=await githubApi('/repos/'+owner+'/'+name+'/git/blobs/'+encodeURIComponent(file.sha),token,'application/vnd.github.raw+json');
           if(!blob.ok)continue;
           const text=await blob.text();
-          total+=text.length;
+          const bytes=new TextEncoder().encode(text).byteLength;
+          if(total+bytes>GITHUB_TEX_BYTES)continue;
+          total+=bytes;
           files.push({name:file.path,text});
         }
         return corsJson(request,env,{repo:owner+'/'+name,files},200);
