@@ -34,6 +34,9 @@ const safeUrl = value => {
   catch { return ''; }
 };
 const link = (url,label,css='') => safeUrl(url) ? `<a class="${css}" href="${esc(safeUrl(url))}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(label)}</a>` : '';
+const authBase = 'https://venue-compass-auth.mkaouer.workers.dev';
+let auth = {status:'loading',user:null};
+let authPollTimer;
 const dataKey = 'venue-compass.v1';
 const defaults = {papers:[], overrides:{}, stars:['issta27','ease27','fse-demo27','icse28'], theme:'light'};
 let state = structuredClone(defaults);
@@ -72,6 +75,56 @@ function persist(next, message) {
   state = next;
   if (message) toast(message);
   return true;
+}
+function authControl() {
+  if (auth.status==='loading') return '<span class="auth-status">Checking sign-in…</span>';
+  if (auth.status==='authenticated' && auth.user) {
+    const avatar = safeUrl(auth.user.avatar_url);
+    return `<div class="auth-user">${avatar?`<img class="auth-avatar" src="${esc(avatar)}" alt="">`:''}<span class="auth-name"><strong>${esc(auth.user.name || auth.user.login)}</strong><small>@${esc(auth.user.login)}</small></span>${mark('','Sign out','text-btn auth-signout',action('github-logout'))}</div>`;
+  }
+  return mark('','Sign in with GitHub','btn auth-login',action('github-login'));
+}
+async function loadAuth({silent=false}={}) {
+  try {
+    const response = await fetch(`${authBase}/session`,{credentials:'include',headers:{Accept:'application/json'}});
+    if (!response.ok) auth={status:'anonymous',user:null};
+    else {
+      const data=await response.json();
+      auth=data.authenticated&&data.user?{status:'authenticated',user:data.user}:{status:'anonymous',user:null};
+    }
+  } catch {
+    auth={status:'anonymous',user:null};
+    if (!silent) toast('GitHub sign-in service is temporarily unavailable.');
+  }
+  return auth;
+}
+function startGitHubLogin() {
+  const popup=window.open(`${authBase}/github/login`,'venue-compass-github','popup=yes,width=720,height=780');
+  if (!popup) {
+    window.location.href=`${authBase}/github/login`;
+    return;
+  }
+  clearInterval(authPollTimer);
+  const started=Date.now();
+  authPollTimer=setInterval(async()=>{
+    if (Date.now()-started>120000) { clearInterval(authPollTimer); return; }
+    const before=auth.status;
+    await loadAuth({silent:true});
+    if (auth.status==='authenticated') {
+      clearInterval(authPollTimer);
+      try { popup.close(); } catch {}
+      render();
+      if (before!=='authenticated') toast(`Signed in as @${auth.user.login}.`);
+    }
+  },1200);
+}
+async function logoutGitHub() {
+  try {
+    await fetch(`${authBase}/logout`,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'}});
+  } catch {}
+  auth={status:'anonymous',user:null};
+  render();
+  toast('Signed out of GitHub.');
 }
 const mark = (name,label='',css='btn',attrs='') => `<button type="button" class="${css}" ${attrs}>${name?icon(name):''}${label?esc(label):''}</button>`;
 const nav = (view,label,css='') => `<a class="${css}" href="#${view}">${esc(label)}</a>`;
@@ -117,7 +170,7 @@ function header() {
     <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:''}</a>`).join('')}</div>
     <div class="nav-group secondary"><div class="nav-label">PREFERENCES</div>${mark('settings','Data & settings','nav-item',action('settings'))}</div>
     <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>Papers stay in this browser</small></div></div>`;
-  $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
+  $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${authControl()}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
 }
 const metric = (glyph,value,label,text,color) => `<div class="metric panel"><span class="metric-icon ${color}">${icon(glyph)}</span><div class="metric-value">${esc(value)}</div><strong>${esc(label)}</strong><small>${esc(text)}</small></div>`;
 const empty = (glyph,title,copy,buttons='') => `<div class="empty"><span class="empty-icon">${icon(glyph)}</span><strong>${esc(title)}</strong><p>${esc(copy)}</p>${buttons}</div>`;
@@ -436,6 +489,7 @@ function exportCalendar(venues,filename,onlyVisible=false) {
 }
 function settings() {
   modal('Data & settings',`<div class="settings-options">
+  <section><h3>GitHub account</h3><p>${auth.status==='authenticated'&&auth.user?`Signed in as @${esc(auth.user.login)}. Your GitHub token stays on the authentication service; paper data still stays in this browser.`:'Sign in with GitHub to identify your workspace. Paper data still stays in this browser.'}</p><div class="button-row">${auth.status==='authenticated'?mark('','Sign out','btn',action('github-logout')):mark('','Sign in with GitHub','btn primary',action('github-login'))}</div></section>
   <section><h3>Private backup</h3><p>Export your manuscripts, notes, ranked choices, submission history, venue edits, and stars. The JSON is readable by anyone who has the file.</p><div class="button-row">${mark('down','Export backup','btn primary',action('export-backup'))}${mark('','Import backup','btn',action('import-backup'))}</div></section>
   <section><h3>Venue catalog</h3><p>Export the current venue catalog as JSON. To share your edits, replace the repository’s venues.json with this export.</p>${mark('down','Export venue JSON','btn',action('export-venues'))}</section>
   <section><h3>Display</h3><p>Dates are displayed in ${esc(zone)}. AoE is UTC−12.</p>${mark(state.theme==='dark'?'sun':'moon',state.theme==='dark'?'Use light mode':'Use dark mode','btn',action('theme'))}</section>
@@ -494,6 +548,8 @@ document.addEventListener('click',event=>{
       }
       break;
     case 'settings': settings(); break;
+    case 'github-login': startGitHubLogin(); break;
+    case 'github-logout': void logoutGitHub(); break;
     case 'sample': sample(); break;
     case 'venue': if (get(id)) venueDetail(get(id)); break;
     case 'new-venue': venueForm(); break;
@@ -681,10 +737,13 @@ window.addEventListener('hashchange',()=>{
   render();
   window.scrollTo(0,0);
 });
-try {
-  const response=await fetch('./venues.json');
-  if (!response.ok) throw new Error('Catalog unavailable');
-  seed=await response.json();
-} catch { catalogError=true; }
+await Promise.all([
+  (async()=>{try {
+    const response=await fetch('./venues.json');
+    if (!response.ok) throw new Error('Catalog unavailable');
+    seed=await response.json();
+  } catch { catalogError=true; }})(),
+  loadAuth({silent:true})
+]);
 render();
 setInterval(tick,10000);
