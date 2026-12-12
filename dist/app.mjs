@@ -142,6 +142,24 @@ function updateBell() {
   const bell=$('.notice-bell');
   if (bell) bell.outerHTML=bellControl();
 }
+function pendingInvitationCount() {
+  return myNotices().filter(n=>n.kind==='invite').length;
+}
+function markPaperNoticesSeen(paperId,workspaceId) {
+  if(auth.status!=='authenticated'||!auth.user)return;
+  const seen=seenNotices();
+  let changed=false;
+  for(const notice of myNotices()){
+    if(notice.paperId===paperId&&(!workspaceId||notice.workspaceId===workspaceId)&&!seen.has(notice.id)){
+      seen.add(notice.id);
+      changed=true;
+    }
+  }
+  if(!changed)return;
+  try { localStorage.setItem(seenKey(),JSON.stringify([...seen])); } catch {}
+  updateBell();
+  if(current==='dashboard')render();
+}
 function openNotice(id) {
   const notice=myNotices().find(n=>n.id===id);
   if (!notice) return;
@@ -233,7 +251,7 @@ function selectOptions(values,chosen='',placeholder='') {
 }
 function header() {
   $('#sidebar').innerHTML = `<a class="brand" href="#dashboard"><img src="compass.svg" alt=""><span>Smilevo Venue Compass<small>SE Research Workspace</small></span></a>
-    <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:''}</a>`).join('')}</div>
+    <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:key==='shared'&&pendingInvitationCount()?`<span class="nav-end"><span class="nav-count">${pendingInvitationCount()}</span></span>`:''}</a>`).join('')}</div>
     <div class="nav-group secondary"><div class="nav-label">PREFERENCES</div>${mark('settings','Data & settings','nav-item',action('settings'))}</div>
     <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>${syncOwned()?'Synced to your GitHub account':'Papers stay in this browser'}</small></div></div>`;
   $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${bellControl()}${authControl()}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
@@ -1014,8 +1032,13 @@ let ready=false;
 sharedBus.addEventListener('change',()=>{ if (ready) render(); });
 sharedBus.addEventListener('notices',()=>{
   if (!ready) return;
-  updateBell();
+  if(current==='dashboard')render();
+  else { updateBell(); header(); }
   if ($('#dialog').open && $('#dialog .notice-list')) showNotices();
+});
+sharedBus.addEventListener('paper-seen',e=>{
+  const {paperId,workspaceId}=e.detail||{};
+  if(paperId)markPaperNoticesSeen(paperId,workspaceId);
 });
 sharedBus.addEventListener('github-login',()=>startGitHubLogin());
 await Promise.all([
