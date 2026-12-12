@@ -97,3 +97,16 @@ npm run lint:fix    # apply the safe automatic fixes
 ```
 
 The **Lint** workflow runs `npm ci` and ESLint (`--max-warnings 0`) on every pull request and on pushes to `main`, next to the **Checks** workflow (syntax checks, calendar feed, catalog validation). The rules in `eslint.config.mjs` are ESLint's recommended set plus a few that catch real mistakes in this code base: `eqeqeq`, `no-var`, `prefer-const`, and bans on `eval`, `new Function` and `javascript:` URLs. Unused function arguments and empty `catch` blocks are allowed. To make the lint check required before merging, add **Lint / eslint** under *Settings → Branches → Branch protection rules → Require status checks*.
+
+
+### Shared-paper collaboration workflow
+
+Shared workspaces support an explicit collaboration workflow:
+
+- **Invitations:** workspace owners invite a GitHub user. The invitation remains pending until that user accepts or declines it. Pending invitees cannot read or edit workspace papers.
+- **Ownership:** the workspace owner is shown separately from paper creators. New shared papers record who created them; existing shared papers fall back to their previous updater/workspace owner when creator metadata is unavailable.
+- **Paper collaborators:** each shared paper can assign any accepted workspace members as active paper collaborators. Assignment is organizational metadata, not an access-control boundary; all accepted workspace members can still edit shared papers.
+- **Comments and activity:** shared papers have a per-paper activity stream. Creation and edits are recorded automatically, and accepted workspace members can add comments of up to 2,000 characters. The UI shows the newest 100 activity items.
+- **Storage:** invitations and membership metadata are stored with the workspace in Cloudflare KV. Paper activity uses independent workspace-activity keys to avoid a shared read-modify-write activity array.
+
+These collaboration endpoints are implemented in cloudflare/worker.js, so the Worker must be redeployed after this feature is merged.
