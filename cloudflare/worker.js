@@ -201,7 +201,28 @@ export default {
         paper.updated_at=paper.created_at;
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        await addPaperActivity(workspace.id,paper.id,{type:'created',user:publicUser(result.session.user)},env);
         return corsJson(request,env,{paper},201);
+      }
+
+      if(url.pathname.startsWith('/shared-papers/')&&url.pathname.endsWith('/activity')&&(request.method==='GET'||request.method==='POST')){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const paperId=decodeURIComponent(url.pathname.slice('/shared-papers/'.length,-'/activity'.length));
+        const body=request.method==='POST'?await readJson(request):{};
+        const workspaceId=request.method==='GET'?url.searchParams.get('workspace_id'):String(body.workspace_id||'');
+        const workspace=await getAuthorizedWorkspace(workspaceId,result.session.user.id,env);
+        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
+        const paper=await getJson(env,'workspace-paper:'+workspace.id+':'+paperId);
+        if(!paper)return corsJson(request,env,{error:'Shared paper not found.'},404);
+        if(request.method==='GET'){
+          const activity=await listPaperActivity(workspace.id,paperId,env);
+          return corsJson(request,env,{activity},200);
+        }
+        const text=String(body.text||'').trim().slice(0,2000);
+        if(!text)return corsJson(request,env,{error:'Comment cannot be empty.'},400);
+        const item=await addPaperActivity(workspace.id,paperId,{type:'comment',text,user:publicUser(result.session.user)},env);
+        return corsJson(request,env,{activity:item},201);
       }
 
       if(url.pathname.startsWith('/shared-papers/')&&(request.method==='PUT'||request.method==='DELETE')){
@@ -229,6 +250,7 @@ export default {
         paper.updated_at=Date.now();
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        await addPaperActivity(workspace.id,paper.id,{type:'updated',user:publicUser(result.session.user)},env);
         return corsJson(request,env,{paper},200);
       }
 
@@ -388,6 +410,22 @@ async function listWorkspacePapers(workspaceId,env){
   }while(cursor);
   papers.sort((a,b)=>(b.updated_at||0)-(a.updated_at||0));
   return papers;
+}
+function publicUser(user){return{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url||''};}
+async function addPaperActivity(workspaceId,paperId,input,env){
+  const item={id:crypto.randomUUID(),type:String(input.type||'updated'),text:String(input.text||''),user:input.user||null,created_at:Date.now()};
+  await env.SESSIONS.put('workspace-activity:'+workspaceId+':'+paperId+':'+item.id,JSON.stringify(item));
+  return item;
+}
+async function listPaperActivity(workspaceId,paperId,env){
+  const items=[];
+  let cursor=undefined;
+  do{
+    const page=await env.SESSIONS.list({prefix:'workspace-activity:'+workspaceId+':'+paperId+':',cursor});
+    for(const key of page.keys){const item=await getJson(env,key.name);if(item)items.push(item);}
+    cursor=page.list_complete?undefined:page.cursor;
+  }while(cursor);
+  return items.sort((a,b)=>(b.created_at||0)-(a.created_at||0)).slice(0,100);
 }
 async function readJson(request){try{return await request.json();}catch{return {};}}
 function normalizePaper(input){
