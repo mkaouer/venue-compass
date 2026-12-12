@@ -21,7 +21,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 // Mock of the auth Worker: one current account, one cloud copy per account.
-const service = {collab: null, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: []};
+const service = {collab: null, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: []};
 const accounts = {1: {id: 1, login: 'account-a', name: 'Account A'}, 2: {id: 2, login: 'account-b', name: 'Account B'}};
 const signIn = id => { service.user = id ? accounts[id] : null; };
 async function mockWorker(page) {
@@ -52,7 +52,7 @@ async function mockWorker(page) {
     if (path.startsWith('/shared-papers/') && path.endsWith('/activity')) return reply(200, {activity: []});
     if (path.startsWith('/shared-papers/') && req.method() === 'PUT') { const {paper} = JSON.parse(req.postData()); service.collab.papers = service.collab.papers.map(x => x.id === paper.id ? paper : x); return reply(200, {paper}); }
     if (path.startsWith('/collaborators/') && req.method() === 'PATCH') { const {action} = JSON.parse(req.postData()); service.patches.push(action); service.collab.invitations = []; return reply(200, {ok: true}); }
-    if (path === '/github/tex') return reply(200, {repo: 'o/r', files: service.repoFiles});
+    if (path === '/github/tex') { service.texRefs.push(new URL(req.url()).searchParams.get('ref')); return reply(200, {repo: 'o/r', files: service.repoFiles}); }
     return reply(404, {error: 'not mocked'});
   });
 }
@@ -155,14 +155,54 @@ try {
     assertClean(page); await page.context().close();
   });
 
-  await check('GitHub /tree/... link is rejected even when signed in', async () => {
+  await check('GitHub file links (/blob/...) are rejected even when signed in', async () => {
     signIn(1);
     const page = await newPage();
     await openImportDialog(page);
-    await page.fill('#dialog input[name=github]', 'https://github.com/o/r/tree/manuscript');
+    await page.fill('#dialog input[name=github]', 'https://github.com/o/r/blob/main/main.tex');
     await submitDialogForm(page);
     const error = await page.evaluate(() => document.querySelector('#dialog .form-error')?.textContent || '');
-    expect(/main page of the repository/.test(error), `message was "${error}"`);
+    expect(/repository link such as/.test(error), `message was "${error}"`);
+    assertClean(page); await page.context().close();
+  });
+
+  await check('GitHub import can read a chosen branch: from a /tree/ link, a branch with slashes, or the Branch field', async () => {
+    signIn(1);
+    service.repoFiles = [{name: 'main.tex', text: '\\title{Branch Paper}\\author{Ann}'}];
+    const cases = [
+      {link: 'https://github.com/o/r/tree/manuscript', branch: '', ref: 'manuscript', saved: 'https://github.com/o/r/tree/manuscript'},
+      {link: 'https://github.com/o/r/tree/feature/camera-ready', branch: '', ref: 'feature/camera-ready', saved: 'https://github.com/o/r/tree/feature/camera-ready'},
+      {link: 'https://github.com/o/r', branch: 'v1.0', ref: 'v1.0', saved: 'https://github.com/o/r/tree/v1.0'},
+      {link: 'https://github.com/o/r/tree/old', branch: 'new', ref: 'new', saved: 'https://github.com/o/r/tree/new'},
+      {link: 'https://github.com/o/r', branch: '', ref: null, saved: 'https://github.com/o/r'},
+    ];
+    for (const c of cases) {
+      service.texRefs = [];
+      const page = await newPage();
+      await openImportDialog(page);
+      await page.fill('#dialog input[name=github]', c.link);
+      if (c.branch) await page.fill('#dialog input[name=branch]', c.branch);
+      await submitDialogForm(page);
+      const [title, github] = await fieldValues(page, ['title', 'github']);
+      expect(title === 'Branch Paper', `${c.link} + "${c.branch}": title "${title}"`);
+      expect(service.texRefs.length === 1 && service.texRefs[0] === c.ref, `${c.link} + "${c.branch}": sent ref ${JSON.stringify(service.texRefs)} instead of ${c.ref}`);
+      expect(github === c.saved, `${c.link} + "${c.branch}": saved link "${github}"`);
+      assertClean(page); await page.context().close();
+    }
+  });
+
+  await check('A branch name with a space or ".." is rejected before anything is sent', async () => {
+    signIn(1);
+    const page = await newPage();
+    for (const branch of ['my branch', 'a..b', '-rf']) {
+      service.texRefs = [];
+      await openImportDialog(page);
+      await page.fill('#dialog input[name=github]', 'https://github.com/o/r');
+      await page.fill('#dialog input[name=branch]', branch);
+      await submitDialogForm(page);
+      const error = await page.evaluate(() => document.querySelector('#dialog .form-error')?.textContent || '');
+      expect(/repository link such as/.test(error) && !service.texRefs.length, `"${branch}": message "${error}", requests ${service.texRefs.length}`);
+    }
     assertClean(page); await page.context().close();
   });
 

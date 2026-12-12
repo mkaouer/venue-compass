@@ -162,14 +162,20 @@ export function bestMetadata(sources) {
   return result;
 }
 
-// owner/repo from a github.com link; rejects anything that is not a plain repository URL.
-// Branch and file links (/tree/..., /blob/...) are rejected on purpose: the Worker reads the default branch, so accepting them would import different files than the link points to.
-export function githubRepo(input) {
+// A branch, tag or commit name: no spaces or odd characters, no "..", not starting with "-".
+export const GIT_REF=/^(?!-)(?!.*\.\.)[A-Za-z0-9._/@+-]{1,200}$/;
+// owner/repo (and optional branch) from a github.com link. The branch comes from a /tree/<branch> link or the explicit second argument.
+// File links (/blob/...) and anything else are rejected: they would import different files than the link points to.
+export function githubRepo(input, branch = '') {
   try {
     const u = new URL(String(input).trim());
     if (u.protocol!=='https:' || !['github.com','www.github.com'].includes(u.hostname) || u.port || u.username || u.password) return null;
-    const match = /^\/([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?\/?$/.exec(u.pathname);
+    const match = /^\/([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?(?:\/tree\/(.+?))?\/?$/.exec(u.pathname);
     if (!match || match[1]==='.' || match[1]==='..' || match[2]==='.' || match[2]==='..') return null;
-    return {owner:match[1],repo:match[2],url:`https://github.com/${match[1]}/${match[2]}`};
+    let ref = String(branch || '').trim();
+    if (!ref && match[3]) { try { ref = decodeURIComponent(match[3]); } catch { return null; } }
+    if (ref && !GIT_REF.test(ref)) return null;
+    const base = `https://github.com/${match[1]}/${match[2]}`;
+    return {owner:match[1],repo:match[2],ref,url:ref?`${base}/tree/${ref.split('/').map(encodeURIComponent).join('/')}`:base};
   } catch { return null; }
 }
