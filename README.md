@@ -55,10 +55,10 @@ Nothing changes until you do these steps, in this order (the domain's DNS should
 3. **GitHub App.** Settings → Developer settings → GitHub Apps → your app → add the callback URL `https://auth.example.org/github/callback` (keep the old one until the move is done).
 4. **Pages domain.** Add a `dist/CNAME` file containing `compass.example.org`, then in the repository Settings → Pages set the custom domain, add the DNS `CNAME` record `compass` → `mkaouer.github.io`, and tick **Enforce HTTPS**.
 5. **Point the app at the new service.** In `dist/config.mjs` set `AUTH_URL` to `https://auth.example.org`, and in `dist/index.html` replace the old origin in the Content-Security-Policy `connect-src` with the same one. `node scripts/check-config.mjs` (it also runs in CI) fails if the two disagree.
-6. **Worker settings.** Set `APP_URL` to `https://compass.example.org/` and add the variable `COOKIE_SAMESITE` = `Lax`, then deploy the current `cloudflare/worker.js`. Do this together with step 5 going live: until both are done, sign-in is refused.
+6. **Worker settings.** Set `APP_URL` to `https://compass.example.org/` and add two variables: `COOKIE_SAMESITE` = `Lax` and `COOKIE_SITE` = `example.org` (your domain, without `compass.` or `auth.`). Then deploy the current `cloudflare/worker.js`. Do this together with step 5 going live: until both are done, sign-in is refused.
 7. **Check.** Sign in with Safari. Then run `tests/SMOKE-TEST.md` and update `LIVE_URL` in `tests/lib.mjs` to the new site address.
 
-`COOKIE_SAMESITE=Lax` is only honoured when the app and the service really share a registrable domain; otherwise the Worker keeps `SameSite=None` rather than break sign-in. Everyone has to sign in once more after the move, because the old cookie belongs to the old address.
+`Lax` is only used when `COOKIE_SITE` is set, is not a shared suffix such as `github.io`, `blogspot.com` or `co.uk`, and both the app (`APP_URL`) and the service are on that domain over `https`. Any other combination keeps `SameSite=None` instead of breaking sign-in, because browsers compare the scheme and registrable domain and the Worker does not carry a full public-suffix list. Everyone has to sign in once more after the move, because the old cookie belongs to the old address.
 
 ## Shared papers and collaborators
 
@@ -66,13 +66,19 @@ Venue Compass can also maintain shared papers for authenticated GitHub users. Th
 
 **Shared papers** is a full page in the sidebar (`#shared`), not a pop-up: the paper list, collaborators, invitations and the actions to create, share and invite. A paper opens on its own page (`#shared/paper/<id>`, new ones at `#shared/new`) with the form and the comments & activity feed, and every page can be bookmarked or reloaded. Only the short invite and share-a-private-paper forms stay as dialogs.
 
+Shared papers have the same **Milestones** section as private ones. Pick a candidate venue with an open deadline and **Plan backwards from deadline** adds dated steps counted back from it (compressed when less than six weeks remain); milestones can also be added, ticked off and removed, and are saved with **Save shared paper**. Each paper card shows its next target and how many milestones are still open. The Worker keeps at most 50 milestones per paper (title, `YYYY-MM-DD` date, done).
+
 The Cloudflare Worker source is versioned in `cloudflare/worker.js`. It stores shared workspace metadata, collaborator membership, and shared paper records in the existing `SESSIONS` KV namespace. Private papers remain in browser localStorage and are only copied to the shared workspace when the user explicitly chooses **Share one of my papers**, or to the user's own `private-sync:<userId>` key if they turn on optional sync.
 
 The shared workspace owner can add collaborators by GitHub username. Collaborators must sign in with GitHub to access the workspace. All workspace members can create and edit shared paper copies; only the owner can add or remove collaborators.
 
-When updating the deployed Worker in the Cloudflare dashboard, replace its code with `cloudflare/worker.js` and keep the existing bindings and secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, `APP_URL`, the optional `COOKIE_SAMESITE` (see Custom domain), and the `SESSIONS` KV binding.
+When updating the deployed Worker in the Cloudflare dashboard, replace its code with `cloudflare/worker.js` and keep the existing bindings and secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, `APP_URL`, the optional `COOKIE_SAMESITE` and `COOKIE_SITE` (see Custom domain), and the `SESSIONS` KV binding.
 
 **Worker API policy.** Every request other than `GET`/`HEAD` must carry an `Origin` header equal to the origin of `APP_URL`; anything else gets `403`. This blocks cross-site request forgery, because the session cookie is sent cross-site (`SameSite=None`). It also means the write endpoints are for the browser app only: a script, CLI or test harness must send that `Origin` header itself. `APP_URL` must be set, or all writes are refused.
+
+### Notifications
+
+Signed-in users have a bell in the top bar. It lists pending invitations and shared papers that include you as a collaborator (not ones you created). It updates when the app is opened, when the window regains focus, and when you open the bell; there are no email or push notifications. Read state is kept per GitHub account in this browser.
 
 ## Importing from SE Deadlines
 

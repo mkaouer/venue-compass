@@ -383,3 +383,14 @@ dialog:has(+ #toast.shown) .dialog-head{border-bottom-color:var(--accent)}
 .shared-page-body .shared-form-grid{max-width:900px}
 .shared-page-body .shared-activity{max-width:900px}
 @media(max-width:900px){.shared-layout{grid-template-columns:1fr}}
+.shared-milestones{border-top:1px solid var(--line);padding-top:14px}
+.shared-milestones .milestone-item span{flex:1}
+.shared-milestone-add{margin-top:10px;align-items:center}
+.shared-milestone-add input[type=text]{flex:1;min-width:160px}
+.shared-target{font-size:13px;font-weight:600;margin:2px 0 6px}
+.notice-bell{position:relative}
+.notice-count{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c0392b;color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center}
+.notice-list{display:grid;gap:8px}
+.notice-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:11px 13px;text-align:left;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)}
+.notice-row:hover{background:var(--soft)}
+.notice-row small{display:block;color:var(--muted)}

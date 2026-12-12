@@ -467,6 +467,22 @@ async function listPaperActivity(workspaceId,activityId,env){
   return items.sort((a,b)=>(b.created_at||0)-(a.created_at||0));
 }
 async function readJson(request){try{return await request.json();}catch{return {};}}
+const MILESTONE_LIMIT=50;
+function realDate(value){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));
+  if(!m)return false;
+  const date=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3])));
+  return date.toISOString().slice(0,10)===m[0];
+}
+function cleanMilestones(list){
+  if(!Array.isArray(list))return [];
+  // Drop unusable entries first, then cap, so blanks can't push valid milestones past the limit.
+  return list.map(m=>({
+    title:String(m&&m.title||'').trim().slice(0,200),
+    date:realDate(m&&m.date)?String(m.date):'',
+    done:Boolean(m)&&m.done===true
+  })).filter(m=>m.title).slice(0,MILESTONE_LIMIT);
+}
 function normalizePaper(input){
   const p=input&&typeof input==='object'?input:{};
   return {
@@ -484,7 +500,7 @@ function normalizePaper(input){
     github:String(p.github||''),
     data:String(p.data||''),
     notes:String(p.notes||''),
-    milestones:Array.isArray(p.milestones)?p.milestones:[],
+    milestones:cleanMilestones(p.milestones),
     candidates:Array.isArray(p.candidates)?p.candidates:[],
     history:Array.isArray(p.history)?p.history:[]
   };
@@ -588,22 +604,18 @@ function base64UrlDecode(value){
 // Session cookie mode. By default the app (github.io) and this service (workers.dev) are different sites, so the cookie
 // must be SameSite=None, which Safari and strict Firefox block. With COOKIE_SAMESITE=Lax and both on one domain of your own
 // (for example compass.example.org and auth.example.org) the cookie is first-party and those browsers accept it.
-// Lax is honoured only when the two hosts really share a registrable domain; otherwise sign-in would silently fail, so None is kept.
-const PUBLIC_SUFFIXES=new Set(['github.io','workers.dev','pages.dev','vercel.app','netlify.app','herokuapp.com','onrender.com','fly.dev','web.app','firebaseapp.com','azurewebsites.net']);
-const SECOND_LEVEL=new Set(['co','com','org','net','ac','gov','edu']);
-function registrableDomain(host){
-  const labels=String(host||'').toLowerCase().split('.').filter(Boolean);
-  if(labels.length<2)return '';
-  let size=2;
-  if(labels.length>=3&&labels[labels.length-1].length===2&&SECOND_LEVEL.has(labels[labels.length-2]))size=3;
-  const domain=labels.slice(-size).join('.');
-  return PUBLIC_SUFFIXES.has(domain)||PUBLIC_SUFFIXES.has(labels.slice(-2).join('.'))?'':domain;
-}
+// The owner names that domain in COOKIE_SITE (example.org). Lax is used only when COOKIE_SITE is set, is not a known shared
+// suffix, and the app and this request are both https on that domain; any other combination keeps None, so a mistake
+// cannot lock everyone out. (Browsers compare scheme and registrable domain, and a full public-suffix list is not carried here.)
+const SHARED_SUFFIXES=new Set(['github.io','workers.dev','pages.dev','vercel.app','netlify.app','herokuapp.com','onrender.com','fly.dev','web.app','firebaseapp.com','azurewebsites.net','blogspot.com','appspot.com','co.uk','org.uk','ac.uk','gov.uk','com.au','co.jp','co.nz','co.in','com.br']);
 function sessionSameSite(request,env){
   if(String(env.COOKIE_SAMESITE||'').toLowerCase()!=='lax')return 'None';
+  const site=String(env.COOKIE_SITE||'').trim().toLowerCase().replace(/^\.+|\.+$/g,'');
   const app=appUrl(env);
-  const here=registrableDomain(new URL(request.url).hostname);
-  return app&&here&&here===registrableDomain(app.hostname)?'Lax':'None';
+  const here=new URL(request.url);
+  if(!site||site.split('.').length<2||SHARED_SUFFIXES.has(site)||!app)return 'None';
+  const inSite=host=>host===site||host.endsWith('.'+site);
+  return here.protocol==='https:'&&app.protocol==='https:'&&inSite(here.hostname)&&inSite(app.hostname)?'Lax':'None';
 }
 // APP_URL must be a valid http(s) URL; anything else is treated as unset (so cross-origin writes are refused).
 function appUrl(env){
