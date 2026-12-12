@@ -1,4 +1,4 @@
-import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
+import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
 import {overleafProjectUrl,readOverleafSource} from './overleaf.mjs';
 import {sharedPapers,bus as sharedBus} from './store.mjs';
 import {venueWebsiteUrl,venueWebsiteKey,suggestVenueName} from './venue-website.mjs';
@@ -467,8 +467,8 @@ function paperDetail(p) {
     return `<li>${v?mark('',labelVenue(v),'text-btn',action('venue',v.id)):esc('Venue unavailable')}${chosen?' · '+esc(chosen.label):''} <small>${declined?'Rejected':upcoming?esc(eventDate(upcoming)):v?.rolling?'Rolling':'No open submission'}</small></li>`;
   }).join('')}</ol>`:''}</section>
   <section class="detail-section"><h3>Matching venues</h3>
-  ${best.length?best.map(x=>`<div class="event-detail"><div><strong>${esc(labelVenue(x.venue))}</strong><small>${x.shared.length?esc(x.shared.join(', ')):'Type and page fit only (no shared topic)'} · ${x.target?esc(eventDate(x.target)):'Rolling submissions'}</small><small>${x.venue.pages?`${x.venue.pages} main-text pages`:'Check page limit in CFP'} · CORE ${esc(x.venue.rank)}</small></div><div>${mark('plus','Add backup','btn',action('add-backup',p.id)+' data-venue="'+esc(x.venue.id)+'"')}</div></div>`).join(''):`<p class="muted">${p.tags.length?'No additional open venues match this paper’s type and known page limits.':'No additional open venues match this paper’s type and page limit. Add topic tags to rank better matches first.'}</p>`}</section>
-  <section class="detail-section"><h3>Milestones</h3>${p.milestones.length?p.milestones.map((m,i)=>`<label class="milestone-item"><input type="checkbox" data-milestone-index="${i}" data-paper="${esc(p.id)}" ${m.done?'checked':''}><span>${esc(m.title)}</span><small>${m.date?esc(dateOnly(m.date)):'No target date'}</small></label>`).join(''):'<p class="muted">No milestones yet.</p>'}</section>
+  ${best.length?best.slice(0,8).map(x=>`<div class="event-detail"><div><strong>${esc(labelVenue(x.venue))}</strong><small>${x.shared.length?esc(x.shared.join(', ')):'Type and page fit only (no shared topic)'} · ${x.target?esc(eventDate(x.target)):'Rolling submissions'}</small><small>${x.venue.pages?`${x.venue.pages} main-text pages`:'Check page limit in CFP'} · CORE ${esc(x.venue.rank)}</small></div><div>${mark('plus','Add backup','btn',action('add-backup',p.id)+' data-venue="'+esc(x.venue.id)+'"')}</div></div>`).join(''):`<p class="muted">${p.tags.length?'No additional open venues match this paper’s type and known page limits.':'No additional open venues match this paper’s type and page limit. Add topic tags to rank better matches first.'}</p>`}${best.length>8?`<p class="muted">Showing the first 8 of ${best.length} open venues. Add topic tags to put better matches first.</p>`:''}</section>
+  <section class="detail-section"><h3>Milestones</h3>${plan?.target&&backwardPlan(plan.target,p.milestones,now()).length?`<p class="muted">Add dated milestones counted back from ${esc(plan.venue.name)} (${esc(eventDate(plan.target))}).</p><div class="button-row">${mark('target','Plan backwards from deadline','btn',action('plan-milestones',p.id))}</div>`:''}${p.milestones.length?p.milestones.map((m,i)=>`<label class="milestone-item"><input type="checkbox" data-milestone-index="${i}" data-paper="${esc(p.id)}" ${m.done?'checked':''}><span>${esc(m.title)}</span><small>${m.date?esc(dateOnly(m.date)):'No target date'}</small></label>`).join(''):'<p class="muted">No milestones yet.</p>'}</section>
   <section class="detail-section"><h3>Submission history</h3>${p.history.length?[...p.history].sort((a,b)=>b.date.localeCompare(a.date)).map(h=>`<div class="event-detail"><div><strong>${esc(h.venueName||get(h.venue)?.name||'Unknown venue')}</strong>
   <small>${esc(dateOnly(h.date))} · ${esc(h.outcome)}${h.decision?' · Decision '+esc(dateOnly(h.decision)):''}</small>${h.notes?`<p class="detail-notes">${esc(h.notes)}</p>`:''}</div><div>${mark('edit','Edit','text-btn',action('edit-history',p.id)+' data-entry="'+esc(h.id)+'"')}</div></div>`).join(''):'<p class="muted">No submissions logged yet.</p>'}</section>`);
 }
@@ -591,6 +591,12 @@ document.addEventListener('click',event=>{
     case 'rank-paper': if (paper) candidateForm(paper); break;
     case 'log-paper': if (paper) historyForm(paper); break;
     case 'edit-history': if (paper) historyForm(paper,paper.history.find(h=>h.id===button.dataset.entry)); break;
+    case 'plan-milestones': {
+      const target=paper&&paperPlan(paper,db(),now())?.target;
+      const added=target?backwardPlan(target,paper.milestones,now()):[];
+      if (added.length) savePaper({...paper,milestones:[...paper.milestones,...added].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'))},`Added ${added.length} milestone${added.length===1?'':'s'}.`);
+      break;
+    }
     case 'add-backup':
       if (paper && !paper.candidates.some(c=>c.venue===button.dataset.venue)) savePaper({...paper,candidates:[...paper.candidates,{venue:button.dataset.venue,round:'',abstractDone:false}]},'Backup venue added.');
       break;
