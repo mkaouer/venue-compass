@@ -3,7 +3,8 @@
 import {chromium} from 'playwright';
 
 export const LIVE_URL = 'https://mkaouer.github.io/venue-compass/';
-export const WORKER = 'https://venue-compass-auth.mkaouer.workers.dev';
+import {AUTH_URL} from '../dist/config.mjs';
+export const WORKER = AUTH_URL;
 
 export async function launch() {
   return chromium.launch({executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox']});

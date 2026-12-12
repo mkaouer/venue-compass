@@ -6,6 +6,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test:e2e": "node tests/e2e.mjs",
+    "test:worker": "node tests/worker.mjs",
+    "check:config": "node scripts/check-config.mjs",
     "smoke": "node tests/smoke.mjs"
   },
   "devDependencies": {

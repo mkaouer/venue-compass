@@ -77,7 +77,7 @@ export default {
         const headers=new Headers({Location:url.origin+'/signed-in',...securityHeaders()});
         headers.append('Set-Cookie',clearCookie('vc_oauth_state','Lax'));
         headers.append('Set-Cookie',clearCookie('vc_pkce','Lax'));
-        headers.append('Set-Cookie',cookie('vc_session',signed,SESSION_TTL,'None'));
+        headers.append('Set-Cookie',cookie('vc_session',signed,SESSION_TTL,sessionSameSite(request,env)));
         return new Response(null,{status:302,headers});
       }
 
@@ -106,7 +106,7 @@ export default {
         const result=await getSession(request,env);
         if(result)await env.SESSIONS.delete('session:'+result.id);
         const response=corsJson(request,env,{ok:true},200);
-        response.headers.append('Set-Cookie',clearCookie('vc_session','None'));
+        response.headers.append('Set-Cookie',clearCookie('vc_session',sessionSameSite(request,env)));
         return response;
       }
 
@@ -616,6 +616,22 @@ function base64UrlDecode(value){
   const normalized=value.replace(/-/g,'+').replace(/_/g,'/');
   const padded=normalized+'='.repeat((4-normalized.length%4)%4);
   return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
+}
+// Session cookie mode. By default the app (github.io) and this service (workers.dev) are different sites, so the cookie
+// must be SameSite=None, which Safari and strict Firefox block. With COOKIE_SAMESITE=Lax and both on one domain of your own
+// (for example compass.example.org and auth.example.org) the cookie is first-party and those browsers accept it.
+// The owner names that domain in COOKIE_SITE (example.org). Lax is used only when COOKIE_SITE is set, is not a known shared
+// suffix, and the app and this request are both https on that domain; any other combination keeps None, so a mistake
+// cannot lock everyone out. (Browsers compare scheme and registrable domain, and a full public-suffix list is not carried here.)
+const SHARED_SUFFIXES=new Set(['github.io','workers.dev','pages.dev','vercel.app','netlify.app','herokuapp.com','onrender.com','fly.dev','web.app','firebaseapp.com','azurewebsites.net','blogspot.com','appspot.com','co.uk','org.uk','ac.uk','gov.uk','com.au','co.jp','co.nz','co.in','com.br']);
+function sessionSameSite(request,env){
+  if(String(env.COOKIE_SAMESITE||'').toLowerCase()!=='lax')return 'None';
+  const site=String(env.COOKIE_SITE||'').trim().toLowerCase().replace(/^\.+|\.+$/g,'');
+  const app=appUrl(env);
+  const here=new URL(request.url);
+  if(!site||site.split('.').length<2||SHARED_SUFFIXES.has(site)||!app)return 'None';
+  const inSite=host=>host===site||host.endsWith('.'+site);
+  return here.protocol==='https:'&&app.protocol==='https:'&&inSite(here.hostname)&&inSite(app.hostname)?'Lax':'None';
 }
 // APP_URL must be a valid http(s) URL; anything else is treated as unset (so cross-origin writes are refused).
 function appUrl(env){

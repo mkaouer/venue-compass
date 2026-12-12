@@ -27,6 +27,11 @@ jobs:
           cp cloudflare/worker.js "$RUNNER_TEMP/worker/worker.mjs"
           node --check "$RUNNER_TEMP/worker/worker.mjs"
 
+      - name: Check service address and Worker cookie mode
+        run: |
+          node scripts/check-config.mjs
+          node tests/worker.mjs
+
       - name: Build calendar feed
         run: |
           node scripts/build-ics.mjs
