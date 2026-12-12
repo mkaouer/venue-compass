@@ -380,7 +380,7 @@ function overleafImportForm() {
     </div><p id="overleaf-link-help" class="muted">Use the URL from your Overleaf editor. Anyone with a share link may have access to the project, so prefer the editor URL when saving backups.</p>
     <label class="overleaf-source">Source ZIP or .tex file<input type="file" name="source" accept=".zip,.tex"></label>
     <p class="muted">Files are read on this device. Venue Compass saves the paper details and link in your workspace.</p>
-    ${formEnd('Review paper')}</form>`);
+    ${formEnd('Import paper')}</form>`);
 }
 function linkedPaper(url,id='') {
   return url && state.papers.find(p=>p.id!==id && overleafProjectUrl(p.overleaf||'')===url);
@@ -407,7 +407,7 @@ async function reviewOverleaf(form,data,fail) {
     fail(error.message || 'The source could not be read.');
   } finally {
     submit.disabled = false;
-    submit.textContent = 'Review paper';
+    submit.textContent = 'Import paper';
   }
 }
 function labelVenue(v) {

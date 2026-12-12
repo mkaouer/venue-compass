@@ -7,7 +7,7 @@ export function overleafProjectUrl(input) {
     const u = new URL(input.trim());
     if (u.protocol !== 'https:' || !['overleaf.com','www.overleaf.com'].includes(u.hostname) ||
         u.port || u.username || u.password) return '';
-    const match = /^\/(project|read|join)\/([A-Za-z0-9_-]+)\/?$/.exec(u.pathname);
+    const match = /^\/(project|read|join)\/([A-Za-z0-9_-]+)(?:\/share)?\/?$/.exec(u.pathname);
     if (!match) return '';
     return 'https://www.overleaf.com/' + match[1] + '/' + match[2];
   } catch {
