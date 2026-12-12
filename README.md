@@ -27,3 +27,14 @@ Papers, submission history, stars, and venue edits use browser localStorage. Pri
 The submission planner tries choices in rank order, skips rejected venues and closed rounds, and targets the mandatory abstract first. After you register it, mark it complete for that candidate. Log a rejection via **Log submission** so the planner knows which venue to exclude. The same-week check uses Monday-start local calendar weeks. Progress warnings are advisory and use status, progress, and milestone dates.
 
 For future sync, an authenticated backend can replace the storage adapter while keeping the static app. With Supabase, use per-user rows and row-level policies that check the authenticated owner on every read and write. Keep the local backup format for recovery.
+
+
+## Shared papers and collaborators
+
+Venue Compass can also maintain shared papers for authenticated GitHub users. The collaboration UI is loaded from `dist/shared.mjs` and uses the same Cloudflare authentication service as GitHub sign-in.
+
+The Cloudflare Worker source is versioned in `cloudflare/worker.js`. It stores shared workspace metadata, collaborator membership, and shared paper records in the existing `SESSIONS` KV namespace. Private papers remain in browser localStorage and are only copied to the shared workspace when the user explicitly chooses **Share one of my papers**.
+
+The shared workspace owner can add collaborators by GitHub username. Collaborators must sign in with GitHub to access the workspace. All workspace members can create and edit shared paper copies; only the owner can add or remove collaborators.
+
+When updating the deployed Worker in the Cloudflare dashboard, replace its code with `cloudflare/worker.js` and keep the existing bindings and secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, `APP_URL`, and the `SESSIONS` KV binding.
