@@ -7,6 +7,11 @@ export default {
       const url=new URL(request.url);
       if(request.method==='OPTIONS')return corsResponse(request,env,null,204);
 
+      if(!['GET','HEAD'].includes(request.method)){
+        const allowedOrigin=env.APP_URL?new URL(env.APP_URL).origin:'';
+        if(!allowedOrigin||request.headers.get('Origin')!==allowedOrigin)return corsJson(request,env,{error:'Origin not allowed.'},403);
+      }
+
       if(url.pathname==='/')return new Response('Venue Compass authentication service is running.',{headers:securityHeaders()});
 
       if(url.pathname==='/github/login'&&request.method==='GET'){

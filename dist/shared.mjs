@@ -1,3 +1,4 @@
+import {STAGES} from './model.mjs';
 const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
 const DATA_KEY='venue-compass.v1';
 let session=null;
@@ -37,7 +38,9 @@ async function load(){
   }
 }
 function owned(){
-  return model.workspaces.find(x=>x.workspace&&x.workspace.owner&&session&&x.workspace.owner.id===session.id)||model.workspaces[0]||null;
+  const mine=g=>g.workspace&&g.workspace.owner&&session&&g.workspace.owner.id===session.id?1:0;
+  const size=g=>(g.workspace&&g.workspace.members||[]).length;
+  return [...model.workspaces].filter(g=>g.workspace).sort((a,b)=>size(b)-size(a)||mine(b)-mine(a))[0]||null;
 }
 function allShared(){
   return model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({paper:p,group:g})));
@@ -241,7 +244,7 @@ function openPaperForm(existing,workspaceId){
   const statusLabel=el('label');
   statusLabel.append(document.createTextNode('Status'));
   const status=el('select',{name:'status'});
-  for(const s of ['Idea','Writing','Ready','Submitted','Under review','Major revision','Minor revision','Accepted','Rejected']){
+  for(const s of STAGES.includes(p.status)?STAGES:[...STAGES,p.status]){
     const o=el('option',{value:s},s); if(s===p.status)o.selected=true; status.append(o);
   }
   statusLabel.append(status);
@@ -272,7 +275,7 @@ function openPaperForm(existing,workspaceId){
   form.append(title.label,authors.label,statusLabel,progress.label,overleaf.label,notes,candidateLabel,actions);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
-    const selected=[...candidate.selectedOptions].map(o=>({venue:o.value,round:'',abstractDone:false}));
+    const selected=[...candidate.selectedOptions].map(o=>(p.candidates||[]).find(c=>c.venue===o.value)||{venue:o.value,round:'',abstractDone:false});
     const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),candidates:selected};
     if(!paper.title)return;
     submit.disabled=true;
