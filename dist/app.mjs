@@ -568,7 +568,7 @@ document.addEventListener('click',event=>{
       break;
     }
     case 'export-ics': {
-      const feed=new URL('venue-compass-deadlines.ics',location.href).href;
+      const feed=new URL('./venue-compass-deadlines.ics',document.baseURI.split('#')[0]).href;
       modal('Export iCal',`<p>Download a calendar file for Google Calendar, Outlook, or Apple Calendar.</p><div class="button-row">${mark('down','All deadlines','btn primary',action('ics-all'))}${mark('down','Current filters','btn',action('ics-filtered'))}</div><p class="muted">The filtered export follows your filters across all months. Dates with unconfirmed times are all-day entries. Abstract and submission deadlines include alerts 7 days and 1 day before.</p><h3>Subscribe instead</h3><p>A calendar feed of every venue in the catalog updates automatically when the catalog changes. It does not include your papers or stars. In Google Calendar choose <strong>Other calendars → From URL</strong> and paste:</p><p><code>${esc(feed)}</code></p><div class="button-row"><a class="btn" href="${esc(feed.replace(/^https?:/,'webcal:'))}">Open in calendar app</a></div>`);
       break;
     }
