@@ -22,18 +22,30 @@ Edit `dist/venues.json` in this repository, or `venues.json` at the root of a Pa
 
 In **My papers → Import from Overleaf**, paste the project editor URL to create a linked paper. Optionally select a project **source ZIP** downloaded from Overleaf or the main `.tex` file to prefill the working title, authors, and abstract when present. Review the details before saving. Source files are processed in the browser. The paper and its link are included in private JSON backups. Reimport a source file to read updated metadata for a new paper, or edit an existing paper’s details directly. Imports are snapshots, with the **Open in Overleaf** link providing access to the current draft.
 
-Papers, submission history, stars, and venue edits use browser localStorage. Private data is never sent by the app or written to the repository. It is scoped to the browser profile and site origin. Use **Data & settings → Export backup** and import that JSON on another device or origin. Backup JSON contains readable private data. Keep it out of public repositories. Clearing browser storage erases the local workspace.
+Papers, submission history, stars, and venue edits use browser localStorage. By default private data is never sent by the app or written to the repository; the one exception is the optional sync below. It is scoped to the browser profile and site origin. Use **Data & settings → Export backup** and import that JSON on another device or origin. Backup JSON contains readable private data. Keep it out of public repositories. Clearing browser storage erases the local workspace.
 
 The submission planner tries choices in rank order, skips rejected venues and closed rounds, and targets the mandatory abstract first. After you register it, mark it complete for that candidate. Log a rejection via **Log submission** so the planner knows which venue to exclude. The same-week check uses Monday-start local calendar weeks. Progress warnings are advisory and use status, progress, and milestone dates.
 
-For future sync, an authenticated backend can replace the storage adapter while keeping the static app. With Supabase, use per-user rows and row-level policies that check the authenticated owner on every read and write. Keep the local backup format for recovery.
+Cross-device sync is available as an opt-in feature (see **Optional sync across devices** below). It is off by default, and the local backup format remains the way to recover or move data without it.
 
+
+
+### Optional sync across devices
+
+**Data & settings → Sync across devices** (GitHub sign-in required, off by default) copies your private papers to the auth Worker's KV under your GitHub user ID, so they follow you between browsers. It is **not** end-to-end encrypted: the person who runs the Worker can read the stored papers. It is not written to the repository. Turning it on asks for confirmation, and **Turn off and delete cloud copy** removes the stored papers and leaves a small marker (no paper data) that blocks devices that are still syncing from recreating the copy; those devices switch sync off the next time they connect. Turning sync on again from any device clears the marker.
+
+- Synced: papers (details, notes, milestones, candidate venues, submission history). Not synced: venue edits, stars, theme, and sample papers.
+- Merge: each paper carries an `updated_at` stamp. On every sync the newest copy of each paper wins, and deletions are kept as tombstones for 90 days so a deleted paper does not reappear from another device. Two devices editing the *same paper* at the same time keep whichever saved last; the other change is overwritten.
+- When: on turning it on, on opening the app, when the tab becomes visible again, and about 1.5 seconds after each change.
+- Limits: 200 papers, 1,000 deletion records (the newest are kept) and 1 MB (UTF-8 bytes) per account. The Worker rejects writes whose revision is stale (HTTP 409) and the app re-reads and merges again.
+- Worker API: `GET /sync`, `PUT /sync` (body `{papers, deleted, base_rev}`), `DELETE /sync`, all behind the session cookie and the Origin check.
+- Deploying: replace the Worker code with `cloudflare/worker.js` in the Cloudflare dashboard. No new bindings or secrets are needed. Until you do, the sync button reports a failure and the rest of the app works as before.
 
 ## Shared papers and collaborators
 
 Venue Compass can also maintain shared papers for authenticated GitHub users. The collaboration UI is loaded from `dist/shared.mjs` and uses the same Cloudflare authentication service as GitHub sign-in.
 
-The Cloudflare Worker source is versioned in `cloudflare/worker.js`. It stores shared workspace metadata, collaborator membership, and shared paper records in the existing `SESSIONS` KV namespace. Private papers remain in browser localStorage and are only copied to the shared workspace when the user explicitly chooses **Share one of my papers**.
+The Cloudflare Worker source is versioned in `cloudflare/worker.js`. It stores shared workspace metadata, collaborator membership, and shared paper records in the existing `SESSIONS` KV namespace. Private papers remain in browser localStorage and are only copied to the shared workspace when the user explicitly chooses **Share one of my papers**, or to the user's own `private-sync:<userId>` key if they turn on optional sync.
 
 The shared workspace owner can add collaborators by GitHub username. Collaborators must sign in with GitHub to access the workspace. All workspace members can create and edit shared paper copies; only the owner can add or remove collaborators.
 

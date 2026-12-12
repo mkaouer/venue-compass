@@ -1,6 +1,7 @@
 import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
 import {overleafProjectUrl,readOverleafSource} from './overleaf.mjs';
 import {sharedPapers,bus as sharedBus} from './store.mjs';
+import {mergePapers,MAX_SYNC_PAPERS} from './sync.mjs';
 import {venueWebsiteUrl,venueWebsiteKey,suggestVenueName} from './venue-website.mjs';
 
 const icons = {
@@ -39,7 +40,7 @@ const authBase = 'https://venue-compass-auth.mkaouer.workers.dev';
 let auth = {status:'loading',user:null};
 let authPollTimer;
 const dataKey = 'venue-compass.v1';
-const defaults = {papers:[], overrides:{}, stars:['issta27','ease27','fse-demo27','icse28'], theme:'light'};
+const defaults = {papers:[], overrides:{}, stars:['issta27','ease27','fse-demo27','icse28'], theme:'light',sync:{enabled:false,deleted:{},last:0}};
 let state = structuredClone(defaults);
 try { Object.assign(state,JSON.parse(localStorage.getItem(dataKey) || '{}')); } catch {}
 let seed = [];
@@ -171,7 +172,7 @@ function header() {
   $('#sidebar').innerHTML = `<a class="brand" href="#dashboard"><img src="compass.svg" alt=""><span>Smilevo Venue Compass<small>SE Research Workspace</small></span></a>
     <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:''}</a>`).join('')}</div>
     <div class="nav-group secondary"><div class="nav-label">PREFERENCES</div>${mark('settings','Data & settings','nav-item',action('settings'))}</div>
-    <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>Papers stay in this browser</small></div></div>`;
+    <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>${state.sync.enabled?'Synced to your GitHub account':'Papers stay in this browser'}</small></div></div>`;
   $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${authControl()}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
 }
 const metric = (glyph,value,label,text,color) => `<div class="metric panel"><span class="metric-icon ${color}">${icon(glyph)}</span><div class="metric-value">${esc(value)}</div><strong>${esc(label)}</strong><small>${esc(text)}</small></div>`;
@@ -503,16 +504,97 @@ function exportCalendar(venues,filename,onlyVisible=false) {
 }
 function settings() {
   modal('Data & settings',`<div class="settings-options">
-  <section><h3>GitHub account</h3><p>${auth.status==='authenticated'&&auth.user?`Signed in as @${esc(auth.user.login)}. Your GitHub token stays on the authentication service; paper data still stays in this browser.`:'Sign in with GitHub to identify your workspace. Paper data still stays in this browser.'}</p><div class="button-row">${auth.status==='authenticated'?mark('','Sign out','btn',action('github-logout')):mark('','Sign in with GitHub','btn primary',action('github-login'))}</div></section>
+  <section><h3>GitHub account</h3><p>${auth.status==='authenticated'&&auth.user?`Signed in as @${esc(auth.user.login)}. Your GitHub token stays on the authentication service; your private papers stay in this browser unless you turn on sync below.`:'Sign in with GitHub to identify your workspace. Your private papers stay in this browser unless you turn on sync.'}</p><div class="button-row">${auth.status==='authenticated'?mark('','Sign out','btn',action('github-logout')):mark('','Sign in with GitHub','btn primary',action('github-login'))}</div></section>
+  ${syncSection()}
   <section><h3>Private backup</h3><p>Export your manuscripts, notes, ranked choices, submission history, venue edits, and stars. The JSON is readable by anyone who has the file.</p><div class="button-row">${mark('down','Export backup','btn primary',action('export-backup'))}${mark('','Import backup','btn',action('import-backup'))}</div></section>
   <section><h3>Venue catalog</h3><p>Export the current venue catalog as JSON. To share your edits, replace the repository’s venues.json with this export.</p>${mark('down','Export venue JSON','btn',action('export-venues'))}</section>
   <section><h3>Display</h3><p>Dates are displayed in ${esc(zone)}. AoE is UTC−12.</p>${mark(state.theme==='dark'?'sun':'moon',state.theme==='dark'?'Use light mode':'Use dark mode','btn',action('theme'))}</section>
   <section><h3>Deadline reference</h3><p>The starter catalog is curated from venue calls and the SE Deadlines directory. Each entry links to its source.</p>${link('https://se-deadlines.github.io/','SE Deadlines','text-btn')}</section>
   </div>`);
 }
+let syncing = false, syncTimer, syncMessage = '', staleView = false;
+$('#dialog').addEventListener('close',()=>{ if (staleView) { staleView = false; render(); } });
+function syncSection() {
+  const on = state.sync.enabled;
+  if (auth.status!=='authenticated') return `<section><h3>Sync across devices</h3><p>Optional. Sign in with GitHub to keep your private papers in step across your devices. Until you turn it on, papers never leave this browser.</p></section>`;
+  const last = state.sync.last ? `Last synced ${localFmt.format(state.sync.last)}.` : 'Not synced yet.';
+  return `<section><h3>Sync across devices</h3><p>${on
+    ? `On. Your papers, notes, milestones and submission history are copied to the Venue Compass service under your GitHub account (@${esc(auth.user.login)}), stored unencrypted, so the service operator can read them. Venue edits, stars and theme are not synced. ${esc(syncMessage||last)}`
+    : 'Optional. Turning this on uploads your private papers (titles, notes, authors, milestones, submission history) to the Venue Compass service under your GitHub account, where the service operator can read them. Nothing is uploaded until you turn it on. Venue edits, stars and theme stay in this browser, and sample papers are never uploaded.'}</p><div class="button-row">${on?mark('','Sync now','btn primary',action('sync-now'))+mark('','Turn off and delete cloud copy','btn',action('sync-disable')):mark('','Turn on sync','btn primary',action('sync-enable'))}</div></section>`;
+}
+function scheduleSync() {
+  if (!state.sync.enabled||auth.status!=='authenticated') return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(()=>void syncNow(),1500);
+}
+function syncOffRemotely() {
+  clearTimeout(syncTimer);
+  persist({...state,sync:{enabled:false,deleted:{},last:0}});
+  syncMessage = '';
+  toast('Sync was turned off for this account, so it is now off here too. Your papers on this device are kept.');
+  if ($('#dialog').open) settings();
+}
+async function syncNow({manual=false,enabling=false}={}) {
+  if (!state.sync.enabled||auth.status!=='authenticated') return;
+  if (syncing) { scheduleSync(); return; }
+  syncing = true;
+  let ok = false;
+  try {
+    for (let attempt=0;attempt<4&&!ok;attempt++) {
+      const response = await fetch(`${authBase}/sync`,{credentials:'include',headers:{Accept:'application/json'}});
+      if (response.status===401) { syncMessage='Sign in again to sync.'; return; }
+      if (!response.ok) throw new Error('pull');
+      const remote = await response.json();
+      if (remote.disabled && !enabling) { syncOffRemotely(); return; }
+      const merged = mergePapers({local:state.papers,remote:Array.isArray(remote.papers)?remote.papers:[],localDeleted:state.sync.deleted,remoteDeleted:remote.deleted});
+      if (merged.syncable.length>MAX_SYNC_PAPERS) { syncMessage=`Sync stopped: more than ${MAX_SYNC_PAPERS} papers.`; return; }
+      if (!validateBackup({version:1,papers:merged.papers,overrides:{},stars:[],theme:'light'})) { syncMessage='Sync stopped: the cloud copy is not valid.'; return; }
+      if (merged.changedLocal) {
+        if (!persist({...state,papers:merged.papers,sync:{...state.sync,deleted:merged.deleted}})) return;
+        if ($('#dialog').open) staleView = true; else render();
+      }
+      if (merged.changedRemote || (enabling && remote.disabled)) {
+        const put = await fetch(`${authBase}/sync`,{method:'PUT',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({papers:merged.syncable,deleted:merged.deleted,base_rev:remote.rev||0,enable:enabling})});
+        if (put.status===409) continue;
+        if (put.status===403) { syncOffRemotely(); return; }
+        if (!put.ok) throw new Error('push');
+      }
+      persist({...state,sync:{...state.sync,deleted:merged.deleted,last:now()}});
+      ok = true;
+    }
+    syncMessage = ok ? '' : 'Another device is syncing. Try again in a moment.';
+    if (ok && manual) toast('Papers synced.');
+  } catch {
+    syncMessage = 'Sync failed. It will retry when you next change something.';
+    if (manual) toast('Sync failed. Check your connection and try again.');
+  } finally {
+    syncing = false;
+    if ($('#dialog').open && $('#dialog').querySelector('[data-action="sync-now"],[data-action="sync-enable"]')) settings();
+  }
+}
+async function enableSync() {
+  if (auth.status!=='authenticated') return toast('Sign in with GitHub first.');
+  if (!confirm('Upload your private papers to the Venue Compass service under your GitHub account? They are stored unencrypted and the service operator can read them. You can turn this off and delete the cloud copy at any time.')) return;
+  if (!persist({...state,sync:{...state.sync,enabled:true}})) return;
+  await syncNow({manual:true,enabling:true});
+  settings();
+}
+async function disableSync() {
+  if (!confirm('Turn off sync and delete the copy stored on the Venue Compass service? Papers on this browser are kept. Other devices keep their own copies.')) return;
+  try {
+    const response = await fetch(`${authBase}/sync`,{method:'DELETE',credentials:'include'});
+    if (!response.ok) throw new Error('delete');
+  } catch { return toast('The cloud copy could not be deleted, so sync is still on. Try again.'); }
+  clearTimeout(syncTimer);
+  persist({...state,sync:{enabled:false,deleted:{},last:0}},'Sync turned off and cloud copy deleted.');
+  syncMessage='';
+  settings();
+}
 function savePaper(p,message,open=true) {
+  p = {...p,updated_at:now()};
   const all = state.papers.some(x=>x.id===p.id) ? state.papers.map(x=>x.id===p.id?p:x) : [...state.papers,p];
   if (!persist({...state,papers:all},message)) return;
+  scheduleSync();
   render();
   if (open) paperDetail(p);
 }
@@ -564,6 +646,9 @@ document.addEventListener('click',event=>{
     case 'settings': settings(); break;
     case 'github-login': startGitHubLogin(); break;
     case 'github-logout': void logoutGitHub(); break;
+    case 'sync-enable': void enableSync(); break;
+    case 'sync-now': void syncNow({manual:true}); break;
+    case 'sync-disable': void disableSync(); break;
     case 'sample': sample(); break;
     case 'venue': if (get(id)) venueDetail(get(id)); break;
     case 'new-venue': venueForm(); break;
@@ -619,8 +704,8 @@ document.addEventListener('click',event=>{
     case 'move-up': if (row?.previousElementSibling) row.previousElementSibling.before(row); positions(); button.focus(); break;
     case 'move-down': if (row?.nextElementSibling) row.nextElementSibling.after(row); positions(); button.focus(); break;
     case 'delete-paper':
-      if (paper && confirm(`Delete “${paper.title}” and its submission history?`) && persist({...state,papers:state.papers.filter(x=>x.id!==id)},'Paper deleted.')) {
-        $('#dialog').close(); render();
+      if (paper && confirm(`Delete “${paper.title}” and its submission history?`) && persist({...state,papers:state.papers.filter(x=>x.id!==id),sync:{...state.sync,deleted:paper.sample?state.sync.deleted:{...state.sync.deleted,[id]:now()}}},'Paper deleted.')) {
+        scheduleSync(); $('#dialog').close(); render();
       }
       break;
     case 'revert-venue': {
@@ -634,7 +719,7 @@ document.addEventListener('click',event=>{
       }
       break;
     }
-    case 'export-backup': download('venue-compass-private-backup.json',JSON.stringify({version:1,...state},null,2),'application/json'); toast('Private backup exported.'); break;
+    case 'export-backup': download('venue-compass-private-backup.json',JSON.stringify({version:1,papers:state.papers,overrides:state.overrides,stars:state.stars,theme:state.theme},null,2),'application/json'); toast('Private backup exported.'); break;
     case 'export-venues': download('venues.json',JSON.stringify(db(),null,2)+'\n','application/json'); toast('Venue catalog exported.'); break;
     case 'import-backup': $('#import-private').click(); break;
   }
@@ -739,8 +824,13 @@ $('#import-private').addEventListener('change',async e=>{
     const backup=JSON.parse(await file.text());
     if (!validateBackup(backup)) return toast('This file is not a valid Venue Compass backup.');
     if (!confirm(`Replace this browser’s workspace with the backup containing ${backup.papers.length} papers?`)) return;
-    const {papers,overrides,stars,theme}=backup;
-    if (persist({papers,overrides,stars,theme},'Private backup restored.')) { render(); settings(); }
+    const {overrides,stars,theme}=backup;
+    // A restore should win over the cloud copy: stamp the restored papers and tombstone the ones it replaced.
+    const stamped=state.sync.enabled?backup.papers.map(p=>p.sample?p:{...p,updated_at:now()}):backup.papers;
+    const kept=new Set(stamped.map(p=>p.id));
+    const deleted={...state.sync.deleted};
+    if (state.sync.enabled) for (const p of state.papers) if (!p.sample&&!kept.has(p.id)) deleted[p.id]=now();
+    if (persist({papers:stamped,overrides,stars,theme,sync:{...state.sync,deleted}},'Private backup restored.')) { scheduleSync(); render(); settings(); }
   } catch { toast('The backup could not be read.'); }
 });
 window.addEventListener('storage',e=>{
@@ -748,7 +838,7 @@ window.addEventListener('storage',e=>{
   try {
     const next=e.newValue?JSON.parse(e.newValue):structuredClone(defaults);
     if (validateBackup({version:1,...next})) {
-      state=next;
+      state={...next,sync:next.sync||structuredClone(defaults.sync)};
       if (!$('#dialog').open) render();
     }
   } catch {}
@@ -772,4 +862,6 @@ await Promise.all([
 ]);
 ready=true;
 render();
+void syncNow();
+document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='visible') void syncNow(); });
 setInterval(tick,10000);
