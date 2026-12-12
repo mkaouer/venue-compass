@@ -96,7 +96,10 @@ export function matches(paper, venues, now) {
     if (venue.pages && paper.pages && paper.pages > venue.pages) return [];
     const target = targets(venue,now)[0];
     return target || venue.rolling ? [{venue,target,shared}] : [];
-  }).sort((a,b) => (b.shared.length>0)-(a.shared.length>0) || (a.target?.ts ?? Infinity) - (b.target?.ts ?? Infinity) || RANKS.indexOf(a.venue.rank)-RANKS.indexOf(b.venue.rank));
+  }).sort((a,b) => {
+    const rankScore = venue => /^Q[1-4]$/.test(venue.journalRank||'') ? Number(venue.journalRank.slice(1))-1 : Math.max(0,RANKS.indexOf(venue.rank));
+    return (b.shared.length>0)-(a.shared.length>0) || (a.target?.ts ?? Infinity) - (b.target?.ts ?? Infinity) || rankScore(a.venue)-rankScore(b.venue);
+  });
 }
 
 export function paperRisk(paper, event, now) {
