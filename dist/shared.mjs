@@ -319,7 +319,11 @@ function ensureNav(){
   if(!sidebar||q('[data-shared-nav]',sidebar))return;
   const papers=[...sidebar.querySelectorAll('a.nav-item')].find(a=>a.getAttribute('href')==='#papers');
   if(!papers)return;
-  const a=el('a',{href:'#shared',class:'nav-item','data-shared-nav':'1'},'Shared papers');
+  const a=el('a',{href:'#shared',class:'nav-item','data-shared-nav':'1'});
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'18',height:'18',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
+  svg.innerHTML='<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.3c1.8.8 3 2.6 3 4.7"/>';
+  a.append(svg,document.createTextNode('Shared papers'));
   a.addEventListener('click',e=>{e.preventDefault();openShared();});
   papers.after(a);
 }
