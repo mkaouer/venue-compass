@@ -1,5 +1,8 @@
 // Imports venues from a local clone of https://github.com/se-deadlines/se-deadlines.github.io
-// (used with the maintainers' permission) into dist/venues.json. Existing entries are never overwritten.
+// (used with the maintainers' permission) into dist/venues.json.
+//
+// Entries whose id starts with `sed-` were created by this script and are regenerated on every run.
+// Any other entry is yours and is never changed. To protect an edited imported entry, remove the `sed-` prefix from its id.
 //
 //   git clone --depth 1 https://github.com/se-deadlines/se-deadlines.github.io /tmp/se-deadlines
 //   npm install --no-save yaml
@@ -81,11 +84,26 @@ function convert(x) {
 }
 
 const have = catalog.slice();
-const added = [], skipped = [], differs = [];
+const added = [], updated = [], skipped = [], differs = [];
+const seenInSource = new Set();
 for (const entry of source) {
   if (!entry || !entry.name || !entry.year) continue;
   const venue = convert(entry);
-  const twin = have.find(v => (venue.cfp && normUrl(v.cfp) === normUrl(venue.cfp)) || v.id === venue.id || (v.name === venue.name && v.track === venue.track));
+  // Several entries can share one call-for-papers page (for example the FSE workshops), so a shared link alone is not a match.
+  // The source also lists a few venues twice under different names, with the same link and description.
+  const key = normUrl(venue.cfp) + '|' + String(entry.description || '').toLowerCase().replace(/^the\s+/,'').replace(/[^a-z0-9]+/g,' ').trim();
+  if (seenInSource.has(key) || seenInSource.has(venue.id)) continue;
+  seenInSource.add(key); seenInSource.add(venue.id);
+  // Your own entries match on the same call-for-papers link too (so FSE-TD is not added next to your FSE demo entry),
+  // except a workshop entry, which stands for a whole workshop page.
+  const sameLink = v => venue.cfp && normUrl(v.cfp) === normUrl(venue.cfp);
+  const index = have.findIndex(v => v.id === venue.id || (v.name === venue.name && (v.track === venue.track || sameLink(v))) ||
+    (!String(v.id).startsWith('sed-') && v.kind !== 'Workshop' && sameLink(v)));
+  const twin = have[index];
+  if (twin && String(twin.id).startsWith('sed-')) {
+    if (JSON.stringify(twin) !== JSON.stringify(venue)) { have[index] = venue; updated.push(venue.name + ' / ' + venue.track); }
+    continue;
+  }
   if (twin) {
     skipped.push(venue.name + ' / ' + venue.track);
     const a = twin.rounds?.[0]?.dates?.paper?.date, b = venue.rounds?.[0]?.dates?.paper?.date;
@@ -96,5 +114,6 @@ for (const entry of source) {
   added.push(venue.name + ' / ' + venue.track);
 }
 writeFileSync(catalogUrl, JSON.stringify(have, null, 2) + '\n');
-console.log(`Added ${added.length}, skipped ${skipped.length} already in the catalog.`);
+console.log(`Added ${added.length}, updated ${updated.length}, left ${skipped.length} of your own entries alone.`);
+if (updated.length) console.log('Updated:\n  ' + updated.join('\n  '));
 if (differs.length) console.log('Paper deadlines that differ from your entries (yours were kept):\n  ' + differs.join('\n  '));

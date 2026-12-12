@@ -45,7 +45,7 @@ When updating the deployed Worker in the Cloudflare dashboard, replace its code 
 
 Many catalog entries (ids starting with `sed-`) were imported from [SE Deadlines](https://se-deadlines.github.io/) with the maintainers' permission. Thank you to its maintainers and contributors. Their CORE ranks and deadlines are only as current as their data, so check each call for papers.
 
-To refresh from their data, without overwriting entries that already exist here:
+To refresh from their data:
 
 ```
 git clone --depth 1 https://github.com/se-deadlines/se-deadlines.github.io /tmp/se-deadlines
@@ -53,4 +53,6 @@ npm install --no-save yaml
 node scripts/import-se-deadlines.mjs /tmp/se-deadlines
 ```
 
-The script skips venues already in `dist/venues.json` (same call-for-papers link, id, or name and track) and lists any whose paper deadline differs from yours. Cutoff times are left blank unless their note says the deadline is AoE, and topic tags are inferred from the description by simple keyword rules, so review both. Abstract deadlines are read from their notes where the wording allows.
+Entries whose id starts with `sed-` belong to the importer and are regenerated from their data on every run, so edits made to them by hand are overwritten. To keep an edited entry, remove the `sed-` prefix from its id. Entries without that prefix are yours: the script never changes them, and it lists any whose paper deadline differs from theirs. A venue that disappears from their data is left in the catalog.
+
+Cutoff times are left blank unless their note says the deadline is AoE, and topic tags are inferred from the description by simple keyword rules, so review both. Abstract deadlines are read from their notes where the wording allows. CORE ranks are conference-level: a conference's other tracks (demo, industry, workshops and so on) inherit the main conference's rank, which is not a separate CORE ranking of the track. Some venues share one call-for-papers link (for example the FSE workshops), so duplicate links in the catalog are expected.
