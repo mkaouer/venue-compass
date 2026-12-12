@@ -1,0 +1,50 @@
+name: Production smoke test
+
+# Runs the public smoke checks against the live site after every GitHub Pages deployment, and on demand.
+on:
+  workflow_run:
+    workflows: ["Deploy Venue Compass to GitHub Pages"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site to test
+        default: https://mkaouer.github.io/venue-compass/
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Give the Pages CDN a moment after a deploy
+        if: github.event_name == 'workflow_run'
+        run: sleep 45
+
+      - name: Smoke test
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: node tests/smoke.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-mobile
+          path: smoke-mobile.png
+          if-no-files-found: ignore

@@ -97,4 +97,24 @@ npm run lint        # ESLint over dist/*.mjs, cloudflare/worker.js and scripts/
 npm run lint:fix    # apply the safe automatic fixes
 ```
 
+```
+npm run test:e2e   # signed-in flows against a local copy and a mock service (needs: npx playwright install chromium)
+npm run smoke      # public checks against the live site; BASE_URL=... to test another copy
+```
+
+`tests/SMOKE-TEST.md` is the release checklist, including the steps that need two real GitHub accounts. The **E2E** workflow runs the mocked flows on every pull request, and **Production smoke test** runs `npm run smoke` against the live site after each Pages deployment (and on demand from the Actions tab).
+
 The **Lint** workflow runs `npm ci` and ESLint (`--max-warnings 0`) on every pull request and on pushes to `main`, next to the **Checks** workflow (syntax checks, calendar feed, catalog validation). The rules in `eslint.config.mjs` are ESLint's recommended set plus a few that catch real mistakes in this code base: `eqeqeq`, `no-var`, `prefer-const`, and bans on `eval`, `new Function` and `javascript:` URLs. Unused function arguments and empty `catch` blocks are allowed. To make the lint check required before merging, add **Lint / eslint** under *Settings → Branches → Branch protection rules → Require status checks*.
+
+
+### Shared-paper collaboration workflow
+
+Shared workspaces support an explicit collaboration workflow:
+
+- **Invitations:** workspace owners invite a GitHub user. The invitation remains pending until that user accepts or declines it. Pending invitees cannot read or edit workspace papers.
+- **Ownership:** the workspace owner is shown separately from paper creators. New shared papers record who created them; existing shared papers fall back to their previous updater/workspace owner when creator metadata is unavailable.
+- **Paper collaborators:** each shared paper can assign any accepted workspace members as active paper collaborators. Assignment is organizational metadata, not an access-control boundary; all accepted workspace members can still edit shared papers.
+- **Comments and activity:** shared papers have a per-paper activity stream. Creation and edits are recorded automatically, and accepted workspace members can add comments of up to 2,000 characters. The UI shows the newest 30 activity items; repeated edits by the same person within 10 minutes count as one entry.
+- **Storage:** invitations and membership metadata are stored with the workspace in Cloudflare KV. Each person's list of workspaces uses one `user-workspace:<userId>:<workspaceId>` key per membership, so a decline and a new invitation arriving together can't overwrite each other (the older single-list key is migrated automatically). Comments over 2,000 characters are rejected with a 400 instead of being cut. Paper activity uses independent workspace-activity keys (named by the paper's own activity ID and a reverse timestamp, so the newest are listed first) to avoid a shared read-modify-write activity array. Deleting a paper removes its newest comments and orphans the rest, which no later paper can reach.
+
+These collaboration endpoints are implemented in cloudflare/worker.js, so the Worker must be redeployed after this feature is merged.

@@ -4,12 +4,15 @@
   "description": "Static deadline and paper tracker. No build step; this file only holds development tooling.",
   "scripts": {
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "test:e2e": "node tests/e2e.mjs",
+    "smoke": "node tests/smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
     "eslint": "^10.0.0",
     "globals": "^16.0.0",
+    "playwright": "^1.66.0",
     "yaml": "^2.0.0"
   }
 }

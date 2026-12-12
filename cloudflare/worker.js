@@ -3,6 +3,10 @@ const OAUTH_TTL=60*10;
 const SYNC_MAX_BYTES=1_000_000;
 const SYNC_MAX_PAPERS=200;
 const SYNC_MAX_TOMBSTONES=1000;
+const COMMENT_LIMIT=2000;
+const ACTIVITY_LIMIT=30;
+const ACTIVITY_CLEANUP=35;
+const ACTIVITY_COALESCE_MS=10*60*1000;
 const GITHUB_TEX_FILES=8;
 const GITHUB_TEX_BYTES=2_000_000;
 
@@ -115,13 +119,20 @@ export default {
           ids=[workspace.id];
         }
         const groups=[];
+        const invitations=[];
         for(const id of ids){
           const workspace=await getJson(env,'workspace:'+id);
-          if(!workspace||!isMember(workspace,result.session.user.id))continue;
+          if(!workspace)continue;
+          const membership=(workspace.members||[]).find(m=>m.id===result.session.user.id);
+          if(membership?.status==='pending'){
+            invitations.push({workspace_id:workspace.id,workspace_name:workspace.name,owner:workspace.owner,invited_at:membership.invited_at||null});
+            continue;
+          }
+          if(!isMember(workspace,result.session.user.id))continue;
           const papers=await listWorkspacePapers(id,env);
           groups.push({workspace,papers});
         }
-        return corsJson(request,env,{workspaces:groups},200);
+        return corsJson(request,env,{workspaces:groups,invitations},200);
       }
 
       if(url.pathname==='/collaborators'&&request.method==='POST'){
@@ -135,12 +146,37 @@ export default {
         const target=await fetchGitHubLogin(login,result.session.access_token);
         if(!target)return corsJson(request,env,{error:'GitHub user not found.'},404);
         if(target.id===result.session.user.id)return corsJson(request,env,{error:'You are already the workspace owner.'},400);
-        if(!workspace.members.some(m=>m.id===target.id)){
-          workspace.members.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,role:'collaborator'});
+        const existing=workspace.members.find(m=>m.id===target.id);
+        if(existing&&existing.status!=='pending')return corsJson(request,env,{error:'This person is already a collaborator.'},409);
+        if(existing&&existing.status==='pending')return corsJson(request,env,{error:'An invitation is already pending for this person.'},409);
+        workspace.members.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,role:'collaborator',status:'pending',invited_at:Date.now(),invited_by:result.session.user.login});
+        await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+        await addUserWorkspace(target.id,workspace.id,env);
+        return corsJson(request,env,{workspace,status:'pending'},201);
+      }
+
+      if(url.pathname.startsWith('/collaborators/')&&request.method==='PATCH'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const memberId=Number(decodeURIComponent(url.pathname.slice('/collaborators/'.length)));
+        if(memberId!==result.session.user.id)return corsJson(request,env,{error:'You can only respond to your own invitation.'},403);
+        const body=await readJson(request);
+        const workspaceId=String(body.workspace_id||'');
+        const action=String(body.action||'');
+        if(!['accept','decline'].includes(action))return corsJson(request,env,{error:'Choose accept or decline.'},400);
+        const workspace=await getJson(env,'workspace:'+workspaceId);
+        const member=workspace?.members?.find(m=>m.id===memberId);
+        if(!workspace||!member||member.status!=='pending')return corsJson(request,env,{error:'Pending invitation not found.'},404);
+        if(action==='decline'){
+          workspace.members=workspace.members.filter(m=>m.id!==memberId);
           await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
-          await addUserWorkspace(target.id,workspace.id,env);
+          await removeUserWorkspace(memberId,workspace.id,env);
+          return corsJson(request,env,{ok:true,status:'declined'},200);
         }
-        return corsJson(request,env,{workspace},200);
+        member.status='active';
+        member.accepted_at=Date.now();
+        await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+        return corsJson(request,env,{ok:true,status:'active',workspace},200);
       }
 
       if(url.pathname.startsWith('/collaborators/')&&request.method==='DELETE'){
@@ -167,10 +203,42 @@ export default {
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         const paperKey='workspace-paper:'+workspace.id+':'+paper.id;
         if(await env.SESSIONS.get(paperKey))return corsJson(request,env,{error:'A shared paper with this ID already exists.'},409);
-        paper.updated_at=Date.now();
+        paper.collaborator_ids=validPaperCollaborators(paper.collaborator_ids,workspace);
+        paper.activity_id=crypto.randomUUID();
+        paper.created_at=Date.now();
+        paper.created_by=result.session.user.login;
+        paper.created_by_id=result.session.user.id;
+        paper.updated_at=paper.created_at;
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        await addPaperActivity(workspace.id,paper.activity_id,{type:'created',user:publicUser(result.session.user)},env);
         return corsJson(request,env,{paper},201);
+      }
+
+      if(url.pathname.startsWith('/shared-papers/')&&url.pathname.endsWith('/activity')&&(request.method==='GET'||request.method==='POST')){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const paperId=decodeURIComponent(url.pathname.slice('/shared-papers/'.length,-'/activity'.length));
+        const body=request.method==='POST'?await readJson(request):{};
+        const workspaceId=request.method==='GET'?url.searchParams.get('workspace_id'):String(body.workspace_id||'');
+        const workspace=await getAuthorizedWorkspace(workspaceId,result.session.user.id,env);
+        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
+        const paper=await getJson(env,'workspace-paper:'+workspace.id+':'+paperId);
+        if(!paper)return corsJson(request,env,{error:'Shared paper not found.'},404);
+        if(request.method==='GET'){
+          const activity=paper.activity_id?await listPaperActivity(workspace.id,paper.activity_id,env):[];
+          return corsJson(request,env,{activity},200);
+        }
+        const text=String(body.text||'').trim();
+        if(!text)return corsJson(request,env,{error:'Comment cannot be empty.'},400);
+        if(text.length>COMMENT_LIMIT)return corsJson(request,env,{error:'Comments can be at most '+COMMENT_LIMIT+' characters.'},400);
+        if(!paper.activity_id){
+          // Papers shared before activity existed get their activity ID on the first comment.
+          paper.activity_id=crypto.randomUUID();
+          await env.SESSIONS.put('workspace-paper:'+workspace.id+':'+paperId,JSON.stringify(paper));
+        }
+        const item=await addPaperActivity(workspace.id,paper.activity_id,{type:'comment',text,user:publicUser(result.session.user)},env);
+        return corsJson(request,env,{activity:item},201);
       }
 
       if(url.pathname.startsWith('/shared-papers/')&&(request.method==='PUT'||request.method==='DELETE')){
@@ -186,14 +254,29 @@ export default {
         if(!existing)return corsJson(request,env,{error:'Shared paper not found.'},404);
         if(request.method==='DELETE'){
           await env.SESSIONS.delete(paperKey);
+          // The comments belong to the paper's own activity ID, so a new paper with the same ID never sees them.
+          // Remove the newest ones now (a Worker request can only make a limited number of KV calls); any older
+          // leftovers are unreachable.
+          if(existing.activity_id){
+            const page=await env.SESSIONS.list({prefix:activityPrefix(workspace.id,existing.activity_id),limit:ACTIVITY_CLEANUP});
+            for(const key of page.keys)await env.SESSIONS.delete(key.name);
+          }
           return corsJson(request,env,{ok:true},200);
         }
         const paper=normalizePaper(body.paper);
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         paper.id=paperId;
+        paper.collaborator_ids=validPaperCollaborators(paper.collaborator_ids,workspace);
+        paper.activity_id=existing.activity_id||crypto.randomUUID();
+        paper.created_at=existing.created_at||existing.updated_at||Date.now();
+        paper.created_by=existing.created_by||existing.updated_by||workspace.owner?.login||'';
+        paper.created_by_id=existing.created_by_id||workspace.owner?.id||null;
         paper.updated_at=Date.now();
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        // Repeated saves by the same person are one entry, so edits do not push comments out of the list.
+        const repeatEdit=existing.updated_by===result.session.user.login&&Date.now()-(existing.updated_at||0)<ACTIVITY_COALESCE_MS;
+        if(!repeatEdit)await addPaperActivity(workspace.id,paper.activity_id,{type:'updated',user:publicUser(result.session.user)},env);
         return corsJson(request,env,{paper},200);
       }
 
@@ -301,14 +384,14 @@ async function ensureOwnedWorkspace(user,env){
       id,
       name:(user.name||user.login)+' shared workspace',
       owner:{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url},
-      members:[{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url,role:'owner'}],
+      members:[{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url,role:'owner',status:'active'}],
       created_at:Date.now()
     };
     await env.SESSIONS.put('workspace:'+id,JSON.stringify(workspace));
   }else{
     const owner=workspace.members.find(m=>m.id===user.id);
     if(owner){
-      owner.login=user.login;owner.name=user.name||user.login;owner.avatar_url=user.avatar_url;owner.role='owner';
+      owner.login=user.login;owner.name=user.name||user.login;owner.avatar_url=user.avatar_url;owner.role='owner';owner.status='active';
     }
     workspace.owner={id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url};
     await env.SESSIONS.put('workspace:'+id,JSON.stringify(workspace));
@@ -321,16 +404,33 @@ async function getAuthorizedWorkspace(id,userId,env){
   const workspace=await getJson(env,'workspace:'+id);
   return workspace&&isMember(workspace,userId)?workspace:null;
 }
-function isMember(workspace,userId){return Array.isArray(workspace.members)&&workspace.members.some(m=>m.id===userId);}
-async function getUserWorkspaces(userId,env){return await getJson(env,'user-workspaces:'+userId)||[];}
-async function addUserWorkspace(userId,workspaceId,env){
-  const ids=await getUserWorkspaces(userId,env);
-  if(!ids.includes(workspaceId)){ids.push(workspaceId);await env.SESSIONS.put('user-workspaces:'+userId,JSON.stringify(ids));}
+function isMember(workspace,userId){return Array.isArray(workspace.members)&&workspace.members.some(m=>m.id===userId&&m.status!=='pending');}
+function validPaperCollaborators(ids,workspace){
+  const active=new Set((workspace.members||[]).filter(m=>m.status!=='pending').map(m=>m.id));
+  return [...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(id=>active.has(id)))].slice(0,50);
 }
-async function removeUserWorkspace(userId,workspaceId,env){
-  const ids=(await getUserWorkspaces(userId,env)).filter(id=>id!==workspaceId);
-  await env.SESSIONS.put('user-workspaces:'+userId,JSON.stringify(ids));
+// One KV key per membership, so concurrent invitations or declines never overwrite each other's entry.
+function userWorkspaceKey(userId,workspaceId){return 'user-workspace:'+userId+':'+workspaceId;}
+async function getUserWorkspaces(userId,env){
+  const legacyKey='user-workspaces:'+userId;
+  const legacy=await getJson(env,legacyKey);
+  if(Array.isArray(legacy)){
+    // One-time migration from the old single-array index.
+    for(const id of legacy)await env.SESSIONS.put(userWorkspaceKey(userId,id),'1');
+    await env.SESSIONS.delete(legacyKey);
+  }
+  const prefix='user-workspace:'+userId+':';
+  const ids=[];
+  let cursor;
+  do{
+    const page=await env.SESSIONS.list({prefix,cursor,limit:1000});
+    for(const k of page.keys)ids.push(k.name.slice(prefix.length));
+    cursor=page.list_complete?undefined:page.cursor;
+  }while(cursor);
+  return ids;
 }
+async function addUserWorkspace(userId,workspaceId,env){await env.SESSIONS.put(userWorkspaceKey(userId,workspaceId),'1');}
+async function removeUserWorkspace(userId,workspaceId,env){await env.SESSIONS.delete(userWorkspaceKey(userId,workspaceId));}
 async function getJson(env,key){
   const raw=await env.SESSIONS.get(key);
   if(!raw)return null;
@@ -349,6 +449,22 @@ async function listWorkspacePapers(workspaceId,env){
   }while(cursor);
   papers.sort((a,b)=>(b.updated_at||0)-(a.updated_at||0));
   return papers;
+}
+function publicUser(user){return{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url||''};}
+// Activity items are separate KV keys named <workspace>:<activity id>:<reverse time>-<uuid>. The reverse time makes a
+// plain key listing newest first, so a request reads only the newest ACTIVITY_LIMIT items.
+function activityPrefix(workspaceId,activityId){return 'workspace-activity:'+workspaceId+':'+activityId+':';}
+async function addPaperActivity(workspaceId,activityId,input,env){
+  const item={id:crypto.randomUUID(),type:String(input.type||'updated'),text:String(input.text||''),user:input.user||null,created_at:Date.now()};
+  const reverse=String(9999999999999-item.created_at).padStart(13,'0');
+  await env.SESSIONS.put(activityPrefix(workspaceId,activityId)+reverse+'-'+item.id,JSON.stringify(item));
+  return item;
+}
+async function listPaperActivity(workspaceId,activityId,env){
+  const page=await env.SESSIONS.list({prefix:activityPrefix(workspaceId,activityId),limit:ACTIVITY_LIMIT});
+  const items=[];
+  for(const key of page.keys){const item=await getJson(env,key.name);if(item)items.push(item);}
+  return items.sort((a,b)=>(b.created_at||0)-(a.created_at||0));
 }
 async function readJson(request){try{return await request.json();}catch{return {};}}
 function normalizePaper(input){
@@ -455,7 +571,7 @@ function corsJson(request,env,value,status=200){
 function corsResponse(request,env,body,status=200){
   const origin=request.headers.get('Origin');
   const allowed=appUrl(env)?.origin||'';
-  const headers=new Headers({...securityHeaders(),'Content-Type':'application/json; charset=UTF-8','Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type',Vary:'Origin'});
+  const headers=new Headers({...securityHeaders(),'Content-Type':'application/json; charset=UTF-8','Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET, POST, PUT, PATCH, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type',Vary:'Origin'});
   if(origin&&origin===allowed)headers.set('Access-Control-Allow-Origin',origin);
   return new Response(body,{status,headers});
 }

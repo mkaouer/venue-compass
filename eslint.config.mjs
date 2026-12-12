@@ -20,6 +20,11 @@ export default [
     languageOptions: {ecmaVersion: 2023, sourceType: 'module', globals: globals.node},
   },
   {
+    // Playwright scripts: Node, plus browser globals for the callbacks that run inside the page.
+    files: ['tests/**/*.mjs'],
+    languageOptions: {ecmaVersion: 2023, sourceType: 'module', globals: {...globals.node, ...globals.browser}},
+  },
+  {
     rules: {
       'no-unused-vars': ['error', {args: 'none', caughtErrors: 'none', ignoreRestSiblings: true}],
       'no-empty': ['error', {allowEmptyCatch: true}],
