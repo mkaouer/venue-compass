@@ -584,7 +584,7 @@ document.addEventListener('click',event=>{
     }
     case 'new-paper': paperForm(); break;
     case 'import-overleaf': overleafImportForm(); break;
-    case 'paper': if (paper) paperDetail(paper); else if (id) sharedBus.dispatchEvent(new CustomEvent('open-paper',{detail:id})); break;
+    case 'paper': if (paper) paperDetail(paper); else if (id) sharedBus.dispatchEvent(new CustomEvent('open-paper',{detail:{paperId:id,workspaceId:sharedPapers().find(x=>x.id===id)?.workspace_id}})); break;
     case 'edit-paper': if (paper) paperForm(paper); break;
     case 'rank-paper': if (paper) candidateForm(paper); break;
     case 'log-paper': if (paper) historyForm(paper); break;

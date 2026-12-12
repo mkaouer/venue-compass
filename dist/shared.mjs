@@ -36,6 +36,7 @@ async function load(){
     model={workspaces:data.workspaces||[]};
   }catch{
     session=null;
+    model={workspaces:[]};
   }
   publish();
 }
@@ -331,8 +332,10 @@ async function init(){
     venues=[...merged.values()];
   }catch{}
   bus.addEventListener('open-paper',e=>{
-    for(const g of model.workspaces){
-      const paper=(g.papers||[]).find(x=>x.id===e.detail);
+    const {paperId,workspaceId}=e.detail||{};
+    const groups=model.workspaces.filter(g=>!workspaceId||g.workspace.id===workspaceId);
+    for(const g of groups){
+      const paper=(g.papers||[]).find(x=>x.id===paperId);
       if(paper){openPaperForm(paper,g.workspace.id);return;}
     }
   });
