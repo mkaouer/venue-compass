@@ -374,7 +374,7 @@ function venueForm(v=blankVenue, websiteMatches=null) {
   ${fromWebsite && websiteMatches.length?`<div class="conflict">${icon('warning')}<span>This website is already linked to ${esc(websiteMatches.map(match=>match.name+' ('+match.track+')').join(', '))}. You can save a separate entry for another track or edition.</span></div>`:''}
   <div class="form-grid">${field('Acronym and year','name',v.name,{required:true,attrs:'placeholder="ICSE 2028"'})}${field('Full venue or issue name','full',v.full,{required:true})}
   ${pick('Type','kind',KINDS,v.kind || 'Conference')}${field('Track','track',v.track||'Research',{required:true})}${pick('CORE rank (conferences)','rank',RANKS,v.rank||'Unranked')}${field('CCF rank','ccf',v.ccf)}
-  ${pick('SCImago quartile (journals)','journalRank',['Q1','Q2','Q3','Q4'],v.journalRank||'',true)}${field('SCImago year','rankYear',v.rankYear,{type:'number',attrs:'min="1999" max="2100"'})}
+  ${pick('SCImago quartile (journals)','journalRank',['Q1','Q2','Q3','Q4'],v.journalRank||'','Not set')}${field('SCImago year','rankYear',v.rankYear,{type:'number',attrs:'min="1999" max="2100"'})}
   ${field('SJR','sjr',v.sjr,{type:'number',attrs:'min="0" step="0.001"'})}${field('SCImago profile','rankSourceUrl',v.rankSourceUrl,{type:'url'})}
   ${field('City / country','location',v.location)}${field('Event dates','event',v.event,{attrs:'placeholder="Apr 29–May 7, 2028"'})}${field('Co-located with','colocation',v.colocation)}${field('Topic tags (comma-separated)','tags',v.tags.join(', '))}
   ${field('Main-text page limit','pages',v.pages,{type:'number',attrs:'min="1" max="10000"'})}${field('Page format and reference allowance','format',v.format)}
