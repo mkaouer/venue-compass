@@ -166,7 +166,7 @@ function selectOptions(values,chosen='',placeholder='') {
   }).join('');
 }
 function header() {
-  $('#sidebar').innerHTML = `<a class="brand" href="#dashboard"><img src="compass.svg" alt=""><span>Venue Compass<small>SE Research Workspace</small></span></a>
+  $('#sidebar').innerHTML = `<a class="brand" href="#dashboard"><img src="compass.svg" alt=""><span>Venue Compass<small>UM-Flint Research Workspace</small></span></a>
     <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:''}</a>`).join('')}</div>
     <div class="nav-group secondary"><div class="nav-label">PREFERENCES</div>${mark('settings','Data & settings','nav-item',action('settings'))}</div>
     <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>Papers stay in this browser</small></div></div>`;
