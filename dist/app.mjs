@@ -77,6 +77,13 @@ const rankOptions = [
   ['sjr:Q1','SCImago Q1'],['sjr:Q2','SCImago Q2'],['sjr:Q3','SCImago Q3'],['sjr:Q4','SCImago Q4'],
   ['unranked','Unranked']
 ];
+// Conferences are ranked by CORE and journals by SCImago, so the Rank filter only offers the system that fits the chosen Type
+// (plus the currently selected value, so a selection never silently disappears).
+const rankChoices = () => {
+  const journals = ['Journal','Journal special issue'].includes(filters.kind);
+  const conferences = ['Conference','Workshop'].includes(filters.kind);
+  return rankOptions.filter(([key])=>key==='unranked'||key===filters.rank||(journals?key.startsWith('sjr:'):conferences?key.startsWith('core:'):true));
+};
 const get = id => db().find(v=>v.id===id);
 const getPaper = id => state.papers.find(p=>p.id===id);
 const now = () => Date.now();
@@ -269,7 +276,7 @@ const filterControls = withSearch => {
     <div class="filter-top">${withSearch?`<label class="search-field">${icon('search')}<input name="q" aria-label="Search venues" placeholder="Search acronym, location, or topic…" value="${esc(filters.q)}"></label>`:''}
     ${check('star','Starred only',filters.star)}${check('past','Show past deadlines',filters.past)}
     ${mark('','Reset','text-btn',action('reset-filters'))}</div>
-    <div class="filter-grid">${[['kind','Type',KINDS],['track','Track',trackOptions(venues)],['rank','Rank',rankOptions],['tag','Topic',[...new Set(venues.flatMap(v=>v.tags))].sort()]].map(([name,label,options])=>`<label>${label}<select name="${name}">${selectOptions(options,filters[name],'All '+(name==='kind'?'types':name==='rank'?'ranks':name==='tag'?'topics':'tracks'))}</select></label>`).join('')}</div></form>`;
+    <div class="filter-grid">${[['kind','Type',KINDS],['track','Track',trackOptions(venues)],['rank','Rank',rankChoices()],['tag','Topic',[...new Set(venues.flatMap(v=>v.tags))].sort()]].map(([name,label,options])=>`<label>${label}<select name="${name}">${selectOptions(options,filters[name],'All '+(name==='kind'?'types':name==='rank'?'ranks':name==='tag'?'topics':'tracks'))}</select></label>`).join('')}</div></form>`;
 };
 function venueCard(v) {
   const events = allEvents(v);
@@ -281,7 +288,7 @@ function venueCard(v) {
     <div class="venue-badges">${badge(v.kind,'success')}${badge(v.track)}${badge(rankLabel(v),'rank')}${v.ccf?badge('CCF '+v.ccf):''}</div>
     <button type="button" class="heading-button" ${action('venue',v.id)}><h2>${esc(v.name)}</h2></button><p>${esc(subtitle)}</p><div class="tags">${v.tags.slice(0,7).map(t=>badge(t)).join('')}</div></div>
     <div class="venue-when">${displayed?`<strong>${esc(labelEvent(displayed))} · ${esc(dateOnly(displayed.key,{month:'short',day:'numeric'}))}</strong>${counter(displayed)}`:badge(v.rolling?'Rolling submissions':'Dates TBA','success')}</div>
-    <div class="venue-tools">${link(v.website||v.cfp,'Website','text-btn venue-card-site')}${mark('star','',`icon-btn ${starred?'starred':''}`,action('star',v.id)+` aria-label="${starred?'Unstar':'Star'} ${esc(v.name)}" aria-pressed="${starred}"`)}${mark('chev','','icon-btn',action('venue',v.id)+' aria-label="Venue details"')}</div></article>`;
+    <div class="venue-tools">${v.kind==='Journal special issue'&&v.website&&v.cfp?link(v.website,'Journal','text-btn venue-card-site')+link(v.cfp,'CFP','text-btn venue-card-site'):link(v.website||v.cfp,'Website','text-btn venue-card-site')}${mark('star','',`icon-btn ${starred?'starred':''}`,action('star',v.id)+` aria-label="${starred?'Unstar':'Star'} ${esc(v.name)}" aria-pressed="${starred}"`)}${mark('chev','','icon-btn',action('venue',v.id)+' aria-label="Venue details"')}</div></article>`;
 }
 function venueResults() {
   const shown = selectedVenues().filter(v=>filters.past || nextOf(v) || !allEvents(v).length);
@@ -356,7 +363,7 @@ function venueDetail(v) {
   const events=allEvents(v);
   modal(v.name,`<div class="venue-badges">${badge(v.kind,'success')}${badge(v.track)}${badge(rankLabel(v),'rank')}${v.ccf?badge('CCF '+v.ccf):''}</div>
     <div class="detail-actions">${mark('star',favored?'Starred':'Star venue',`btn ${favored?'starred':''}`,action('star-detail',v.id)+' aria-pressed="'+favored+'"')}${mark('edit','Edit venue','btn',action('edit-venue',v.id))}${mark('down','Download iCal','btn',action('ics-one',v.id)+(events.length?'':' disabled'))}</div>
-    <div class="button-row source-links">${link(v.cfp,'Call for papers','text-btn')}${link(v.submission,'Submission portal','text-btn')}${link(v.website,'Venue website','text-btn')}${link(v.rankSourceUrl,'SCImago profile','text-btn')}</div>
+    <div class="button-row source-links">${link(v.cfp,'Call for papers','text-btn')}${link(v.submission,'Submission portal','text-btn')}${link(v.website,isJournalVenue(v)?'Journal website':'Venue website','text-btn')}${link(v.rankSourceUrl,'SCImago profile','text-btn')}</div>
     ${detailsList([['Location',v.location],['Event dates',v.event],['Co-location',v.colocation],['Page limit / format',v.format||v.pages],['Review model',v.review],['Paper types',v.types.join(', ')],['SCImago ranking',v.journalRank?`${v.journalRank} (${v.rankYear||'year not set'})`:'' ],['SJR',v.sjr||'']])}
     ${v.notes?`<p class="detail-notes">${esc(v.notes)}</p>`:''}<div class="tags">${v.tags.map(t=>badge(t)).join('')}</div>
     ${acceptanceSection(v)}
@@ -677,6 +684,8 @@ function readFilters() {
   if (current==='venues') {
     const tracks=trackOptions(db());
     $('#filters').elements.namedItem('track').innerHTML=selectOptions(tracks,filters.track,'All tracks');
+    const rankSelect=$('#filters select[name=rank]');
+    if (rankSelect) rankSelect.innerHTML=selectOptions(rankChoices(),filters.rank,'All ranks');
     $('#venue-results').innerHTML=venueResults();
     tick();
     return;

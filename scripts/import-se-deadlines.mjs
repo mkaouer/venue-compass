@@ -84,6 +84,9 @@ function convert(x) {
   if (journal) {
     const parent = catalog.find(v => v.kind === 'Journal' && v.journalRank && String(v.name).toLowerCase() === String(x.name).split('-')[0].toLowerCase());
     if (parent) Object.assign(venue, {journalRank:parent.journalRank, rankYear:parent.rankYear, sjr:parent.sjr, rankSourceUrl:parent.rankSourceUrl});
+    // The special issue's own page is its call for papers (cfp); the website is the journal's home page.
+    const home = catalog.find(v => v.kind === 'Journal' && v.website && String(v.name).toLowerCase() === String(x.name).split('-')[0].toLowerCase());
+    if (home) venue.website = home.website;
   }
   return venue;
 }
