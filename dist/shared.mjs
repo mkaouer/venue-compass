@@ -3,7 +3,7 @@ import {setSharedPapers,bus} from './store.mjs';
 const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
 const DATA_KEY='venue-compass.v1';
 let session=null;
-let model={workspaces:[]};
+let model={workspaces:[],invitations:[]};
 let venues=[];
 
 const q=(s,r=document)=>r.querySelector(s);
@@ -30,13 +30,13 @@ async function api(path,options={}){
 async function load(){
   try{
     const s=await api('/session');
-    if(!s.authenticated){session=null;model={workspaces:[]};publish();return;}
+    if(!s.authenticated){session=null;model={workspaces:[],invitations:[]};publish();return;}
     session=s.user;
     const data=await api('/collaboration');
-    model={workspaces:data.workspaces||[]};
+    model={workspaces:data.workspaces||[],invitations:data.invitations||[]};
   }catch{
     session=null;
-    model={workspaces:[]};
+    model={workspaces:[],invitations:[]};
   }
   publish();
 }
@@ -101,7 +101,8 @@ function memberRow(member,owner){
   }
   const copy=el('span');
   copy.append(el('strong',{},member.name||member.login));
-  copy.append(el('small',{},'@'+member.login+(member.role==='owner'?' · owner':'')));
+  const role=member.role==='owner'?'owner':(member.status==='pending'?'invited · pending':'collaborator');
+  copy.append(el('small',{},'@'+member.login+' · '+role));
   left.append(copy);
   row.append(left);
   if(owner&&member.role!=='owner'){
@@ -153,9 +154,35 @@ function openShared(){
     body.append(row);
     return;
   }
+  if(model.invitations.length){
+    const invites=el('section',{class:'shared-section'});
+    invites.append(el('h3',{},'Invitations'));
+    for(const invite of model.invitations){
+      const card=el('div',{class:'member-row invite-row'});
+      const copy=el('div');
+      copy.append(el('strong',{},invite.workspace_name||'Shared workspace'));
+      copy.append(el('small',{},'Invited by @'+(invite.owner?.login||'workspace owner')));
+      const actions=el('div',{class:'button-row'});
+      for(const action of ['accept','decline']){
+        const b=button(action==='accept'?'Accept':'Decline',action==='accept');
+        b.addEventListener('click',async()=>{
+          b.disabled=true;
+          try{
+            await api('/collaborators/'+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({workspace_id:invite.workspace_id,action})});
+            if(action==='accept')selectedId=invite.workspace_id;
+            await refreshAndOpen();
+          }catch(e){alert(e.message);b.disabled=false;}
+        });
+        actions.append(b);
+      }
+      card.append(copy,actions);
+      invites.append(card);
+    }
+    body.append(invites);
+  }
   const group=current();
   if(!group){
-    body.append(el('p',{class:'muted'},'No shared workspace is available yet.'));
+    body.append(el('p',{class:'muted'},model.invitations.length?'Accept an invitation to start collaborating.':'No shared workspace is available yet.'));
     return;
   }
   const owner=group.workspace.owner&&group.workspace.owner.id===session.id;
@@ -180,7 +207,7 @@ function openShared(){
   share.addEventListener('click',()=>openSharePrivate(group.workspace.id));
   actions.append(share);
   if(owner){
-    const add=button('Add collaborator');
+    const add=button('Invite collaborator');
     add.addEventListener('click',()=>openCollaboratorForm());
     actions.append(add);
   }
@@ -202,12 +229,12 @@ function openShared(){
   body.append(papers);
 }
 function openCollaboratorForm(){
-  const body=openShell('Add collaborator','Enter the person’s GitHub username.');
+  const body=openShell('Invite collaborator','Enter the person’s GitHub username. They will join after accepting.');
   const form=el('form',{class:'shared-form'});
   const f=field('GitHub username','login','','text');
   f.input.required=true;
   f.input.placeholder='octocat';
-  const submit=el('button',{type:'submit',class:'btn primary'},'Add collaborator');
+  const submit=el('button',{type:'submit',class:'btn primary'},'Send invitation');
   form.append(f.label,submit);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
