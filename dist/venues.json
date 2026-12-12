@@ -2395,6 +2395,495 @@
     "notes": "Dates is tentative. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
   },
   {
+    "id": "sed-aee-2027",
+    "name": "AEE 2027",
+    "full": "International Workshop on Agent Engineering Economics (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-aoci-2027",
+    "name": "AOCI 2027",
+    "full": "International Workshop on Agent-Oriented Compiler Infrastructure (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-comgovai-2027",
+    "name": "ComGovAI 2027",
+    "full": "International Workshop on Software Community Governance in the Age of AI (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-dise-2027",
+    "name": "DISE 2027",
+    "full": "International Workshop on Data Intensive Software Engineering (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-dse-2027",
+    "name": "DSE 2027",
+    "full": "International Workshop on Dark Software Engineering (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-equals-2027",
+    "name": "EQualS 2027",
+    "full": "International Workshop on Embodied AI Quality and Safety (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-fase4games-2027",
+    "name": "FaSE4Games 2027",
+    "full": "International Workshop on Foundations of Applied Software Engineering for Games (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-humanaise-2027",
+    "name": "HumanAISE 2027",
+    "full": "Workshop on Human-Centered AI for Software Engineering (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "AI4SE",
+      "HCI"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-jaws-2027",
+    "name": "JAWs 2027",
+    "full": "Journal Ahead Workshop (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-linkeeos-2027",
+    "name": "LinkeeOS 2027",
+    "full": "LinkeeOS Symposium on Agent OS (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-nextgen-spm-2027",
+    "name": "NextGen-SPM 2027",
+    "full": "International Workshop on Rethinking Software Processes and Project Management in the Age of Agentic AI (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "AI4SE",
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-rust-2027",
+    "name": "RUST 2027",
+    "full": "Reliability and Trustworthiness in Agentic Software Engineering (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-seas-2027",
+    "name": "SEAS 2027",
+    "full": "Software Engineering for Agentic Scientific Workflows (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "agents"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-rise-2027",
+    "name": "RISE 2027",
+    "full": "International Workshop on Reliable Intelligent Software Engineering (co-located with FSE 2027)",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
+    "id": "sed-aiops-2027-ai-ml-for-efficient-and-manageable-cloud-services-co-located-with-fse-2027",
+    "name": "AIOps 2027",
+    "full": "Workshop on Cloud Intelligence / AIOps",
+    "track": "AI/ML for Efficient and Manageable Cloud Services (co-located with FSE 2027)",
+    "kind": "Conference",
+    "rank": "Unranked",
+    "website": "",
+    "cfp": "https://conf.researchr.org/track/fse-2027/fse-2027-workshops",
+    "location": "Shenzhen, China",
+    "event": "July 12 - 13, 2027",
+    "tags": [
+      "AI4SE"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": false,
+        "dates": {
+          "paper": {
+            "date": "2027-02-11",
+            "zone": "AoE",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "notes": "Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+  },
+  {
     "id": "sed-promise-2026",
     "name": "PROMISE 2026",
     "full": "International Conference on Predictive Models and Data Analytics in Software Engineering",
