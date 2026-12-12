@@ -333,18 +333,34 @@ export default {
         const match=/^([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})$/.exec(url.searchParams.get('repo')||'');
         if(!match||match[1]==='.'||match[1]==='..'||match[2]==='.'||match[2]==='..')return corsJson(request,env,{error:'Enter a repository as owner/name.'},400);
         const [,owner,name]=match;
+        // The branch is validated exactly as sent (no trimming), so a blank or padded value is rejected instead of silently reading the default branch.
+        const rawRef=url.searchParams.get('ref');
+        if(rawRef!==null&&!/^(?!-)(?!.*\.\.)[A-Za-z0-9._/@+-]{1,200}$/.test(rawRef))return corsJson(request,env,{error:'That branch or tag name is not valid.'},400);
         const token=result.session.access_token;
         const meta=await githubApi('/repos/'+owner+'/'+name,token);
         if(meta.status===404)return corsJson(request,env,{error:'Repository not found, or the Venue Compass GitHub app cannot access it. Public repositories always work.'},404);
         if(!meta.ok)return corsJson(request,env,{error:'GitHub could not be reached. Try again shortly.'},502);
         const repo=await meta.json();
-        const tree=await githubApi('/repos/'+owner+'/'+name+'/git/trees/'+encodeURIComponent(repo.default_branch)+'?recursive=1',token);
+        const wanted=rawRef===null?'':rawRef;
+        let treeRef=repo.default_branch;
+        let usedRef=repo.default_branch;
+        if(wanted){
+          // A branch, tag or commit; the commit gives the exact tree to read, so names containing "/" work too.
+          const commit=await githubApi('/repos/'+owner+'/'+name+'/commits/'+encodeURIComponent(wanted),token);
+          if(commit.status===404||commit.status===422)return corsJson(request,env,{error:'Branch or tag "'+wanted+'" was not found in this repository.'},404);
+          if(!commit.ok)return corsJson(request,env,{error:'GitHub could not be reached. Try again shortly.'},502);
+          const data=await commit.json();
+          treeRef=data&&data.commit&&data.commit.tree&&data.commit.tree.sha;
+          if(!treeRef)return corsJson(request,env,{error:'That branch could not be read.'},502);
+          usedRef=wanted;
+        }
+        const tree=await githubApi('/repos/'+owner+'/'+name+'/git/trees/'+encodeURIComponent(treeRef)+'?recursive=1',token);
         if(!tree.ok)return corsJson(request,env,{error:'The repository files could not be listed.'},502);
         let listing=await tree.json();
         if(listing.truncated){
           // Very large repository: GitHub cut the recursive listing short, so ranking it would miss files.
           // Fall back to the top level only, where main.tex normally lives.
-          const top=await githubApi('/repos/'+owner+'/'+name+'/git/trees/'+encodeURIComponent(repo.default_branch),token);
+          const top=await githubApi('/repos/'+owner+'/'+name+'/git/trees/'+encodeURIComponent(treeRef),token);
           listing=top.ok?await top.json():{tree:[]};
           if(!(listing.tree||[]).some(f=>f.type==='blob'&&/\.tex$/i.test(f.path)))return corsJson(request,env,{error:'This repository is too large to scan and has no .tex files at its top level. Paste your LaTeX instead.'},413);
         }
@@ -365,7 +381,7 @@ export default {
           total+=bytes;
           files.push({name:file.path,text});
         }
-        return corsJson(request,env,{repo:owner+'/'+name,files},200);
+        return corsJson(request,env,{repo:owner+'/'+name,ref:usedRef,files},200);
       }
 
       return new Response('Not found',{status:404,headers:securityHeaders()});

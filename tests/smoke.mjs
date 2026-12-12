@@ -77,14 +77,14 @@ try {
     await page.context().close();
   });
 
-  await check('GitHub /tree/... and /blob/... links are rejected', async () => {
+  await check('GitHub file links (/blob/...) and malformed branches are rejected', async () => {
     const page = await freshPage();
-    for (const link of ['https://github.com/mkaouer/venue-compass/tree/manuscript', 'https://github.com/mkaouer/venue-compass/blob/main/main.tex']) {
+    for (const link of ['https://github.com/mkaouer/venue-compass/blob/main/main.tex', 'https://github.com/mkaouer/venue-compass/tree/a..b', 'https://github.com/mkaouer/venue-compass/tree/-x']) {
       await openImportDialog(page);
       await page.fill('#dialog input[name=github]', link);
       await submitDialogForm(page);
       const error = await dialogError(page);
-      expect(/main page of the repository/.test(error), `"${link}" gave "${error}"`);
+      expect(/repository link such as/.test(error), `"${link}" gave "${error}"`);
     }
     await page.context().close();
   });

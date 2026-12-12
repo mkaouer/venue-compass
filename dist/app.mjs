@@ -466,8 +466,8 @@ function overleafImportForm() {
     <form data-form="overleaf"><div class="form-grid">
     ${field('Overleaf project link','overleaf','',{type:'url',wide:true,attrs:'placeholder="https://www.overleaf.com/project/…" aria-describedby="overleaf-link-help"'})}
     </div><p id="overleaf-link-help" class="muted">Use the URL from your Overleaf editor. Anyone with a share link may have access to the project, so prefer the editor URL when saving backups.</p>
-    <div class="form-grid">${field('GitHub repository (optional)','github','',{type:'url',wide:true,attrs:'placeholder="https://github.com/you/your-paper" aria-describedby="overleaf-gh-help"'})}</div>
-    <p id="overleaf-gh-help" class="muted">${auth.status==='authenticated'?'Reads the .tex files from the repository through the Venue Compass service, using your GitHub sign-in. Private repositories work only if the Venue Compass GitHub app can access them. The repository link is saved as the paper’s GitHub link.':'Sign in with GitHub to read a repository. You can still save the link.'}</p>
+    <div class="form-grid">${field('GitHub repository (optional)','github','',{type:'url',wide:true,attrs:'placeholder="https://github.com/you/your-paper" aria-describedby="overleaf-gh-help"'})}${field('Branch or tag (optional)','branch','',{attrs:'placeholder="default branch" maxlength="200" autocomplete="off" spellcheck="false"'})}</div>
+    <p id="overleaf-gh-help" class="muted">${auth.status==='authenticated'?'Reads the .tex files from the repository through the Venue Compass service, using your GitHub sign-in. It reads the default branch unless you give a branch or tag, or paste a link ending in /tree/branch. Private repositories work only if the Venue Compass GitHub app can access them. The link is saved as the paper’s GitHub link.':'Sign in with GitHub to read a repository. You can still save the link.'}</p>
     <label class="overleaf-source">Paste LaTeX (title, authors, abstract)<textarea name="latex" rows="5" maxlength="200000" spellcheck="false" placeholder="\\title{…}\n\\author{…}\n\\begin{abstract}…\\end{abstract}"></textarea></label>
     <label class="overleaf-source">Source ZIP or .tex file<input type="file" name="source" accept=".zip,.tex"></label>
     <p class="muted">Pasted text and files are read on this device and are not uploaded. Venue Compass saves the paper details and links in your workspace.</p>
@@ -475,10 +475,12 @@ function overleafImportForm() {
 }
 async function readGitHubTex(repo) {
   let response;
-  try { response = await fetch(`${authBase}/github/tex?repo=${encodeURIComponent(repo.owner+'/'+repo.repo)}`,{credentials:'include',headers:{Accept:'application/json'}}); }
+  try { response = await fetch(`${authBase}/github/tex?repo=${encodeURIComponent(repo.owner+'/'+repo.repo)}${repo.ref?'&ref='+encodeURIComponent(repo.ref):''}`,{credentials:'include',headers:{Accept:'application/json'}}); }
   catch { throw new Error('The GitHub repository could not be reached. Paste your LaTeX instead.'); }
   const body = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(body.error || 'The repository could not be read.');
+  // An older service ignores the branch and reads the default one, which would import the wrong files.
+  if (repo.ref && body.ref !== repo.ref) throw new Error('The Venue Compass service has not been updated to read branches yet. Remove the branch to use the default one, or paste your LaTeX.');
   const texts = (Array.isArray(body.files)?body.files:[]).map(f=>String(f.text||'')).filter(Boolean);
   if (!texts.length) throw new Error('No readable .tex files were found in that repository.');
   return texts;
@@ -492,9 +494,9 @@ async function reviewOverleaf(form,data,fail) {
   const file = data.get('source');
   const pasted = String(data.get('latex')||'').trim();
   const rawRepo = String(data.get('github')||'').trim();
-  const repo = githubRepo(rawRepo);
+  const repo = githubRepo(rawRepo,String(data.get('branch')||''));
   if (raw && !url) return fail('Paste a valid HTTPS Overleaf project or share link.');
-  if (rawRepo && !repo) return fail('Enter the main page of the repository, such as https://github.com/owner/repo. Branch and file links are not supported yet.');
+  if (rawRepo && !repo) return fail('Enter a repository link such as https://github.com/owner/repo or https://github.com/owner/repo/tree/branch (and a branch name without spaces). File links are not supported.');
   if (!url && !repo && !file?.name && !pasted) return fail('Enter a project link, a GitHub repository, pasted LaTeX or a source file.');
   const duplicate = linkedPaper(url);
   if (duplicate) {

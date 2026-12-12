@@ -41,8 +41,8 @@ Before starting: the deployed Worker must have the latest `cloudflare/worker.js`
 ### 5. Import from a GitHub repository root
 Signed in, **Import from Overleaf → GitHub repository** with `https://github.com/<you>/<repo>` for a repository that contains `.tex` files. Expect title, authors and abstract filled in and the repository saved as the paper's GitHub link. (Signed out, the dialog asks you to sign in.)
 
-### 6. `/tree/...` links are rejected
-Use `https://github.com/<you>/<repo>/tree/<branch>` and a `/blob/...` link. Expect: "Enter the main page of the repository…".
+### 6. Branch choice, and file links are rejected
+Use `https://github.com/<you>/<repo>/tree/<branch>` for a branch that differs from the default (or put the name in **Branch or tag**). Expect the title from that branch and a saved link ending in `/tree/<branch>`. A branch that doesn't exist gives "was not found". A `/blob/...` link gives "Enter a repository link such as…".
 
 ### 7. Journal, SCImago Q1, TSE
 **Venues → Type: Journal**. Expect the Rank list to offer only Q1–Q4 and Unranked. Choose **Q1**: **TSE** is listed with its SCImago badge.
