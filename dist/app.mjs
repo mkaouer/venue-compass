@@ -132,6 +132,7 @@ function startGitHubLogin() {
       clearInterval(authPollTimer);
       try { popup.close(); } catch {}
       render();
+      sharedBus.dispatchEvent(new Event('signed-in'));
       if (before!=='authenticated') toast(`Signed in as @${auth.user.login}.`);
     }
   },1200);
@@ -922,6 +923,7 @@ window.addEventListener('hashchange',()=>{
 });
 let ready=false;
 sharedBus.addEventListener('change',()=>{ if (ready) render(); });
+sharedBus.addEventListener('github-login',()=>startGitHubLogin());
 await Promise.all([
   (async()=>{try { const r=await fetch('./acceptance-stats.json'); if (r.ok) acceptance=await r.json(); } catch {}})(),
   (async()=>{try {
