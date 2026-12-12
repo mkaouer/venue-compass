@@ -117,3 +117,20 @@ writeFileSync(catalogUrl, JSON.stringify(have, null, 2) + '\n');
 console.log(`Added ${added.length}, updated ${updated.length}, left ${skipped.length} of your own entries alone.`);
 if (updated.length) console.log('Updated:\n  ' + updated.join('\n  '));
 if (differs.length) console.log('Paper deadlines that differ from your entries (yours were kept):\n  ' + differs.join('\n  '));
+
+// Acceptance statistics (submissions, accepted, rate per year) for the conferences SE Deadlines tracks.
+try {
+  const stats = YAML.parse(readFileSync(`${dir}/_data/conference_statistics.yml`, 'utf8')) || {};
+  const out = {};
+  for (const [name, rows] of Object.entries(stats)) {
+    out[name] = (Array.isArray(rows) ? rows : []).flatMap(r => {
+      const submissions = Number(r.submissions), accepted = Number(r.accepted);
+      if (!Number.isFinite(submissions) || !Number.isFinite(accepted) || submissions <= 0) return [];
+      return [{year:Number(r.year), submissions, accepted, rate:Math.round(accepted / submissions * 1000) / 10}];
+    }).sort((a, b) => a.year - b.year);
+  }
+  writeFileSync(new URL('../dist/acceptance-stats.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
+  console.log(`Wrote acceptance statistics for ${Object.keys(out).join(', ')}.`);
+} catch (error) {
+  console.log('No acceptance statistics written: ' + error.message);
+}
