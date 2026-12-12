@@ -110,13 +110,20 @@ export default {
           ids=[workspace.id];
         }
         const groups=[];
+        const invitations=[];
         for(const id of ids){
           const workspace=await getJson(env,'workspace:'+id);
-          if(!workspace||!isMember(workspace,result.session.user.id))continue;
+          if(!workspace)continue;
+          const membership=(workspace.members||[]).find(m=>m.id===result.session.user.id);
+          if(membership?.status==='pending'){
+            invitations.push({workspace_id:workspace.id,workspace_name:workspace.name,owner:workspace.owner,invited_at:membership.invited_at||null});
+            continue;
+          }
+          if(!isMember(workspace,result.session.user.id))continue;
           const papers=await listWorkspacePapers(id,env);
           groups.push({workspace,papers});
         }
-        return corsJson(request,env,{workspaces:groups},200);
+        return corsJson(request,env,{workspaces:groups,invitations},200);
       }
 
       if(url.pathname==='/collaborators'&&request.method==='POST'){
@@ -130,12 +137,37 @@ export default {
         const target=await fetchGitHubLogin(login,result.session.access_token);
         if(!target)return corsJson(request,env,{error:'GitHub user not found.'},404);
         if(target.id===result.session.user.id)return corsJson(request,env,{error:'You are already the workspace owner.'},400);
-        if(!workspace.members.some(m=>m.id===target.id)){
-          workspace.members.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,role:'collaborator'});
+        const existing=workspace.members.find(m=>m.id===target.id);
+        if(existing&&existing.status!=='pending')return corsJson(request,env,{error:'This person is already a collaborator.'},409);
+        if(existing&&existing.status==='pending')return corsJson(request,env,{error:'An invitation is already pending for this person.'},409);
+        workspace.members.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,role:'collaborator',status:'pending',invited_at:Date.now(),invited_by:result.session.user.login});
+        await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+        await addUserWorkspace(target.id,workspace.id,env);
+        return corsJson(request,env,{workspace,status:'pending'},201);
+      }
+
+      if(url.pathname.startsWith('/collaborators/')&&request.method==='PATCH'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const memberId=Number(decodeURIComponent(url.pathname.slice('/collaborators/'.length)));
+        if(memberId!==result.session.user.id)return corsJson(request,env,{error:'You can only respond to your own invitation.'},403);
+        const body=await readJson(request);
+        const workspaceId=String(body.workspace_id||'');
+        const action=String(body.action||'');
+        if(!['accept','decline'].includes(action))return corsJson(request,env,{error:'Choose accept or decline.'},400);
+        const workspace=await getJson(env,'workspace:'+workspaceId);
+        const member=workspace?.members?.find(m=>m.id===memberId);
+        if(!workspace||!member||member.status!=='pending')return corsJson(request,env,{error:'Pending invitation not found.'},404);
+        if(action==='decline'){
+          workspace.members=workspace.members.filter(m=>m.id!==memberId);
           await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
-          await addUserWorkspace(target.id,workspace.id,env);
+          await removeUserWorkspace(memberId,workspace.id,env);
+          return corsJson(request,env,{ok:true,status:'declined'},200);
         }
-        return corsJson(request,env,{workspace},200);
+        member.status='active';
+        member.accepted_at=Date.now();
+        await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+        return corsJson(request,env,{ok:true,status:'active',workspace},200);
       }
 
       if(url.pathname.startsWith('/collaborators/')&&request.method==='DELETE'){
@@ -296,14 +328,14 @@ async function ensureOwnedWorkspace(user,env){
       id,
       name:(user.name||user.login)+' shared workspace',
       owner:{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url},
-      members:[{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url,role:'owner'}],
+      members:[{id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url,role:'owner',status:'active'}],
       created_at:Date.now()
     };
     await env.SESSIONS.put('workspace:'+id,JSON.stringify(workspace));
   }else{
     const owner=workspace.members.find(m=>m.id===user.id);
     if(owner){
-      owner.login=user.login;owner.name=user.name||user.login;owner.avatar_url=user.avatar_url;owner.role='owner';
+      owner.login=user.login;owner.name=user.name||user.login;owner.avatar_url=user.avatar_url;owner.role='owner';owner.status='active';
     }
     workspace.owner={id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url};
     await env.SESSIONS.put('workspace:'+id,JSON.stringify(workspace));
@@ -316,7 +348,7 @@ async function getAuthorizedWorkspace(id,userId,env){
   const workspace=await getJson(env,'workspace:'+id);
   return workspace&&isMember(workspace,userId)?workspace:null;
 }
-function isMember(workspace,userId){return Array.isArray(workspace.members)&&workspace.members.some(m=>m.id===userId);}
+function isMember(workspace,userId){return Array.isArray(workspace.members)&&workspace.members.some(m=>m.id===userId&&m.status!=='pending');}
 async function getUserWorkspaces(userId,env){return await getJson(env,'user-workspaces:'+userId)||[];}
 async function addUserWorkspace(userId,workspaceId,env){
   const ids=await getUserWorkspaces(userId,env);
