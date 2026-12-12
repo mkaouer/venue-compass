@@ -163,11 +163,12 @@ export function bestMetadata(sources) {
 }
 
 // owner/repo from a github.com link; rejects anything that is not a plain repository URL.
+// Branch and file links (/tree/..., /blob/...) are rejected on purpose: the Worker reads the default branch, so accepting them would import different files than the link points to.
 export function githubRepo(input) {
   try {
     const u = new URL(String(input).trim());
     if (u.protocol!=='https:' || !['github.com','www.github.com'].includes(u.hostname) || u.port || u.username || u.password) return null;
-    const match = /^\/([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?(?:\/(?:tree|blob)\/.*)?\/?$/.exec(u.pathname);
+    const match = /^\/([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?\/?$/.exec(u.pathname);
     if (!match || match[1]==='.' || match[1]==='..' || match[2]==='.' || match[2]==='..') return null;
     return {owner:match[1],repo:match[2],url:`https://github.com/${match[1]}/${match[2]}`};
   } catch { return null; }
