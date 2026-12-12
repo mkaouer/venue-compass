@@ -9,6 +9,7 @@ const icons = {
  venues:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8m-8 4h5"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
  papers:'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7M8 14h8m-8 3h5"/>',
+ shared:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.3c1.8.8 3 2.6 3 4.7"/>',
  star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', moon:'<path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
@@ -51,7 +52,7 @@ const monthFmt = new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}
 const localFmt = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 const dayFmt = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
 const dateOnly = (date,options={month:'short',day:'numeric',year:'numeric'}) => new Intl.DateTimeFormat(undefined,{...options,timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
-const views = {dashboard:'Overview',venues:'Venue tracker',calendar:'Calendar',papers:'My papers'};
+const views = {dashboard:'Overview',venues:'Venue tracker',calendar:'Calendar',papers:'My papers',shared:'Shared papers'};
 const filters = {q:'',kind:'',track:'',rank:'',tag:'',past:false,star:false};
 let month = new Date();
 let current = 'dashboard';
@@ -318,13 +319,18 @@ function papersView() {
     (mine.length?`<div class="paper-grid">${mine.map(x=>`<section class="panel paper-card"><div class="venue-badges">${badge(x.paper.status,'success')}${badge(x.paper.type)}${x.paper.sample?badge('Sample'):''}</div><div class="paper-card-row">${paperRow(x)}</div><div class="paper-card-foot"><span>${esc(x.paper.candidates.length)} candidate${x.paper.candidates.length===1?'':'s'} · ${esc(x.paper.progress)}% complete</span><div class="button-row">${link(x.paper.overleaf,'Open in Overleaf','text-btn')}${mark('edit','Edit','text-btn',action('edit-paper',x.paper.id))}</div></div></section>`).join('')}</div>`:
     `<section class="panel">${empty('papers','No papers yet','Create your first paper or try an example. Paper data stays on this browser.',`<div class="button-row centered">${mark('plus','Add a paper','btn primary',action('new-paper'))}${mark('','Try a sample','btn',action('sample'))}</div>`)}</section>`) + timeline(plans);
 }
-function render() {
-  current=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'dashboard';
+const sharedPage=()=>'<div id="shared-page"><div class="loading">Loading shared papers…</div></div>';
+function render(force=false) {
+  const route=location.hash.slice(1).split('/')[0];
+  current=Object.hasOwn(views,route)?route:'dashboard';
   document.documentElement.dataset.theme=state.theme;
   header();
-  const body=({dashboard,venues:venuesView,calendar:calendarView,papers:papersView})[current]();
+  // The shared-papers page draws itself (it may hold an unsaved form), so background refreshes leave it alone.
+  if (current==='shared' && !force && $('#shared-page')) { tick(); return; }
+  const body=({dashboard,venues:venuesView,calendar:calendarView,papers:papersView,shared:sharedPage})[current]();
   $('#main').innerHTML=(catalogError?'<p class="conflict">The bundled catalog could not be loaded. Local edits are still available.</p>':'')+body;
   tick();
+  if (current==='shared') sharedBus.dispatchEvent(new Event('render-shared'));
 }
 
 function modal(title,content,subtitle='') {
@@ -824,8 +830,10 @@ document.addEventListener('change',e=>{
 const valueOf=(container,name)=>container.querySelector(`[name="${name}"]`).value.trim();
 const checked=(container,name)=>container.querySelector(`[name="${name}"]`).checked;
 document.addEventListener('submit',e=>{
-  e.preventDefault();
   const form=e.target;
+  // Forms drawn by shared.mjs (collaboration) handle their own submit.
+  if (form.id!=='filters' && !form.dataset.form) return;
+  e.preventDefault();
   if (form.id==='filters') return readFilters();
   const {form:kind,id}=form.dataset;
   const data=new FormData(form);
@@ -927,7 +935,7 @@ window.addEventListener('storage',e=>{
 window.addEventListener('hashchange',()=>{
   if ($('#dialog').open) $('#dialog').close();
   $('#sidebar').classList.remove('mobile-open');
-  render();
+  render(true);
   window.scrollTo(0,0);
 });
 let ready=false;

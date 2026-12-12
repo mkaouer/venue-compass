@@ -48,6 +48,8 @@ Cross-device sync is available as an opt-in feature (see **Optional sync across 
 
 Venue Compass can also maintain shared papers for authenticated GitHub users. The collaboration UI is loaded from `dist/shared.mjs` and uses the same Cloudflare authentication service as GitHub sign-in.
 
+**Shared papers** is a full page in the sidebar (`#shared`), not a pop-up: the paper list, collaborators, invitations and the actions to create, share and invite. A paper opens on its own page (`#shared/paper/<id>`, new ones at `#shared/new`) with the form and the comments & activity feed, and every page can be bookmarked or reloaded. Only the short invite and share-a-private-paper forms stay as dialogs.
+
 The Cloudflare Worker source is versioned in `cloudflare/worker.js`. It stores shared workspace metadata, collaborator membership, and shared paper records in the existing `SESSIONS` KV namespace. Private papers remain in browser localStorage and are only copied to the shared workspace when the user explicitly chooses **Share one of my papers**, or to the user's own `private-sync:<userId>` key if they turn on optional sync.
 
 The shared workspace owner can add collaborators by GitHub username. Collaborators must sign in with GitHub to access the workspace. All workspace members can create and edit shared paper copies; only the owner can add or remove collaborators.
