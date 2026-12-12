@@ -80,6 +80,11 @@ function convert(x) {
     tags:topics(String(x.description || '')), types, rounds,
     notes:[x.note && String(x.note).trim(), 'Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP.'].filter(Boolean).join(' '),
   };
+  // A special issue has the same SCImago ranking as its parent journal (matched by acronym, e.g. IST-ISA -> IST).
+  if (journal) {
+    const parent = catalog.find(v => v.kind === 'Journal' && v.journalRank && String(v.name).toLowerCase() === String(x.name).split('-')[0].toLowerCase());
+    if (parent) Object.assign(venue, {journalRank:parent.journalRank, rankYear:parent.rankYear, sjr:parent.sjr, rankSourceUrl:parent.rankSourceUrl});
+  }
   return venue;
 }
 
