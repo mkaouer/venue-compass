@@ -1,0 +1,165 @@
+// End-to-end checks of the signed-in flows against a local copy of the site and a mock of the auth Worker.
+// Real GitHub accounts are not needed, so this runs in CI on every pull request.
+//   node tests/e2e.mjs
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {extname, join, normalize} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {launch, runner, expect, click, openImportDialog, submitDialogForm, fieldValues, WORKER} from './lib.mjs';
+
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const types = {'.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.ics': 'text/calendar'};
+const server = createServer(async (req, res) => {
+  let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  if (path.endsWith('/')) path += 'index.html';
+  try {
+    const file = await readFile(join(dist, path));
+    res.writeHead(200, {'Content-Type': types[extname(path)] || 'application/octet-stream'}).end(file);
+  } catch { res.writeHead(404).end('not found'); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+
+// Mock of the auth Worker: one current account, one cloud copy per account.
+const service = {user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0};
+const accounts = {1: {id: 1, login: 'account-a', name: 'Account A'}, 2: {id: 2, login: 'account-b', name: 'Account B'}};
+const signIn = id => { service.user = id ? accounts[id] : null; };
+async function mockWorker(page) {
+  await page.route(`${WORKER}/**`, route => {
+    const req = route.request();
+    const path = req.url().slice(WORKER.length).split('?')[0];
+    const headers = {'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json'};
+    const reply = (status, body) => route.fulfill({status, headers, body: JSON.stringify(body)});
+    if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers});
+    if (path === '/session') return service.user ? reply(200, {authenticated: true, user: service.user}) : reply(401, {authenticated: false});
+    if (path === '/logout') { service.logoutCalls++; service.user = null; return reply(200, {ok: true}); }
+    if (!service.user) return reply(401, {error: 'Sign in required.'});
+    const cloud = service.cloud[service.user.id] ||= {papers: [], deleted: {}, rev: 0};
+    if (path === '/sync' && req.method() === 'GET') return reply(200, {...cloud, disabled: Boolean(cloud.disabled)});
+    if (path === '/sync' && req.method() === 'DELETE') { service.cloud[service.user.id] = {papers: [], deleted: {}, rev: cloud.rev + 1, disabled: true}; return reply(200, {ok: true}); }
+    if (path === '/sync' && req.method() === 'PUT') {
+      const body = JSON.parse(req.postData());
+      if (cloud.disabled && body.enable !== true) return reply(403, {error: 'Sync was turned off for this account.', disabled: true});
+      service.puts.push({user: service.user.id, titles: body.papers.map(p => p.title)});
+      service.cloud[service.user.id] = {papers: body.papers, deleted: body.deleted, rev: cloud.rev + 1};
+      return reply(200, service.cloud[service.user.id]);
+    }
+    if (path === '/github/tex') return reply(200, {repo: 'o/r', files: service.repoFiles});
+    return reply(404, {error: 'not mocked'});
+  });
+}
+
+const {check, finish} = runner('e2e (mock service)');
+const browser = await launch();
+const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('venue-compass.v1') || '{}'));
+async function newPage(hash = 'papers') {
+  const context = await browser.newContext({viewport: {width: 1200, height: 900}});
+  const page = await context.newPage();
+  page.errors = [];
+  page.on('pageerror', e => page.errors.push(String(e)));
+  page.on('dialog', d => d.accept());
+  await mockWorker(page);
+  await page.goto(`${origin}/#${hash}`);
+  await page.waitForSelector('[data-action=import-overleaf]');
+  await page.waitForTimeout(500);
+  return page;
+}
+const assertClean = page => expect(!page.errors.length, `script errors: ${page.errors.join(' | ')}`);
+const reload = async page => { await page.reload(); await page.waitForSelector('[data-action=import-overleaf]'); await page.waitForTimeout(700); };
+const openSettings = async page => { await click(page, '[data-action=settings]'); await page.waitForTimeout(300); };
+
+try {
+  await check('GitHub sign-in is detected and sign-out returns to signed-out', async () => {
+    signIn(1);
+    const page = await newPage();
+    expect(await page.locator('.auth-user').count() === 1, 'signed-in account not shown');
+    expect((await page.innerText('.auth-user')).includes('account-a'), 'wrong account name');
+    await click(page, '[data-action=github-logout]');
+    await page.waitForSelector('[data-action=github-login]', {timeout: 5000});
+    expect(service.logoutCalls === 1, 'logout was not sent to the service');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('private sync: account A signs out, account B signs in, sync turns itself off without uploading', async () => {
+    service.cloud = {}; service.puts = [];
+    signIn(1);
+    const page = await newPage();
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      s.papers = [{id: 'p1', title: 'Account A private paper', description: '', authors: '', tags: [], status: 'Idea', progress: 0, type: 'Full', notes: '', milestones: [], candidates: [], history: []}];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    });
+    await reload(page);
+    await openSettings(page);
+    await click(page, '[data-action=sync-enable]');
+    await page.waitForTimeout(1200);
+    let sync = (await stored(page)).sync;
+    expect(sync.enabled && sync.userId === 1, `sync state after enabling: ${JSON.stringify(sync)}`);
+    expect(service.cloud[1].papers.length === 1, 'A paper was not uploaded to A');
+    signIn(null); await reload(page);
+    signIn(2); await reload(page);
+    await page.waitForTimeout(800);
+    sync = (await stored(page)).sync;
+    expect(!sync.enabled && !sync.userId, `sync should be off for B, state: ${JSON.stringify(sync)}`);
+    expect(!service.puts.some(p => p.user === 2), 'A\'s papers were uploaded to B');
+    expect(!service.cloud[2] || service.cloud[2].papers.length === 0, 'B cloud copy is not empty');
+    expect((await stored(page)).papers.length === 1, 'local papers were not kept');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('private sync: turning it off deletes the cloud copy and a second device switches itself off', async () => {
+    service.cloud = {}; service.puts = [];
+    signIn(1);
+    const device1 = await newPage();
+    await openSettings(device1);
+    await click(device1, '[data-action=sync-enable]');
+    await device1.waitForTimeout(1000);
+    const device2 = await newPage();
+    await openSettings(device2);
+    await click(device2, '[data-action=sync-enable]');
+    await device2.waitForTimeout(1000);
+    expect((await stored(device2)).sync.enabled, 'second device did not turn sync on');
+    await openSettings(device1);
+    await click(device1, '[data-action=sync-disable]');
+    await device1.waitForTimeout(900);
+    expect(!(await stored(device1)).sync.enabled, 'first device is still syncing');
+    expect(service.cloud[1].disabled && service.cloud[1].papers.length === 0, 'cloud copy was not deleted');
+    await device2.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await device2.waitForTimeout(1000);
+    expect(!(await stored(device2)).sync.enabled, 'second device is still syncing after the cloud copy was deleted');
+    expect(!service.cloud[1].papers.length, 'second device recreated the cloud copy');
+    assertClean(device1); assertClean(device2); await device1.context().close(); await device2.context().close();
+  });
+
+  await check('GitHub repository root import fills the paper and saves the GitHub link', async () => {
+    signIn(1);
+    service.repoFiles = [
+      {name: 'main.tex', text: '\\title{Repo Paper}\\author{Ann \\and Bob}'},
+      {name: 'abstract.tex', text: '\\begin{abstract}From the repo.\\end{abstract}'},
+    ];
+    const page = await newPage();
+    await openImportDialog(page);
+    await page.fill('#dialog input[name=github]', 'https://github.com/o/r');
+    await submitDialogForm(page);
+    const [title, authors, description, github] = await fieldValues(page, ['title', 'authors', 'description', 'github']);
+    expect(title === 'Repo Paper' && /Ann/.test(authors) && description === 'From the repo.', `got ${JSON.stringify({title, authors, description})}`);
+    expect(github === 'https://github.com/o/r', `GitHub link was "${github}"`);
+    assertClean(page); await page.context().close();
+  });
+
+  await check('GitHub /tree/... link is rejected even when signed in', async () => {
+    signIn(1);
+    const page = await newPage();
+    await openImportDialog(page);
+    await page.fill('#dialog input[name=github]', 'https://github.com/o/r/tree/manuscript');
+    await submitDialogForm(page);
+    const error = await page.evaluate(() => document.querySelector('#dialog .form-error')?.textContent || '');
+    expect(/main page of the repository/.test(error), `message was "${error}"`);
+    assertClean(page); await page.context().close();
+  });
+
+} finally {
+  await browser.close();
+  server.close();
+}
+process.exit(finish());

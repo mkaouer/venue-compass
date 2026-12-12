@@ -97,4 +97,11 @@ npm run lint        # ESLint over dist/*.mjs, cloudflare/worker.js and scripts/
 npm run lint:fix    # apply the safe automatic fixes
 ```
 
+```
+npm run test:e2e   # signed-in flows against a local copy and a mock service (needs: npx playwright install chromium)
+npm run smoke      # public checks against the live site; BASE_URL=... to test another copy
+```
+
+`tests/SMOKE-TEST.md` is the release checklist, including the steps that need two real GitHub accounts. The **E2E** workflow runs the mocked flows on every pull request, and **Production smoke test** runs `npm run smoke` against the live site after each Pages deployment (and on demand from the Actions tab).
+
 The **Lint** workflow runs `npm ci` and ESLint (`--max-warnings 0`) on every pull request and on pushes to `main`, next to the **Checks** workflow (syntax checks, calendar feed, catalog validation). The rules in `eslint.config.mjs` are ESLint's recommended set plus a few that catch real mistakes in this code base: `eqeqeq`, `no-var`, `prefer-const`, and bans on `eval`, `new Function` and `javascript:` URLs. Unused function arguments and empty `catch` blocks are allowed. To make the lint check required before merging, add **Lint / eslint** under *Settings → Branches → Branch protection rules → Require status checks*.
