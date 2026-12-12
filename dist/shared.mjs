@@ -365,6 +365,58 @@ function openPaperForm(existing,workspaceId){
     finally{submit.disabled=false;}
   });
   body.append(form);
+  if(existing){
+    const activity=el('section',{class:'shared-section shared-activity'});
+    activity.append(el('h3',{},'Comments & activity'));
+    const list=el('div',{class:'activity-list'});
+    list.append(el('p',{class:'muted'},'Loading activity…'));
+    activity.append(list);
+    const commentForm=el('form',{class:'comment-form'});
+    const comment=el('textarea',{name:'comment',rows:'2',placeholder:'Add a comment for collaborators…'});
+    const send=el('button',{type:'submit',class:'btn'},'Comment');
+    commentForm.append(comment,send);
+    commentForm.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const text=comment.value.trim();
+      if(!text)return;
+      send.disabled=true;
+      try{
+        await api('/shared-papers/'+encodeURIComponent(p.id)+'/activity',{method:'POST',body:JSON.stringify({workspace_id:workspaceId,text})});
+        comment.value='';
+        await loadActivity(p.id,workspaceId,list);
+      }catch(err){alert(err.message);}
+      finally{send.disabled=false;}
+    });
+    activity.append(commentForm);
+    body.append(activity);
+    void loadActivity(p.id,workspaceId,list);
+  }
+}
+function activityText(item){
+  const who=item.user?.login?'@'+item.user.login:'A collaborator';
+  if(item.type==='comment')return {title:who,text:item.text||''};
+  if(item.type==='created')return {title:who+' created this shared paper',text:''};
+  return {title:who+' updated this shared paper',text:''};
+}
+async function loadActivity(paperId,workspaceId,list){
+  try{
+    const data=await api('/shared-papers/'+encodeURIComponent(paperId)+'/activity?workspace_id='+encodeURIComponent(workspaceId));
+    list.replaceChildren();
+    const items=data.activity||[];
+    if(!items.length){list.append(el('p',{class:'muted'},'No activity yet.'));return;}
+    for(const item of items){
+      const copy=activityText(item);
+      const row=el('div',{class:'activity-row'});
+      const top=el('div',{class:'activity-head'});
+      top.append(el('strong',{},copy.title));
+      if(item.created_at)top.append(el('time',{datetime:new Date(item.created_at).toISOString()},new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(item.created_at))));
+      row.append(top);
+      if(copy.text)row.append(el('p',{},copy.text));
+      list.append(row);
+    }
+  }catch(err){
+    list.replaceChildren(el('p',{class:'muted'},err.message));
+  }
 }
 function ensureNav(){
   const sidebar=q('#sidebar');
