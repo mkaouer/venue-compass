@@ -5,6 +5,20 @@ let signature = '[]';
 
 export const sharedPapers = () => papers;
 
+// Notifications for the signed-in account: {userId, items}. userId lets the planner ignore another account's list.
+let notices = {userId: null, items: []};
+let noticeSignature = '';
+export const sharedNotices = () => notices;
+
+export function setSharedNotices(userId, items) {
+  const next = {userId, items};
+  const nextSignature = JSON.stringify(next);
+  if (nextSignature === noticeSignature) return;
+  noticeSignature = nextSignature;
+  notices = next;
+  bus.dispatchEvent(new Event('notices'));
+}
+
 export function setSharedPapers(list) {
   const next = list.map(p => ({
     ...p,

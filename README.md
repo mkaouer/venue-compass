@@ -58,6 +58,10 @@ When updating the deployed Worker in the Cloudflare dashboard, replace its code 
 
 **Worker API policy.** Every request other than `GET`/`HEAD` must carry an `Origin` header equal to the origin of `APP_URL`; anything else gets `403`. This blocks cross-site request forgery, because the session cookie is sent cross-site (`SameSite=None`). It also means the write endpoints are for the browser app only: a script, CLI or test harness must send that `Origin` header itself. `APP_URL` must be set, or all writes are refused.
 
+### Notifications
+
+Signed-in users have a bell in the top bar. It lists pending invitations and shared papers that include you as a collaborator (not ones you created). It updates when the app is opened, when the window regains focus, and when you open the bell; there are no email or push notifications. Read state is kept per GitHub account in this browser.
+
 ## Importing from SE Deadlines
 
 Many catalog entries (ids starting with `sed-`) were imported from [SE Deadlines](https://se-deadlines.github.io/) with the maintainers' permission. Thank you to its maintainers and contributors. Their CORE ranks and deadlines are only as current as their data, so check each call for papers.

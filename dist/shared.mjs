@@ -1,5 +1,5 @@
 import {STAGES} from './model.mjs';
-import {setSharedPapers,bus} from './store.mjs';
+import {setSharedPapers,setSharedNotices,bus} from './store.mjs';
 const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
 const DATA_KEY='venue-compass.v1';
 let session=null;
@@ -46,7 +46,27 @@ async function load(){
   // The hub follows data changes. A form is drawn once, so unsaved edits are never wiped by a background refresh.
   if(r&&host&&(first||!r[0]))renderRoute();
 }
+// Built from what /collaboration already returns: pending invitations, and papers that list you as a collaborator.
+function notices(){
+  if(!session)return [];
+  const invites=model.invitations.map(i=>({
+    id:'invite:'+i.workspace_id+':'+(i.invited_at||''),
+    title:'@'+(i.owner?.login||'Someone')+' invited you to collaborate',
+    detail:i.workspace_name||'Shared workspace',
+  }));
+  const papers=model.workspaces.flatMap(g=>(g.papers||[])
+    .filter(p=>(p.collaborator_ids||[]).map(Number).includes(session.id)&&p.created_by_id!==session.id)
+    .map(p=>({
+      id:'paper:'+g.workspace.id+':'+p.id,
+      title:'You were added to a paper',
+      detail:p.title||'Untitled paper',
+      paperId:p.id,
+      workspaceId:g.workspace.id,
+    })));
+  return [...invites,...papers];
+}
 function publish(){
+  setSharedNotices(session?.id??null,notices());
   setSharedPapers(model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({...p,workspace_id:g.workspace.id}))));
 }
 let selectedId=null;
@@ -494,6 +514,7 @@ async function init(){
     if(paperId)location.hash='#shared/paper/'+encodeURIComponent(paperId);
   });
   bus.addEventListener('render-shared',renderRoute);
+  bus.addEventListener('refresh-notices',load);
   bus.addEventListener('signed-in',async()=>{
     await load();
     renderRoute();

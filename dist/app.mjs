@@ -1,6 +1,6 @@
 import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
 import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
-import {sharedPapers,bus as sharedBus} from './store.mjs';
+import {sharedPapers,sharedNotices,bus as sharedBus} from './store.mjs';
 import {mergePapers,MAX_SYNC_PAPERS} from './sync.mjs';
 import {venueWebsiteUrl,venueWebsiteKey,suggestVenueName} from './venue-website.mjs';
 
@@ -9,6 +9,7 @@ const icons = {
  venues:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8m-8 4h5"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
  papers:'<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7M8 14h8m-8 3h5"/>',
+ bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
  shared:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.3c1.8.8 3 2.6 3 4.7"/>',
  star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>', moon:'<path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/>',
@@ -110,6 +111,43 @@ function authControl() {
   }
   return mark('','Sign in with GitHub','btn auth-login',action('github-login'));
 }
+// Which notifications this browser has already shown, kept per GitHub account.
+const seenKey = () => `venue-compass.notices-seen.${auth.user.id}`;
+function seenNotices() {
+  try { const list=JSON.parse(localStorage.getItem(seenKey())); return new Set(Array.isArray(list)?list:[]); }
+  catch { return new Set(); }
+}
+function myNotices() {
+  const {userId,items}=sharedNotices();
+  return auth.status==='authenticated' && auth.user?.id===userId ? items : [];
+}
+function bellControl() {
+  if (auth.status!=='authenticated' || !auth.user) return '';
+  const seen=seenNotices();
+  const unread=myNotices().filter(n=>!seen.has(n.id)).length;
+  const label=unread?`Notifications, ${unread} unread`:'Notifications';
+  return `<button type="button" class="icon-btn notice-bell" ${action('notifications')} aria-label="${label}" title="${label}">${icon('bell')}${unread?`<span class="notice-count">${unread>9?'9+':unread}</span>`:''}</button>`;
+}
+let openNotices=new Set();
+function showNotices() {
+  const items=myNotices();
+  const seen=seenNotices();
+  for (const n of items) if (!seen.has(n.id)) openNotices.add(n.id);
+  modal('Notifications', `<div class="notice-list">${items.length?items.map(n=>`<button type="button" class="notice-row" ${action('notice',n.id)}><span><strong>${esc(n.title)}</strong><small>${esc(n.detail)}</small></span>${openNotices.has(n.id)?'<span class="badge success">New</span>':''}</button>`).join(''):'<p class="muted">No notifications.</p>'}</div>`);
+  try { localStorage.setItem(seenKey(),JSON.stringify(items.map(n=>n.id))); } catch {}
+  updateBell();
+}
+function updateBell() {
+  const bell=$('.notice-bell');
+  if (bell) bell.outerHTML=bellControl();
+}
+function openNotice(id) {
+  const notice=myNotices().find(n=>n.id===id);
+  if (!notice) return;
+  $('#dialog').close();
+  if (notice.paperId) sharedBus.dispatchEvent(new CustomEvent('open-paper',{detail:{paperId:notice.paperId,workspaceId:notice.workspaceId}}));
+  else location.hash='#shared';
+}
 async function loadAuth({silent=false}={}) {
   try {
     const response = await fetch(`${authBase}/session`,{credentials:'include',headers:{Accept:'application/json'}});
@@ -197,7 +235,7 @@ function header() {
     <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:''}</a>`).join('')}</div>
     <div class="nav-group secondary"><div class="nav-label">PREFERENCES</div>${mark('settings','Data & settings','nav-item',action('settings'))}</div>
     <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>${syncOwned()?'Synced to your GitHub account':'Papers stay in this browser'}</small></div></div>`;
-  $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${authControl()}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
+  $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${bellControl()}${authControl()}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
 }
 const metric = (glyph,value,label,text,color) => `<div class="metric panel"><span class="metric-icon ${color}">${icon(glyph)}</span><div class="metric-value">${esc(value)}</div><strong>${esc(label)}</strong><small>${esc(text)}</small></div>`;
 const empty = (glyph,title,copy,buttons='') => `<div class="empty"><span class="empty-icon">${icon(glyph)}</span><strong>${esc(title)}</strong><p>${esc(copy)}</p>${buttons}</div>`;
@@ -720,6 +758,8 @@ document.addEventListener('click',event=>{
   switch (key) {
     case 'menu': $('#sidebar').classList.toggle('mobile-open'); break;
     case 'close': $('#dialog').close(); break;
+    case 'notifications': openNotices=new Set(); showNotices(); sharedBus.dispatchEvent(new Event('refresh-notices')); break;
+    case 'notice': openNotice(id); break;
     case 'theme':
       if (persist({...state,theme:state.theme==='dark'?'light':'dark'})) {
         render();
@@ -940,6 +980,11 @@ window.addEventListener('hashchange',()=>{
 });
 let ready=false;
 sharedBus.addEventListener('change',()=>{ if (ready) render(); });
+sharedBus.addEventListener('notices',()=>{
+  if (!ready) return;
+  updateBell();
+  if ($('#dialog').open && $('#dialog .notice-list')) showNotices();
+});
 sharedBus.addEventListener('github-login',()=>startGitHubLogin());
 await Promise.all([
   (async()=>{try { const r=await fetch('./acceptance-stats.json'); if (r.ok) acceptance=await r.json(); } catch {}})(),
