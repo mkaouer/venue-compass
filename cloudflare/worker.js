@@ -83,7 +83,11 @@ export default {
         const name=escapeHtml(result.session.user.name||result.session.user.login);
         const login=escapeHtml(result.session.user.login);
         const avatar=escapeHtml(result.session.user.avatar_url||'');
-        const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Venue Compass</title><style>body{font-family:system-ui,sans-serif;margin:0;background:#f5f7f4;color:#162018;min-height:100vh;display:grid;place-items:center}.card{background:white;padding:32px;border-radius:18px;box-shadow:0 14px 50px rgba(0,0,0,.08);max-width:420px;text-align:center}img{width:72px;height:72px;border-radius:50%}p{color:#5e685f}</style></head><body><main class="card">'+(avatar?'<img src="'+avatar+'" alt="">':'')+'<h1>Signed in successfully</h1><p>Welcome, '+name+' (<strong>@'+login+'</strong>).</p><p>Venue Compass authentication is working.</p></main></body></html>';
+        // Without a popup, this page replaces the app, so send the user back to it.
+        const appUrl=env.APP_URL?escapeHtml(new URL(env.APP_URL).href):'';
+        const refresh=appUrl?'<meta http-equiv="refresh" content="3;url='+appUrl+'">':'';
+        const back=appUrl?'<p><a href="'+appUrl+'">Return to Venue Compass</a></p>':'';
+        const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+refresh+'<title>Venue Compass</title><style>body{font-family:system-ui,sans-serif;margin:0;background:#f5f7f4;color:#162018;min-height:100vh;display:grid;place-items:center}.card{background:white;padding:32px;border-radius:18px;box-shadow:0 14px 50px rgba(0,0,0,.08);max-width:420px;text-align:center}img{width:72px;height:72px;border-radius:50%}p{color:#5e685f}</style></head><body><main class="card">'+(avatar?'<img src="'+avatar+'" alt="">':'')+'<h1>Signed in successfully</h1><p>Welcome, '+name+' (<strong>@'+login+'</strong>).</p>'+back+'</main></body></html>';
         return new Response(html,{headers:{'Content-Type':'text/html; charset=UTF-8',...securityHeaders()}});
       }
 
