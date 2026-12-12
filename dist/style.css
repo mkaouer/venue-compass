@@ -282,11 +282,16 @@ dialog:has(+ #toast.shown) .dialog-head{border-bottom-color:var(--accent)}
  .auth-name{display:none}
  .auth-signout{padding-inline:4px}
  .auth-login{font-size:12px;padding-inline:8px}
- .topbar .btn{padding-inline:8px}
+ .topbar .btn{padding-inline:8px;white-space:nowrap}
+ .topbar{overflow:hidden}
+ .breadcrumb{min-width:0;flex:1 1 auto}
+ .breadcrumb strong,.breadcrumb h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .top-actions{flex:0 0 auto}
+ .topbar .btn.primary svg{display:none}
  #main{padding:14px 11px 24px}
  .hero{min-height:0}
  .hero-content{padding:22px 15px;width:100%}
- .hero-art{inset:0 -28% 0 42%;opacity:.52;pointer-events:none}
+ .hero-art{display:none}
  .decor-card{display:none}
  .hero p{max-width:245px}
  .hero-actions{margin-top:15px}
@@ -353,3 +358,4 @@ dialog:has(+ #toast.shown) .dialog-head{border-bottom-color:var(--accent)}
 .nav-item svg{flex:none}
 .acceptance-row{display:grid;grid-template-columns:44px minmax(60px,1fr) 52px 110px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.acceptance-row .progress{display:block;margin:0}.acceptance-row small{text-align:right}@media(max-width:520px){.acceptance-row{grid-template-columns:40px 1fr 48px}.acceptance-row small{display:none}}
 .overleaf-source textarea{display:block;width:100%;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+@media(max-width:420px){.breadcrumb>strong,.breadcrumb>h2,.breadcrumb>b{display:none}}
