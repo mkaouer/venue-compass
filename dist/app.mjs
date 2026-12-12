@@ -441,6 +441,8 @@ async function readGitHubTex(repo) {
   catch { throw new Error('The GitHub repository could not be reached. Paste your LaTeX instead.'); }
   const body = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(body.error || 'The repository could not be read.');
+  // An older service ignores the branch and reads the default one, which would import the wrong files.
+  if (repo.ref && body.ref !== repo.ref) throw new Error('The Venue Compass service has not been updated to read branches yet. Remove the branch to use the default one, or paste your LaTeX.');
   const texts = (Array.isArray(body.files)?body.files:[]).map(f=>String(f.text||'')).filter(Boolean);
   if (!texts.length) throw new Error('No readable .tex files were found in that repository.');
   return texts;

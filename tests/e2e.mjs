@@ -52,7 +52,7 @@ async function mockWorker(page) {
     if (path.startsWith('/shared-papers/') && path.endsWith('/activity')) return reply(200, {activity: []});
     if (path.startsWith('/shared-papers/') && req.method() === 'PUT') { const {paper} = JSON.parse(req.postData()); service.collab.papers = service.collab.papers.map(x => x.id === paper.id ? paper : x); return reply(200, {paper}); }
     if (path.startsWith('/collaborators/') && req.method() === 'PATCH') { const {action} = JSON.parse(req.postData()); service.patches.push(action); service.collab.invitations = []; return reply(200, {ok: true}); }
-    if (path === '/github/tex') { service.texRefs.push(new URL(req.url()).searchParams.get('ref')); return reply(200, {repo: 'o/r', files: service.repoFiles}); }
+    if (path === '/github/tex') { const ref = new URL(req.url()).searchParams.get('ref'); service.texRefs.push(ref); return reply(200, service.oldWorker ? {repo: 'o/r', files: service.repoFiles} : {repo: 'o/r', ref: ref || 'main', files: service.repoFiles}); }
     return reply(404, {error: 'not mocked'});
   });
 }
@@ -189,6 +189,20 @@ try {
       expect(github === c.saved, `${c.link} + "${c.branch}": saved link "${github}"`);
       assertClean(page); await page.context().close();
     }
+  });
+
+  await check('A service that ignores the branch is detected instead of importing the wrong files', async () => {
+    signIn(1);
+    service.oldWorker = true;
+    try {
+      const page = await newPage();
+      await openImportDialog(page);
+      await page.fill('#dialog input[name=github]', 'https://github.com/o/r/tree/manuscript');
+      await submitDialogForm(page);
+      const error = await page.evaluate(() => document.querySelector('#dialog .form-error')?.textContent || '');
+      expect(/not been updated to read branches/.test(error), `message was "${error}"`);
+      await page.context().close();
+    } finally { service.oldWorker = false; }
   });
 
   await check('A branch name with a space or ".." is rejected before anything is sent', async () => {
