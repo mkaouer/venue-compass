@@ -76,7 +76,8 @@ Venue Compass uses different ranking systems for conferences and journals:
 
 - **Conferences** use the existing CORE rank field (A*, A, B, C, or Unranked).
 - **Journals and journal special issues** use SCImago Journal Rank quartiles (Q1–Q4), with the SJR value and source year stored alongside the quartile.
-- The venue directory's **Rank** filter contains both CORE and SCImago choices so the systems are not conflated.
+- The venue directory's **Rank** filter contains both CORE and SCImago choices so the systems are not conflated. Once a **Type** is chosen it offers only the matching system (CORE for conferences and workshops, SCImago for journals and special issues), plus Unranked.
+- Journals link to their home page. Special issues keep their own call for papers and also carry the parent journal's home page (copied by the importer), so cards show **Journal** and **CFP** links and the detail view shows both.
 - Journal special issues inherit SCImago metadata from their parent journal when the parent can be identified from the catalog entry. The SE Deadlines importer does the same for the `sed-*` special issues it regenerates (matched by acronym, for example IST-ISA to IST), so re-running it keeps their ranking.
 - When recommending venues for a paper, a SCImago quartile ranks like the matching CORE grade (Q1 like A*, Q2 like A, Q3 like B, Q4 like C), so journals and conferences are ordered together after deadline.
 - Ranking metadata is year-specific and should be refreshed as SCImago releases new annual data.
