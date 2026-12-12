@@ -225,7 +225,7 @@ function dashboard() {
   <section class="panel deadlines">${panelTitle('Upcoming deadlines','Next dates from your starred venues.',nav('venues','View venues','text-btn'))}
   ${events.length?events.slice(0,4).map(venueRow).join(''):empty('star','No upcoming starred dates','Star venues in the tracker to follow their deadlines.')}</section>
   <section class="panel submissions">${panelTitle('Submission plan','Targets and progress for your papers.',nav('papers','View papers','text-btn'))}
-  ${plans.length?plans.slice(0,4).map(paperRow).join(''):empty('papers','No papers yet','Add a paper and give it a first-choice venue and backups.',`<div class="button-row centered">${mark('plus','Add a paper','btn',action('new-paper'))}${mark('','Try a sample','text-btn',action('sample'))}</div>`)}</section></div>${timeline(plans)}`;
+  ${plans.length?plans.slice(0,4).map(paperRow).join(''):empty('papers','No papers yet','Import a paper from Overleaf and give it a first-choice venue and backups.',`<div class="button-row centered">${mark('down','Import paper','btn primary',action('import-overleaf'))}${mark('','Try a sample','text-btn',action('sample'))}</div>`)}</section></div>${timeline(plans)}`;
 }
 function pageHead(kicker,title,desc,buttons='') {
   return `<div class="page-head"><div><div class="eyebrow"><span></span> ${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(desc)}</p></div><div class="button-row">${buttons}</div></div>`;
