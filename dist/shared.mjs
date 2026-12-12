@@ -1,4 +1,5 @@
 import {STAGES} from './model.mjs';
+import {setSharedPapers,bus} from './store.mjs';
 const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
 const DATA_KEY='venue-compass.v1';
 let session=null;
@@ -29,13 +30,18 @@ async function api(path,options={}){
 async function load(){
   try{
     const s=await api('/session');
-    if(!s.authenticated){session=null;return;}
+    if(!s.authenticated){session=null;model={workspaces:[]};publish();return;}
     session=s.user;
     const data=await api('/collaboration');
     model={workspaces:data.workspaces||[]};
   }catch{
     session=null;
+    model={workspaces:[]};
   }
+  publish();
+}
+function publish(){
+  setSharedPapers(model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({...p,workspace_id:g.workspace.id}))));
 }
 let selectedId=null;
 function current(){
@@ -319,6 +325,20 @@ function ensureNav(){
 }
 async function init(){
   try{venues=await fetch('./venues.json').then(r=>r.ok?r.json():[]);}catch{venues=[];}
+  try{
+    const overrides=JSON.parse(localStorage.getItem(DATA_KEY)||'{}').overrides||{};
+    const merged=new Map(venues.map(v=>[v.id,v]));
+    for(const [id,v] of Object.entries(overrides))merged.set(id,v);
+    venues=[...merged.values()];
+  }catch{}
+  bus.addEventListener('open-paper',e=>{
+    const {paperId,workspaceId}=e.detail||{};
+    const groups=model.workspaces.filter(g=>!workspaceId||g.workspace.id===workspaceId);
+    for(const g of groups){
+      const paper=(g.papers||[]).find(x=>x.id===paperId);
+      if(paper){openPaperForm(paper,g.workspace.id);return;}
+    }
+  });
   await load();
   ensureNav();
   const sidebar=q('#sidebar');

@@ -1,5 +1,6 @@
 import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
 import {overleafProjectUrl,readOverleafSource} from './overleaf.mjs';
+import {sharedPapers,bus as sharedBus} from './store.mjs';
 import {venueWebsiteUrl,venueWebsiteKey,suggestVenueName} from './venue-website.mjs';
 
 const icons = {
@@ -180,7 +181,7 @@ function venueRow(e) {
 }
 function planned() {
   const venues = db();
-  return state.papers.map(paper=>({paper,plan:paperPlan(paper,venues,now())}));
+  return [...state.papers,...sharedPapers()].map(paper=>({paper,plan:paperPlan(paper,venues,now())}));
 }
 function conflicts(plans) {
   const groups = new Map();
@@ -196,7 +197,7 @@ function conflicts(plans) {
 }
 function paperRow({paper,plan}) {
   const risk = paperRisk(paper,plan?.target,now());
-  return `<button type="button" class="plan-row" ${action('paper',paper.id)}><span class="paper-glyph">${icon('papers')}</span><span class="deadline-name"><strong>${esc(paper.title)}</strong><small>${esc(plan?.venue.name || paper.status)}${plan?.target?' · '+esc(labelEvent(plan.target)):plan?.venue.rolling?' · Rolling submissions':''}</small><span class="progress"><span style="width:${Number(paper.progress)}%"></span></span></span><span class="plan-state">${counter(plan?.target,true)}${risk?badge(risk,risk==='On track'?'success':'warm'):badge(paper.status)}</span></button>`;
+  return `<button type="button" class="plan-row" ${action('paper',paper.id)}><span class="paper-glyph">${icon('papers')}</span><span class="deadline-name"><strong>${esc(paper.title)}</strong><small>${esc(plan?.venue.name || paper.status)}${plan?.target?' · '+esc(labelEvent(plan.target)):plan?.venue.rolling?' · Rolling submissions':''}</small><span class="progress"><span style="width:${Number(paper.progress)}%"></span></span></span><span class="plan-state">${paper.shared?badge('Shared'):''}${counter(plan?.target,true)}${risk?badge(risk,risk==='On track'?'success':'warm'):badge(paper.status)}</span></button>`;
 }
 function timeline(plans) {
   const lanes = plans.filter(p=>p.plan?.target);
@@ -281,8 +282,9 @@ function calendarView() {
 }
 function papersView() {
   const plans = planned();
+  const mine = plans.filter(x=>!x.paper.shared);
   return pageHead('PRIVATE WORKSPACE','My papers','Track manuscripts, rank candidate venues, and review submission history.',mark('down','Import from Overleaf','btn primary',action('import-overleaf'))+mark('down','Export backup','btn',action('export-backup'))) + conflicts(plans) +
-    (plans.length?`<div class="paper-grid">${plans.map(x=>`<section class="panel paper-card"><div class="venue-badges">${badge(x.paper.status,'success')}${badge(x.paper.type)}${x.paper.sample?badge('Sample'):''}</div><div class="paper-card-row">${paperRow(x)}</div><div class="paper-card-foot"><span>${esc(x.paper.candidates.length)} candidate${x.paper.candidates.length===1?'':'s'} · ${esc(x.paper.progress)}% complete</span><div class="button-row">${link(x.paper.overleaf,'Open in Overleaf','text-btn')}${mark('edit','Edit','text-btn',action('edit-paper',x.paper.id))}</div></div></section>`).join('')}</div>`:
+    (mine.length?`<div class="paper-grid">${mine.map(x=>`<section class="panel paper-card"><div class="venue-badges">${badge(x.paper.status,'success')}${badge(x.paper.type)}${x.paper.sample?badge('Sample'):''}</div><div class="paper-card-row">${paperRow(x)}</div><div class="paper-card-foot"><span>${esc(x.paper.candidates.length)} candidate${x.paper.candidates.length===1?'':'s'} · ${esc(x.paper.progress)}% complete</span><div class="button-row">${link(x.paper.overleaf,'Open in Overleaf','text-btn')}${mark('edit','Edit','text-btn',action('edit-paper',x.paper.id))}</div></div></section>`).join('')}</div>`:
     `<section class="panel">${empty('papers','No papers yet','Create your first paper or try an example. Paper data stays on this browser.',`<div class="button-row centered">${mark('plus','Add a paper','btn primary',action('new-paper'))}${mark('','Try a sample','btn',action('sample'))}</div>`)}</section>`) + timeline(plans);
 }
 function render() {
@@ -582,7 +584,7 @@ document.addEventListener('click',event=>{
     }
     case 'new-paper': paperForm(); break;
     case 'import-overleaf': overleafImportForm(); break;
-    case 'paper': if (paper) paperDetail(paper); break;
+    case 'paper': if (paper) paperDetail(paper); else if (id) sharedBus.dispatchEvent(new CustomEvent('open-paper',{detail:{paperId:id,workspaceId:sharedPapers().find(x=>x.id===id)?.workspace_id}})); break;
     case 'edit-paper': if (paper) paperForm(paper); break;
     case 'rank-paper': if (paper) candidateForm(paper); break;
     case 'log-paper': if (paper) historyForm(paper); break;
@@ -737,6 +739,8 @@ window.addEventListener('hashchange',()=>{
   render();
   window.scrollTo(0,0);
 });
+let ready=false;
+sharedBus.addEventListener('change',()=>{ if (ready) render(); });
 await Promise.all([
   (async()=>{try {
     const response=await fetch('./venues.json');
@@ -745,5 +749,6 @@ await Promise.all([
   } catch { catalogError=true; }})(),
   loadAuth({silent:true})
 ]);
+ready=true;
 render();
 setInterval(tick,10000);
