@@ -1,0 +1,604 @@
+{
+ "ICSE": [
+  {
+   "year": 1995,
+   "submissions": 155,
+   "accepted": 28,
+   "rate": 18.1
+  },
+  {
+   "year": 1996,
+   "submissions": 213,
+   "accepted": 52,
+   "rate": 24.4
+  },
+  {
+   "year": 1997,
+   "submissions": 219,
+   "accepted": 50,
+   "rate": 22.8
+  },
+  {
+   "year": 1998,
+   "submissions": 209,
+   "accepted": 41,
+   "rate": 19.6
+  },
+  {
+   "year": 1999,
+   "submissions": 269,
+   "accepted": 50,
+   "rate": 18.6
+  },
+  {
+   "year": 2000,
+   "submissions": 335,
+   "accepted": 49,
+   "rate": 14.6
+  },
+  {
+   "year": 2001,
+   "submissions": 268,
+   "accepted": 47,
+   "rate": 17.5
+  },
+  {
+   "year": 2002,
+   "submissions": 303,
+   "accepted": 48,
+   "rate": 15.8
+  },
+  {
+   "year": 2003,
+   "submissions": 324,
+   "accepted": 42,
+   "rate": 13
+  },
+  {
+   "year": 2004,
+   "submissions": 436,
+   "accepted": 58,
+   "rate": 13.3
+  },
+  {
+   "year": 2005,
+   "submissions": 313,
+   "accepted": 44,
+   "rate": 14.1
+  },
+  {
+   "year": 2006,
+   "submissions": 395,
+   "accepted": 36,
+   "rate": 9.1
+  },
+  {
+   "year": 2007,
+   "submissions": 334,
+   "accepted": 49,
+   "rate": 14.7
+  },
+  {
+   "year": 2008,
+   "submissions": 371,
+   "accepted": 56,
+   "rate": 15.1
+  },
+  {
+   "year": 2009,
+   "submissions": 405,
+   "accepted": 50,
+   "rate": 12.3
+  },
+  {
+   "year": 2010,
+   "submissions": 380,
+   "accepted": 52,
+   "rate": 13.7
+  },
+  {
+   "year": 2011,
+   "submissions": 441,
+   "accepted": 62,
+   "rate": 14.1
+  },
+  {
+   "year": 2012,
+   "submissions": 408,
+   "accepted": 87,
+   "rate": 21.3
+  },
+  {
+   "year": 2013,
+   "submissions": 461,
+   "accepted": 85,
+   "rate": 18.4
+  },
+  {
+   "year": 2014,
+   "submissions": 496,
+   "accepted": 99,
+   "rate": 20
+  },
+  {
+   "year": 2015,
+   "submissions": 452,
+   "accepted": 84,
+   "rate": 18.6
+  },
+  {
+   "year": 2016,
+   "submissions": 530,
+   "accepted": 101,
+   "rate": 19.1
+  },
+  {
+   "year": 2017,
+   "submissions": 415,
+   "accepted": 68,
+   "rate": 16.4
+  },
+  {
+   "year": 2018,
+   "submissions": 502,
+   "accepted": 105,
+   "rate": 20.9
+  },
+  {
+   "year": 2019,
+   "submissions": 529,
+   "accepted": 109,
+   "rate": 20.6
+  },
+  {
+   "year": 2020,
+   "submissions": 617,
+   "accepted": 129,
+   "rate": 20.9
+  },
+  {
+   "year": 2021,
+   "submissions": 615,
+   "accepted": 138,
+   "rate": 22.4
+  },
+  {
+   "year": 2022,
+   "submissions": 691,
+   "accepted": 197,
+   "rate": 28.5
+  },
+  {
+   "year": 2023,
+   "submissions": 780,
+   "accepted": 207,
+   "rate": 26.5
+  },
+  {
+   "year": 2024,
+   "submissions": 1049,
+   "accepted": 234,
+   "rate": 22.3
+  },
+  {
+   "year": 2025,
+   "submissions": 1150,
+   "accepted": 245,
+   "rate": 21.3
+  },
+  {
+   "year": 2026,
+   "submissions": 1469,
+   "accepted": 321,
+   "rate": 21.9
+  }
+ ],
+ "FSE": [
+  {
+   "year": 2011,
+   "submissions": 203,
+   "accepted": 34,
+   "rate": 16.7
+  },
+  {
+   "year": 2012,
+   "submissions": 201,
+   "accepted": 35,
+   "rate": 17.4
+  },
+  {
+   "year": 2013,
+   "submissions": 251,
+   "accepted": 51,
+   "rate": 20.3
+  },
+  {
+   "year": 2014,
+   "submissions": 273,
+   "accepted": 61,
+   "rate": 22.3
+  },
+  {
+   "year": 2015,
+   "submissions": 291,
+   "accepted": 74,
+   "rate": 25.4
+  },
+  {
+   "year": 2016,
+   "submissions": 266,
+   "accepted": 74,
+   "rate": 27.8
+  },
+  {
+   "year": 2017,
+   "submissions": 295,
+   "accepted": 72,
+   "rate": 24.4
+  },
+  {
+   "year": 2018,
+   "submissions": 295,
+   "accepted": 61,
+   "rate": 20.7
+  },
+  {
+   "year": 2019,
+   "submissions": 303,
+   "accepted": 74,
+   "rate": 24.4
+  },
+  {
+   "year": 2020,
+   "submissions": 360,
+   "accepted": 101,
+   "rate": 28.1
+  },
+  {
+   "year": 2021,
+   "submissions": 407,
+   "accepted": 97,
+   "rate": 23.8
+  },
+  {
+   "year": 2022,
+   "submissions": 449,
+   "accepted": 99,
+   "rate": 22
+  },
+  {
+   "year": 2023,
+   "submissions": 465,
+   "accepted": 127,
+   "rate": 27.3
+  },
+  {
+   "year": 2024,
+   "submissions": 474,
+   "accepted": 121,
+   "rate": 25.5
+  },
+  {
+   "year": 2025,
+   "submissions": 515,
+   "accepted": 135,
+   "rate": 26.2
+  }
+ ],
+ "ASE": [
+  {
+   "year": 1997,
+   "submissions": 108,
+   "accepted": 32,
+   "rate": 29.6
+  },
+  {
+   "year": 1998,
+   "submissions": 150,
+   "accepted": 24,
+   "rate": 16
+  },
+  {
+   "year": 1999,
+   "submissions": 123,
+   "accepted": 25,
+   "rate": 20.3
+  },
+  {
+   "year": 2000,
+   "submissions": 100,
+   "accepted": 23,
+   "rate": 23
+  },
+  {
+   "year": 2001,
+   "submissions": 164,
+   "accepted": 32,
+   "rate": 19.5
+  },
+  {
+   "year": 2002,
+   "submissions": 94,
+   "accepted": 19,
+   "rate": 20.2
+  },
+  {
+   "year": 2004,
+   "submissions": 183,
+   "accepted": 25,
+   "rate": 13.7
+  },
+  {
+   "year": 2005,
+   "submissions": 291,
+   "accepted": 28,
+   "rate": 9.6
+  },
+  {
+   "year": 2006,
+   "submissions": 121,
+   "accepted": 22,
+   "rate": 18.2
+  },
+  {
+   "year": 2007,
+   "submissions": 312,
+   "accepted": 37,
+   "rate": 11.9
+  },
+  {
+   "year": 2008,
+   "submissions": 280,
+   "accepted": 34,
+   "rate": 12.1
+  },
+  {
+   "year": 2009,
+   "submissions": 220,
+   "accepted": 38,
+   "rate": 17.3
+  },
+  {
+   "year": 2010,
+   "submissions": 190,
+   "accepted": 33,
+   "rate": 17.4
+  },
+  {
+   "year": 2011,
+   "submissions": 252,
+   "accepted": 37,
+   "rate": 14.7
+  },
+  {
+   "year": 2012,
+   "submissions": 138,
+   "accepted": 21,
+   "rate": 15.2
+  },
+  {
+   "year": 2013,
+   "submissions": 254,
+   "accepted": 43,
+   "rate": 16.9
+  },
+  {
+   "year": 2014,
+   "submissions": 276,
+   "accepted": 50,
+   "rate": 18.1
+  },
+  {
+   "year": 2015,
+   "submissions": 289,
+   "accepted": 55,
+   "rate": 19
+  },
+  {
+   "year": 2016,
+   "submissions": 284,
+   "accepted": 53,
+   "rate": 18.7
+  },
+  {
+   "year": 2017,
+   "submissions": 367,
+   "accepted": 88,
+   "rate": 24
+  },
+  {
+   "year": 2018,
+   "submissions": 386,
+   "accepted": 64,
+   "rate": 16.6
+  },
+  {
+   "year": 2019,
+   "submissions": 448,
+   "accepted": 91,
+   "rate": 20.3
+  },
+  {
+   "year": 2020,
+   "submissions": 395,
+   "accepted": 88,
+   "rate": 22.3
+  },
+  {
+   "year": 2021,
+   "submissions": 440,
+   "accepted": 120,
+   "rate": 27.3
+  },
+  {
+   "year": 2022,
+   "submissions": 531,
+   "accepted": 116,
+   "rate": 21.8
+  },
+  {
+   "year": 2023,
+   "submissions": 633,
+   "accepted": 134,
+   "rate": 21.2
+  },
+  {
+   "year": 2024,
+   "submissions": 587,
+   "accepted": 155,
+   "rate": 26.4
+  },
+  {
+   "year": 2025,
+   "submissions": 1181,
+   "accepted": 246,
+   "rate": 20.8
+  }
+ ],
+ "ISSTA": [
+  {
+   "year": 1994,
+   "submissions": 69,
+   "accepted": 16,
+   "rate": 23.2
+  },
+  {
+   "year": 1998,
+   "submissions": 47,
+   "accepted": 16,
+   "rate": 34
+  },
+  {
+   "year": 2002,
+   "submissions": 97,
+   "accepted": 26,
+   "rate": 26.8
+  },
+  {
+   "year": 2004,
+   "submissions": 93,
+   "accepted": 26,
+   "rate": 28
+  },
+  {
+   "year": 2006,
+   "submissions": 84,
+   "accepted": 22,
+   "rate": 26.2
+  },
+  {
+   "year": 2007,
+   "submissions": 101,
+   "accepted": 22,
+   "rate": 21.8
+  },
+  {
+   "year": 2008,
+   "submissions": 101,
+   "accepted": 26,
+   "rate": 25.7
+  },
+  {
+   "year": 2009,
+   "submissions": 93,
+   "accepted": 25,
+   "rate": 26.9
+  },
+  {
+   "year": 2010,
+   "submissions": 100,
+   "accepted": 23,
+   "rate": 23
+  },
+  {
+   "year": 2011,
+   "submissions": 121,
+   "accepted": 35,
+   "rate": 28.9
+  },
+  {
+   "year": 2012,
+   "submissions": 108,
+   "accepted": 31,
+   "rate": 28.7
+  },
+  {
+   "year": 2013,
+   "submissions": 124,
+   "accepted": 32,
+   "rate": 25.8
+  },
+  {
+   "year": 2014,
+   "submissions": 128,
+   "accepted": 36,
+   "rate": 28.1
+  },
+  {
+   "year": 2015,
+   "submissions": 119,
+   "accepted": 33,
+   "rate": 27.7
+  },
+  {
+   "year": 2016,
+   "submissions": 147,
+   "accepted": 37,
+   "rate": 25.2
+  },
+  {
+   "year": 2017,
+   "submissions": 118,
+   "accepted": 31,
+   "rate": 26.3
+  },
+  {
+   "year": 2018,
+   "submissions": 132,
+   "accepted": 31,
+   "rate": 23.5
+  },
+  {
+   "year": 2019,
+   "submissions": 142,
+   "accepted": 32,
+   "rate": 22.5
+  },
+  {
+   "year": 2020,
+   "submissions": 162,
+   "accepted": 43,
+   "rate": 26.5
+  },
+  {
+   "year": 2021,
+   "submissions": 233,
+   "accepted": 51,
+   "rate": 21.9
+  },
+  {
+   "year": 2022,
+   "submissions": 250,
+   "accepted": 61,
+   "rate": 24.4
+  },
+  {
+   "year": 2023,
+   "submissions": 406,
+   "accepted": 117,
+   "rate": 28.8
+  },
+  {
+   "year": 2024,
+   "submissions": 694,
+   "accepted": 143,
+   "rate": 20.6
+  },
+  {
+   "year": 2025,
+   "submissions": 550,
+   "accepted": 107,
+   "rate": 19.5
+  }
+ ]
+}

@@ -43,6 +43,7 @@ const defaults = {papers:[], overrides:{}, stars:['issta27','ease27','fse-demo27
 let state = structuredClone(defaults);
 try { Object.assign(state,JSON.parse(localStorage.getItem(dataKey) || '{}')); } catch {}
 let seed = [];
+let acceptance = {};
 let catalogError = false;
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const monthFmt = new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'});
@@ -317,6 +318,16 @@ function googleLink(e) {
   const params = new URLSearchParams({action:'TEMPLATE',text:titleEvent(e),dates,details:[e.venue.cfp,e.item.time?'':'Confirm the exact cutoff with the CFP.'].filter(Boolean).join('\n')});
   return link('https://calendar.google.com/calendar/render?'+params,'Add to Google Calendar','text-btn');
 }
+function acceptanceSection(v) {
+  const rows = /research/i.test(v.track) ? (acceptance[String(v.name).split(/[ -]/)[0].toUpperCase()] || []) : [];
+  const years = rows.filter(r=>r.year<=new Date().getFullYear()).sort((a,b)=>b.year-a.year).slice(0,8);
+  if (!years.length) return '';
+  const top = Math.max(...years.map(r=>r.rate));
+  const recent = years.slice(0,5), average = recent.reduce((sum,r)=>sum+r.rate,0)/recent.length;
+  return `<section class="detail-section"><h3>Acceptance history</h3><p class="muted">Main research track. Average of the last ${recent.length} years: ${average.toFixed(1)}%.</p>
+    ${years.map(r=>`<div class="acceptance-row"><strong>${r.year}</strong><span class="progress"><span style="width:${(r.rate/top*100).toFixed(0)}%"></span></span><strong>${r.rate.toFixed(1)}%</strong><small>${r.accepted.toLocaleString()} of ${r.submissions.toLocaleString()}</small></div>`).join('')}
+    <p class="muted">Data from SE Deadlines (se-deadlines.github.io), which draws on csconferences by Emery Berger. Counts may include or exclude some papers depending on the source, so treat them as a guide.</p></section>`;
+}
 function venueDetail(v) {
   const favored = state.stars.includes(v.id);
   const events=allEvents(v);
@@ -325,6 +336,7 @@ function venueDetail(v) {
     <div class="button-row source-links">${link(v.cfp,'Call for papers','text-btn')}${link(v.submission,'Submission portal','text-btn')}${link(v.website,'Venue website','text-btn')}</div>
     ${detailsList([['Location',v.location],['Event dates',v.event],['Co-location',v.colocation],['Page limit / format',v.format||v.pages],['Review model',v.review],['Paper types',v.types.join(', ')]])}
     ${v.notes?`<p class="detail-notes">${esc(v.notes)}</p>`:''}<div class="tags">${v.tags.map(t=>badge(t)).join('')}</div>
+    ${acceptanceSection(v)}
     ${v.rounds.length?v.rounds.map((round,i)=>{
       const roundEvents=events.filter(e=>e.roundIndex===i);
       const shown=filters.past||current==='dashboard'||current==='papers'?roundEvents:roundEvents.filter(e=>e.ts>now());
@@ -744,6 +756,7 @@ window.addEventListener('hashchange',()=>{
 let ready=false;
 sharedBus.addEventListener('change',()=>{ if (ready) render(); });
 await Promise.all([
+  (async()=>{try { const r=await fetch('./acceptance-stats.json'); if (r.ok) acceptance=await r.json(); } catch {}})(),
   (async()=>{try {
     const response=await fetch('./venues.json');
     if (!response.ok) throw new Error('Catalog unavailable');
