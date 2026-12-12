@@ -1,0 +1,307 @@
+const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
+const DATA_KEY='venue-compass.v1';
+let session=null;
+let model={workspaces:[]};
+let venues=[];
+
+const q=(s,r=document)=>r.querySelector(s);
+const el=(tag,attrs={},text='')=>{
+  const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){
+    if(k==='class') n.className=v;
+    else if(k==='type') n.type=v;
+    else n.setAttribute(k,v);
+  }
+  if(text) n.textContent=text;
+  return n;
+};
+async function api(path,options={}){
+  const r=await fetch(AUTH+path,{
+    credentials:'include',
+    ...options,
+    headers:{Accept:'application/json','Content-Type':'application/json',...(options.headers||{})}
+  });
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error||'Shared workspace request failed.');
+  return data;
+}
+async function load(){
+  try{
+    const s=await api('/session');
+    if(!s.authenticated){session=null;return;}
+    session=s.user;
+    const data=await api('/collaboration');
+    model={workspaces:data.workspaces||[]};
+  }catch{
+    session=null;
+  }
+}
+function owned(){
+  return model.workspaces.find(x=>x.workspace&&x.workspace.owner&&session&&x.workspace.owner.id===session.id)||model.workspaces[0]||null;
+}
+function allShared(){
+  return model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({paper:p,group:g})));
+}
+function privatePapers(){
+  try{return JSON.parse(localStorage.getItem(DATA_KEY)||'{}').papers||[];}catch{return [];}
+}
+function dialog(){
+  let d=q('#shared-dialog');
+  if(!d){
+    d=el('dialog',{id:'shared-dialog',class:'shared-dialog'});
+    document.body.appendChild(d);
+  }
+  return d;
+}
+function openShell(title,subtitle=''){
+  const d=dialog();
+  d.replaceChildren();
+  const head=el('div',{class:'shared-dialog-head'});
+  const copy=el('div');
+  copy.append(el('h2',{},title));
+  if(subtitle) copy.append(el('p',{},subtitle));
+  const close=el('button',{type:'button',class:'icon-btn','aria-label':'Close'},'×');
+  close.addEventListener('click',()=>d.close());
+  head.append(copy,close);
+  d.append(head,el('div',{class:'shared-dialog-body'}));
+  if(!d.open)d.showModal();
+  return q('.shared-dialog-body',d);
+}
+function button(label,primary=false){
+  return el('button',{type:'button',class:primary?'btn primary':'btn'},label);
+}
+function field(label,name,value='',type='text'){
+  const l=el('label');
+  l.append(document.createTextNode(label));
+  const i=el('input',{name,type});
+  i.value=value||'';
+  l.append(i);
+  return {label:l,input:i};
+}
+function memberRow(member,owner){
+  const row=el('div',{class:'member-row'});
+  const left=el('div',{class:'member-person'});
+  if(member.avatar_url){
+    const img=el('img',{src:member.avatar_url,alt:''});
+    left.append(img);
+  }
+  const copy=el('span');
+  copy.append(el('strong',{},member.name||member.login));
+  copy.append(el('small',{},'@'+member.login+(member.role==='owner'?' · owner':'')));
+  left.append(copy);
+  row.append(left);
+  if(owner&&member.role!=='owner'){
+    const remove=el('button',{type:'button',class:'text-btn'},'Remove');
+    remove.addEventListener('click',async()=>{
+      if(!confirm('Remove @'+member.login+' from this shared workspace?'))return;
+      try{
+        await api('/collaborators/'+encodeURIComponent(member.id),{method:'DELETE'});
+        await refreshAndOpen();
+      }catch(e){alert(e.message);}
+    });
+    row.append(remove);
+  }
+  return row;
+}
+function paperCard(item){
+  const p=item.paper;
+  const card=el('section',{class:'panel paper-card shared-card'});
+  const badges=el('div',{class:'venue-badges'});
+  badges.append(el('span',{class:'badge success'},'Shared'));
+  badges.append(el('span',{class:'badge'},p.status||'Idea'));
+  card.append(badges);
+  card.append(el('h3',{},p.title||'Untitled paper'));
+  const meta=el('p',{class:'muted'},(p.authors||'No co-authors listed')+' · '+String(p.progress||0)+'% complete');
+  card.append(meta);
+  if(p.notes)card.append(el('p',{class:'detail-notes'},p.notes));
+  const foot=el('div',{class:'paper-card-foot'});
+  const members=(item.group.workspace.members||[]).map(m=>'@'+m.login).join(', ');
+  foot.append(el('span',{},members));
+  const edit=el('button',{type:'button',class:'text-btn'},'Edit');
+  edit.addEventListener('click',()=>openPaperForm(p,item.group.workspace.id));
+  foot.append(edit);
+  card.append(foot);
+  return card;
+}
+async function refreshAndOpen(){
+  await load();
+  openShared();
+}
+function openShared(){
+  const body=openShell('Shared papers','Common papers and collaborators.');
+  if(!session){
+    body.append(el('p',{class:'muted'},'Sign in with GitHub first, then reopen Shared papers.'));
+    return;
+  }
+  const group=owned();
+  if(!group){
+    body.append(el('p',{class:'muted'},'No shared workspace is available yet.'));
+    return;
+  }
+  const owner=group.workspace.owner&&group.workspace.owner.id===session.id;
+  const actions=el('div',{class:'button-row shared-actions'});
+  const addPaper=button('New shared paper',true);
+  addPaper.addEventListener('click',()=>openPaperForm(null,group.workspace.id));
+  actions.append(addPaper);
+  const share=button('Share one of my papers');
+  share.addEventListener('click',()=>openSharePrivate(group.workspace.id));
+  actions.append(share);
+  if(owner){
+    const add=button('Add collaborator');
+    add.addEventListener('click',()=>openCollaboratorForm());
+    actions.append(add);
+  }
+  body.append(actions);
+  const members=el('section',{class:'shared-section'});
+  members.append(el('h3',{},'Collaborators'));
+  for(const m of group.workspace.members||[]) members.append(memberRow(m,owner));
+  body.append(members);
+  const papers=el('section',{class:'shared-section'});
+  papers.append(el('h3',{},'Shared papers'));
+  const grid=el('div',{class:'paper-grid'});
+  const items=allShared();
+  if(items.length){
+    for(const item of items)grid.append(paperCard(item));
+  }else{
+    grid.append(el('p',{class:'muted'},'No shared papers yet.'));
+  }
+  papers.append(grid);
+  body.append(papers);
+}
+function openCollaboratorForm(){
+  const body=openShell('Add collaborator','Enter the person’s GitHub username.');
+  const form=el('form',{class:'shared-form'});
+  const f=field('GitHub username','login','','text');
+  f.input.required=true;
+  f.input.placeholder='octocat';
+  const submit=el('button',{type:'submit',class:'btn primary'},'Add collaborator');
+  form.append(f.label,submit);
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const login=f.input.value.trim().replace(/^@/,'');
+    if(!login)return;
+    submit.disabled=true;
+    try{
+      await api('/collaborators',{method:'POST',body:JSON.stringify({login})});
+      await refreshAndOpen();
+    }catch(err){alert(err.message);}
+    finally{submit.disabled=false;}
+  });
+  body.append(form);
+}
+function openSharePrivate(workspaceId){
+  const papers=privatePapers();
+  const body=openShell('Share a private paper','Creates a shared copy; your private paper remains in this browser.');
+  if(!papers.length){
+    body.append(el('p',{class:'muted'},'You do not have any private papers to share yet.'));
+    return;
+  }
+  const form=el('form',{class:'shared-form'});
+  const label=el('label');
+  label.append(document.createTextNode('Paper'));
+  const select=el('select',{name:'paper'});
+  for(const p of papers){
+    const o=el('option',{value:p.id},p.title||'Untitled');
+    select.append(o);
+  }
+  label.append(select);
+  const submit=el('button',{type:'submit',class:'btn primary'},'Create shared copy');
+  form.append(label,submit);
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const p=papers.find(x=>x.id===select.value);
+    if(!p)return;
+    const copy=structuredClone(p);
+    copy.id=crypto.randomUUID();
+    copy.shared_from=p.id;
+    submit.disabled=true;
+    try{
+      await api('/shared-papers',{method:'POST',body:JSON.stringify({workspace_id:workspaceId,paper:copy})});
+      await refreshAndOpen();
+    }catch(err){alert(err.message);}
+    finally{submit.disabled=false;}
+  });
+  body.append(form);
+}
+function openPaperForm(existing,workspaceId){
+  const p=existing||{id:'',title:'',description:'',authors:'',tags:[],status:'Idea',type:'Full',progress:0,pages:null,overleaf:'',github:'',data:'',notes:'',milestones:[],candidates:[],history:[]};
+  const body=openShell(existing?'Edit shared paper':'New shared paper','Everyone in the workspace can edit this shared copy.');
+  const form=el('form',{class:'shared-form shared-form-grid'});
+  const title=field('Working title','title',p.title);
+  title.input.required=true;
+  const authors=field('Co-authors','authors',p.authors);
+  const progress=field('Progress (%)','progress',String(p.progress||0),'number');
+  progress.input.min='0';progress.input.max='100';
+  const overleaf=field('Overleaf link','overleaf',p.overleaf||'','url');
+  const notes=el('label');
+  notes.append(document.createTextNode('Notes'));
+  const ta=el('textarea',{name:'notes',rows:'4'});
+  ta.value=p.notes||'';
+  notes.append(ta);
+  const statusLabel=el('label');
+  statusLabel.append(document.createTextNode('Status'));
+  const status=el('select',{name:'status'});
+  for(const s of ['Idea','Writing','Ready','Submitted','Under review','Major revision','Minor revision','Accepted','Rejected']){
+    const o=el('option',{value:s},s); if(s===p.status)o.selected=true; status.append(o);
+  }
+  statusLabel.append(status);
+  const candidateLabel=el('label',{class:'wide'});
+  candidateLabel.append(document.createTextNode('Candidate venues'));
+  const candidate=el('select',{name:'candidates',multiple:'',size:'7'});
+  for(const v of venues){
+    const o=el('option',{value:v.id},[v.name,v.track].filter(Boolean).join(' · '));
+    if((p.candidates||[]).some(c=>c.venue===v.id))o.selected=true;
+    candidate.append(o);
+  }
+  candidateLabel.append(candidate);
+  const actions=el('div',{class:'button-row wide'});
+  if(existing){
+    const del=button('Delete');
+    del.classList.add('danger');
+    del.addEventListener('click',async()=>{
+      if(!confirm('Delete this shared paper for all collaborators?'))return;
+      try{
+        await api('/shared-papers/'+encodeURIComponent(p.id)+'?workspace_id='+encodeURIComponent(workspaceId),{method:'DELETE'});
+        await refreshAndOpen();
+      }catch(err){alert(err.message);}
+    });
+    actions.append(del);
+  }
+  const submit=el('button',{type:'submit',class:'btn primary'},'Save shared paper');
+  actions.append(submit);
+  form.append(title.label,authors.label,statusLabel,progress.label,overleaf.label,notes,candidateLabel,actions);
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const selected=[...candidate.selectedOptions].map(o=>({venue:o.value,round:'',abstractDone:false}));
+    const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),candidates:selected};
+    if(!paper.title)return;
+    submit.disabled=true;
+    try{
+      await api(existing?'/shared-papers/'+encodeURIComponent(paper.id):'/shared-papers',{
+        method:existing?'PUT':'POST',
+        body:JSON.stringify({workspace_id:workspaceId,paper})
+      });
+      await refreshAndOpen();
+    }catch(err){alert(err.message);}
+    finally{submit.disabled=false;}
+  });
+  body.append(form);
+}
+function ensureNav(){
+  const sidebar=q('#sidebar');
+  if(!sidebar||q('[data-shared-nav]',sidebar))return;
+  const papers=[...sidebar.querySelectorAll('a.nav-item')].find(a=>a.getAttribute('href')==='#papers');
+  if(!papers)return;
+  const a=el('a',{href:'#shared',class:'nav-item','data-shared-nav':'1'},'Shared papers');
+  a.addEventListener('click',e=>{e.preventDefault();openShared();});
+  papers.after(a);
+}
+async function init(){
+  try{venues=await fetch('./venues.json').then(r=>r.ok?r.json():[]);}catch{venues=[];}
+  await load();
+  ensureNav();
+  const sidebar=q('#sidebar');
+  if(sidebar)new MutationObserver(ensureNav).observe(sidebar,{childList:true,subtree:true});
+  window.addEventListener('focus',async()=>{await load();});
+}
+init();
