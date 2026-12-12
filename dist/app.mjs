@@ -40,7 +40,7 @@ const authBase = 'https://venue-compass-auth.mkaouer.workers.dev';
 let auth = {status:'loading',user:null};
 let authPollTimer;
 const dataKey = 'venue-compass.v1';
-const defaults = {papers:[], overrides:{}, stars:['issta27','ease27','fse-demo27','icse28'], theme:'light',sync:{enabled:false,deleted:{},last:0}};
+const defaults = {papers:[], overrides:{}, stars:['issta27','ease27','fse-demo27','icse28'], theme:'light',sync:{enabled:false,userId:null,deleted:{},last:0}};
 let state = structuredClone(defaults);
 try { Object.assign(state,JSON.parse(localStorage.getItem(dataKey) || '{}')); } catch {}
 let seed = [];
@@ -187,7 +187,7 @@ function header() {
   $('#sidebar').innerHTML = `<a class="brand" href="#dashboard"><img src="compass.svg" alt=""><span>Smilevo Venue Compass<small>SE Research Workspace</small></span></a>
     <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:''}</a>`).join('')}</div>
     <div class="nav-group secondary"><div class="nav-label">PREFERENCES</div>${mark('settings','Data & settings','nav-item',action('settings'))}</div>
-    <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>${state.sync.enabled?'Synced to your GitHub account':'Papers stay in this browser'}</small></div></div>`;
+    <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>${syncOwned()?'Synced to your GitHub account':'Papers stay in this browser'}</small></div></div>`;
   $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${authControl()}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
 }
 const metric = (glyph,value,label,text,color) => `<div class="metric panel"><span class="metric-icon ${color}">${icon(glyph)}</span><div class="metric-value">${esc(value)}</div><strong>${esc(label)}</strong><small>${esc(text)}</small></div>`;
@@ -436,7 +436,7 @@ async function reviewOverleaf(form,data,fail) {
   const rawRepo = String(data.get('github')||'').trim();
   const repo = githubRepo(rawRepo);
   if (raw && !url) return fail('Paste a valid HTTPS Overleaf project or share link.');
-  if (rawRepo && !repo) return fail('Enter a GitHub repository link such as https://github.com/owner/repo.');
+  if (rawRepo && !repo) return fail('Enter the main page of the repository, such as https://github.com/owner/repo. Branch and file links are not supported yet.');
   if (!url && !repo && !file?.name && !pasted) return fail('Enter a project link, a GitHub repository, pasted LaTeX or a source file.');
   const duplicate = linkedPaper(url);
   if (duplicate) {
@@ -562,27 +562,39 @@ function settings() {
 let syncing = false, syncTimer, syncMessage = '', staleView = false;
 $('#dialog').addEventListener('close',()=>{ if (staleView) { staleView = false; render(); } });
 function syncSection() {
-  const on = state.sync.enabled;
+  const on = syncOwned();
   if (auth.status!=='authenticated') return `<section><h3>Sync across devices</h3><p>Optional. Sign in with GitHub to keep your private papers in step across your devices. Until you turn it on, papers never leave this browser.</p></section>`;
   const last = state.sync.last ? `Last synced ${localFmt.format(state.sync.last)}.` : 'Not synced yet.';
   return `<section><h3>Sync across devices</h3><p>${on
     ? `On. Your papers, notes, milestones and submission history are copied to the Venue Compass service under your GitHub account (@${esc(auth.user.login)}), stored unencrypted, so the service operator can read them. Venue edits, stars and theme are not synced. ${esc(syncMessage||last)}`
     : 'Optional. Turning this on uploads your private papers (titles, notes, authors, milestones, submission history) to the Venue Compass service under your GitHub account, where the service operator can read them. Nothing is uploaded until you turn it on. Venue edits, stars and theme stay in this browser, and sample papers are never uploaded.'}</p><div class="button-row">${on?mark('','Sync now','btn primary',action('sync-now'))+mark('','Turn off and delete cloud copy','btn',action('sync-disable')):mark('','Turn on sync','btn primary',action('sync-enable'))}</div></section>`;
 }
+// Sync belongs to the GitHub account that turned it on. If another account signs in on this browser, sync must not run,
+// or the first account's papers would be uploaded to the second account's cloud copy.
+const syncOwned = () => state.sync.enabled && auth.status==='authenticated' && state.sync.userId===auth.user?.id;
+function syncOffForAccount() {
+  clearTimeout(syncTimer);
+  persist({...state,sync:{enabled:false,userId:null,deleted:{},last:0}});
+  syncMessage = '';
+  toast('Sync was turned on for a different GitHub account, so it is now off. Papers on this device are kept and nothing was uploaded. Turn it on again to sync this account.');
+  render();
+  if ($('#dialog').open) settings();
+}
 function scheduleSync() {
-  if (!state.sync.enabled||auth.status!=='authenticated') return;
+  if (!syncOwned()) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(()=>void syncNow(),1500);
 }
 function syncOffRemotely() {
   clearTimeout(syncTimer);
-  persist({...state,sync:{enabled:false,deleted:{},last:0}});
+  persist({...state,sync:{enabled:false,userId:null,deleted:{},last:0}});
   syncMessage = '';
   toast('Sync was turned off for this account, so it is now off here too. Your papers on this device are kept.');
   if ($('#dialog').open) settings();
 }
 async function syncNow({manual=false,enabling=false}={}) {
-  if (!state.sync.enabled||auth.status!=='authenticated') return;
+  if (state.sync.enabled&&auth.status==='authenticated'&&state.sync.userId!==auth.user?.id) { syncOffForAccount(); return; }
+  if (!syncOwned()) return;
   if (syncing) { scheduleSync(); return; }
   syncing = true;
   let ok = false;
@@ -622,7 +634,7 @@ async function syncNow({manual=false,enabling=false}={}) {
 async function enableSync() {
   if (auth.status!=='authenticated') return toast('Sign in with GitHub first.');
   if (!confirm('Upload your private papers to the Venue Compass service under your GitHub account? They are stored unencrypted and the service operator can read them. You can turn this off and delete the cloud copy at any time.')) return;
-  if (!persist({...state,sync:{...state.sync,enabled:true}})) return;
+  if (!persist({...state,sync:{...state.sync,enabled:true,userId:auth.user.id}})) return;
   await syncNow({manual:true,enabling:true});
   settings();
 }
@@ -633,7 +645,7 @@ async function disableSync() {
     if (!response.ok) throw new Error('delete');
   } catch { return toast('The cloud copy could not be deleted, so sync is still on. Try again.'); }
   clearTimeout(syncTimer);
-  persist({...state,sync:{enabled:false,deleted:{},last:0}},'Sync turned off and cloud copy deleted.');
+  persist({...state,sync:{enabled:false,userId:null,deleted:{},last:0}},'Sync turned off and cloud copy deleted.');
   syncMessage='';
   settings();
 }
