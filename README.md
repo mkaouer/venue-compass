@@ -38,3 +38,5 @@ The Cloudflare Worker source is versioned in `cloudflare/worker.js`. It stores s
 The shared workspace owner can add collaborators by GitHub username. Collaborators must sign in with GitHub to access the workspace. All workspace members can create and edit shared paper copies; only the owner can add or remove collaborators.
 
 When updating the deployed Worker in the Cloudflare dashboard, replace its code with `cloudflare/worker.js` and keep the existing bindings and secrets: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, `APP_URL`, and the `SESSIONS` KV binding.
+
+**Worker API policy.** Every request other than `GET`/`HEAD` must carry an `Origin` header equal to the origin of `APP_URL`; anything else gets `403`. This blocks cross-site request forgery, because the session cookie is sent cross-site (`SameSite=None`). It also means the write endpoints are for the browser app only: a script, CLI or test harness must send that `Origin` header itself. `APP_URL` must be set, or all writes are refused.
