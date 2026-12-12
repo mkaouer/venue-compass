@@ -800,6 +800,8 @@ document.addEventListener('submit',e=>{
     if (!val('name')||!val('full')||!val('track')) return fail('Enter a venue acronym, full name, and track.');
     const venue={id:id||uid(),rounds,tags:list(val('tags')),types:TYPES.filter(type=>data.has('type-'+type)),rolling:data.has('rolling'),pages:Number(val('pages'))||null};
     for (const key of ['name','full','kind','track','rank','ccf','journalRank','rankYear','sjr','rankSourceUrl','location','event','colocation','format','review','cfp','submission','website','notes']) venue[key]=val(key);
+    // The catalog stores the year and SJR as numbers, so the form does too (blank stays blank).
+    for (const key of ['rankYear','sjr']) venue[key]=venue[key]!==''&&Number.isFinite(Number(venue[key]))?Number(venue[key]):'';
     if (persist({...state,overrides:{...state.overrides,[venue.id]:venue}},'Venue saved locally.')) { render(); venueDetail(venue); }
   } else if (kind==='paper') {
     if (!val('title')) return fail('Enter a working title.');
@@ -829,7 +831,9 @@ function validateBackup(x) {
   const plain=value=>value&&typeof value==='object'&&!Array.isArray(value);
   const fields=(obj,keys)=>plain(obj)&&keys.every(k=>str(obj[k]));
   const optDate=value=>!value||(str(value)&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(deadlineStamp({date:value,zone:'UTC'})));
-  const venue=v=>fields(v,['id','name','full','track','kind','rank'])&&KINDS.includes(v.kind)&&RANKS.includes(v.rank)&&arr(v.tags,str)&&arr(v.types,t=>TYPES.includes(t))&&arr(v.rounds,r=>fields(r,['label'])&&boolean(r.required)&&plain(r.dates)&&Object.entries(r.dates).every(([k,d])=>Object.hasOwn(DATE_NAMES,k)&&fields(d,['date','time','zone'])&&Number.isFinite(deadlineStamp(d))));
+  const blank=x=>x===undefined||x==='';
+  const ranking=v=>(blank(v.journalRank)||/^Q[1-4]$/.test(v.journalRank))&&(blank(v.rankYear)||(Number.isInteger(v.rankYear)&&v.rankYear>=1999&&v.rankYear<=2100))&&(blank(v.sjr)||(Number.isFinite(v.sjr)&&v.sjr>=0))&&(blank(v.rankSourceUrl)||(typeof v.rankSourceUrl==='string'&&/^https:\/\//i.test(v.rankSourceUrl)));
+  const venue=v=>fields(v,['id','name','full','track','kind','rank'])&&KINDS.includes(v.kind)&&RANKS.includes(v.rank)&&ranking(v)&&arr(v.tags,str)&&arr(v.types,t=>TYPES.includes(t))&&arr(v.rounds,r=>fields(r,['label'])&&boolean(r.required)&&plain(r.dates)&&Object.entries(r.dates).every(([k,d])=>Object.hasOwn(DATE_NAMES,k)&&fields(d,['date','time','zone'])&&Number.isFinite(deadlineStamp(d))));
   const paper=p=>fields(p,['id','title','status','type'])&&TYPES.includes(p.type)&&STAGES.includes(p.status)&&Number.isFinite(p.progress)&&p.progress>=0&&p.progress<=100&&arr(p.tags,str)&&arr(p.milestones,m=>fields(m,['title','date'])&&boolean(m.done)&&optDate(m.date))&&arr(p.candidates,c=>fields(c,['venue','round'])&&boolean(c.abstractDone))&&arr(p.history,h=>fields(h,['id','venue','date','outcome'])&&OUTCOMES.includes(h.outcome)&&h.date&&optDate(h.date)&&optDate(h.decision));
   return plain(x)&&x.version===1&&arr(x.papers,paper)&&new Set(x.papers.map(p=>p.id)).size===x.papers.length&&plain(x.overrides)&&Object.entries(x.overrides).every(([id,v])=>venue(v)&&id===v.id)&&arr(x.stars,str)&&['light','dark'].includes(x.theme);
 }
