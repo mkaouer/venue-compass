@@ -5,6 +5,7 @@ const AUTH=AUTH_URL;
 const DATA_KEY='venue-compass.v1';
 let session=null;
 let model={workspaces:[],invitations:[]};
+let activityNotices=[];
 let venues=[];
 
 const q=(s,r=document)=>r.querySelector(s);
@@ -31,13 +32,15 @@ async function api(path,options={}){
 async function load(){
   try{
     const s=await api('/session');
-    if(!s.authenticated){session=null;model={workspaces:[],invitations:[]};publish();return;}
+    if(!s.authenticated){session=null;model={workspaces:[],invitations:[]};activityNotices=[];publish();return;}
     session=s.user;
     const data=await api('/collaboration');
     model={workspaces:data.workspaces||[],invitations:data.invitations||[]};
+    activityNotices=await collectActivityNotices();
   }catch{
     session=null;
     model={workspaces:[],invitations:[]};
+    activityNotices=[];
   }
   const first=!loaded;
   loaded=true;
@@ -47,24 +50,51 @@ async function load(){
   // The hub follows data changes. A form is drawn once, so unsaved edits are never wiped by a background refresh.
   if(r&&host&&(first||!r[0]))renderRoute();
 }
-// Built from what /collaboration already returns: pending invitations, and papers that list you as a collaborator.
+async function collectActivityNotices(){
+  if(!session)return [];
+  const papers=model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({paper:p,workspace:g.workspace})));
+  const batches=await Promise.all(papers.map(async({paper,workspace})=>{
+    try{
+      const data=await api('/shared-papers/'+encodeURIComponent(paper.id)+'/activity?workspace_id='+encodeURIComponent(workspace.id));
+      return (data.activity||[])
+        .filter(item=>item?.id&&item.user?.id!==session.id&&['comment','updated','created'].includes(item.type))
+        .map(item=>({
+          id:'activity:'+workspace.id+':'+paper.id+':'+item.id,
+          kind:item.type==='comment'?'comment':'activity',
+          title:item.type==='comment'?'New comment on '+(paper.title||'shared paper'):(item.type==='created'?'Shared paper created':'Shared paper updated'),
+          detail:item.type==='comment'?(item.text||'').slice(0,180):'@'+(item.user?.login||'A collaborator')+' · '+(paper.title||'Untitled paper'),
+          paperId:paper.id,
+          workspaceId:workspace.id,
+          createdAt:Number(item.created_at)||0,
+        }));
+    }catch{return [];}
+  }));
+  return batches.flat().sort((a,b)=>b.createdAt-a.createdAt).slice(0,50);
+}
+
+// Built from collaboration data plus per-paper activity already available to accepted workspace members.
 function notices(){
   if(!session)return [];
   const invites=model.invitations.map(i=>({
     id:'invite:'+i.workspace_id+':'+(i.invited_at||''),
+    kind:'invite',
     title:'@'+(i.owner?.login||'Someone')+' invited you to collaborate',
     detail:i.workspace_name||'Shared workspace',
+    workspaceId:i.workspace_id,
+    createdAt:Number(i.invited_at)||0,
   }));
   const papers=model.workspaces.flatMap(g=>(g.papers||[])
     .filter(p=>(p.collaborator_ids||[]).map(Number).includes(session.id)&&p.created_by_id!==session.id)
     .map(p=>({
       id:'paper:'+g.workspace.id+':'+p.id,
+      kind:'assignment',
       title:'You were added to a paper',
       detail:p.title||'Untitled paper',
       paperId:p.id,
       workspaceId:g.workspace.id,
+      createdAt:Number(p.updated_at)||0,
     })));
-  return [...invites,...papers];
+  return [...invites,...papers,...activityNotices].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 }
 function publish(){
   setSharedNotices(session?.id??null,notices());
