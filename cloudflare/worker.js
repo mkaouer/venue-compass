@@ -194,7 +194,11 @@ export default {
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         const paperKey='workspace-paper:'+workspace.id+':'+paper.id;
         if(await env.SESSIONS.get(paperKey))return corsJson(request,env,{error:'A shared paper with this ID already exists.'},409);
-        paper.updated_at=Date.now();
+        paper.collaborator_ids=validPaperCollaborators(paper.collaborator_ids,workspace);
+        paper.created_at=Date.now();
+        paper.created_by=result.session.user.login;
+        paper.created_by_id=result.session.user.id;
+        paper.updated_at=paper.created_at;
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
         return corsJson(request,env,{paper},201);
@@ -218,6 +222,10 @@ export default {
         const paper=normalizePaper(body.paper);
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         paper.id=paperId;
+        paper.collaborator_ids=validPaperCollaborators(paper.collaborator_ids,workspace);
+        paper.created_at=existing.created_at||existing.updated_at||Date.now();
+        paper.created_by=existing.created_by||existing.updated_by||workspace.owner?.login||'';
+        paper.created_by_id=existing.created_by_id||workspace.owner?.id||null;
         paper.updated_at=Date.now();
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
@@ -349,6 +357,10 @@ async function getAuthorizedWorkspace(id,userId,env){
   return workspace&&isMember(workspace,userId)?workspace:null;
 }
 function isMember(workspace,userId){return Array.isArray(workspace.members)&&workspace.members.some(m=>m.id===userId&&m.status!=='pending');}
+function validPaperCollaborators(ids,workspace){
+  const active=new Set((workspace.members||[]).filter(m=>m.status!=='pending').map(m=>m.id));
+  return [...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(id=>active.has(id)))].slice(0,50);
+}
 async function getUserWorkspaces(userId,env){return await getJson(env,'user-workspaces:'+userId)||[];}
 async function addUserWorkspace(userId,workspaceId,env){
   const ids=await getUserWorkspaces(userId,env);
