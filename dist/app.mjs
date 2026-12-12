@@ -1,5 +1,5 @@
 import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
-import {overleafProjectUrl,readOverleafSource} from './overleaf.mjs';
+import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
 import {sharedPapers,bus as sharedBus} from './store.mjs';
 import {mergePapers,MAX_SYNC_PAPERS} from './sync.mjs';
 import {venueWebsiteUrl,venueWebsiteKey,suggestVenueName} from './venue-website.mjs';
@@ -387,13 +387,26 @@ function paperForm(p=blankPaper, imported=false) {
   ${formEnd(imported?'Save imported paper':'Save paper',p.id?mark('','Delete paper','btn danger',action('delete-paper',p.id)):'')}</form>`,imported?'Review the title, co-authors, and abstract before saving.':'Saved in this browser’s private workspace.');
 }
 function overleafImportForm() {
-  modal('Import from Overleaf',`<p>Paste a project link to create a linked paper, or add an Overleaf source ZIP or LaTeX file to fill in the paper details.</p>
+  modal('Import from Overleaf',`<p>Paste a project link to create a linked paper. To fill in the title, authors and abstract, use any one of: paste your LaTeX, link the GitHub repository your Overleaf project syncs with, or add a source ZIP or .tex file.</p>
     <form data-form="overleaf"><div class="form-grid">
     ${field('Overleaf project link','overleaf','',{type:'url',wide:true,attrs:'placeholder="https://www.overleaf.com/project/…" aria-describedby="overleaf-link-help"'})}
     </div><p id="overleaf-link-help" class="muted">Use the URL from your Overleaf editor. Anyone with a share link may have access to the project, so prefer the editor URL when saving backups.</p>
+    <div class="form-grid">${field('GitHub repository (optional)','github','',{type:'url',wide:true,attrs:'placeholder="https://github.com/you/your-paper" aria-describedby="overleaf-gh-help"'})}</div>
+    <p id="overleaf-gh-help" class="muted">${auth.status==='authenticated'?'Reads the .tex files from the repository through the Venue Compass service, using your GitHub sign-in. Private repositories work only if the Venue Compass GitHub app can access them. The repository link is saved as the paper’s GitHub link.':'Sign in with GitHub to read a repository. You can still save the link.'}</p>
+    <label class="overleaf-source">Paste LaTeX (title, authors, abstract)<textarea name="latex" rows="5" maxlength="200000" spellcheck="false" placeholder="\\title{…}\n\\author{…}\n\\begin{abstract}…\\end{abstract}"></textarea></label>
     <label class="overleaf-source">Source ZIP or .tex file<input type="file" name="source" accept=".zip,.tex"></label>
-    <p class="muted">Files are read on this device. Venue Compass saves the paper details and link in your workspace.</p>
+    <p class="muted">Pasted text and files are read on this device and are not uploaded. Venue Compass saves the paper details and links in your workspace.</p>
     ${formEnd('Import paper')}</form>`);
+}
+async function readGitHubTex(repo) {
+  let response;
+  try { response = await fetch(`${authBase}/github/tex?repo=${encodeURIComponent(repo.owner+'/'+repo.repo)}`,{credentials:'include',headers:{Accept:'application/json'}}); }
+  catch { throw new Error('The GitHub repository could not be reached. Paste your LaTeX instead.'); }
+  const body = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(body.error || 'The repository could not be read.');
+  const texts = (Array.isArray(body.files)?body.files:[]).map(f=>String(f.text||'')).filter(Boolean);
+  if (!texts.length) throw new Error('No readable .tex files were found in that repository.');
+  return texts;
 }
 function linkedPaper(url,id='') {
   return url && state.papers.find(p=>p.id!==id && overleafProjectUrl(p.overleaf||'')===url);
@@ -402,8 +415,12 @@ async function reviewOverleaf(form,data,fail) {
   const raw = String(data.get('overleaf')||'').trim();
   const url = overleafProjectUrl(raw);
   const file = data.get('source');
+  const pasted = String(data.get('latex')||'').trim();
+  const rawRepo = String(data.get('github')||'').trim();
+  const repo = githubRepo(rawRepo);
   if (raw && !url) return fail('Paste a valid HTTPS Overleaf project or share link.');
-  if (!url && !file?.name) return fail('Enter a project link or select a source file.');
+  if (rawRepo && !repo) return fail('Enter a GitHub repository link such as https://github.com/owner/repo.');
+  if (!url && !repo && !file?.name && !pasted) return fail('Enter a project link, a GitHub repository, pasted LaTeX or a source file.');
   const duplicate = linkedPaper(url);
   if (duplicate) {
     paperDetail(duplicate);
@@ -414,8 +431,21 @@ async function reviewOverleaf(form,data,fail) {
   submit.disabled = true;
   submit.textContent = 'Reading source…';
   try {
-    const metadata = file?.name ? await readOverleafSource(file) : {};
-    if (form.isConnected && $('#dialog').open) paperForm({...blankPaper,status:'Writing',overleaf:url,...metadata},true);
+    // Priority: uploaded file, pasted LaTeX, then GitHub repository. Gaps are filled from the next source.
+    const found = [];
+    if (file?.name) found.push(await readOverleafSource(file));
+    if (pasted) found.push(bestMetadata([pasted]));
+    if (repo) {
+      if (auth.status!=='authenticated') {
+        if (!found.length && !url) throw new Error('Sign in with GitHub to read a repository, or paste your LaTeX instead.');
+      } else {
+        try { found.push(bestMetadata(await readGitHubTex(repo))); }
+        catch (error) { if (!found.length && !url) throw error; toast(error.message); }
+      }
+    }
+    const metadata = {};
+    for (const key of ['title','authors','description']) metadata[key] = found.map(m=>m[key]).find(Boolean) || '';
+    if (form.isConnected && $('#dialog').open) paperForm({...blankPaper,status:'Writing',overleaf:url,github:repo?.url||'',...metadata},true);
   } catch (error) {
     fail(error.message || 'The source could not be read.');
   } finally {

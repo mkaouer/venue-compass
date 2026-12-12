@@ -149,3 +149,26 @@ export async function readOverleafSource(file) {
   if (!readableEntry) throw new Error('The ZIP’s LaTeX files could not be opened. Select the main .tex file directly.');
   return {...best,title:best.title||fallback};
 }
+
+// Combine title/authors/abstract from several LaTeX sources: each field comes from the first source that has it,
+// because a project often splits them across files (main.tex, abstract.tex, ...).
+export function bestMetadata(sources) {
+  const result = {title:'',authors:'',description:''};
+  for (const source of sources) {
+    const meta = extractTexMetadata(String(source).slice(0,MAX_TEX));
+    for (const key of Object.keys(result)) if (!result[key]) result[key] = meta[key];
+    if (result.title && result.authors && result.description) break;
+  }
+  return result;
+}
+
+// owner/repo from a github.com link; rejects anything that is not a plain repository URL.
+export function githubRepo(input) {
+  try {
+    const u = new URL(String(input).trim());
+    if (u.protocol!=='https:' || !['github.com','www.github.com'].includes(u.hostname) || u.port || u.username || u.password) return null;
+    const match = /^\/([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?(?:\/(?:tree|blob)\/.*)?\/?$/.exec(u.pathname);
+    if (!match || match[1]==='.' || match[1]==='..' || match[2]==='.' || match[2]==='..') return null;
+    return {owner:match[1],repo:match[2],url:`https://github.com/${match[1]}/${match[2]}`};
+  } catch { return null; }
+}
