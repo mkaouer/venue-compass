@@ -2,7 +2,6 @@
 // service share a registrable domain of your own. No browser or dependencies needed.
 //   node tests/worker.mjs
 import worker from '../cloudflare/worker.js';
-import {runner, expect} from './lib.mjs';
 
 const kv = {get: async () => null, put: async () => {}, delete: async () => {}, list: async () => ({keys: [], list_complete: true})};
 async function sameSite(serviceUrl, env) {
@@ -11,7 +10,13 @@ async function sameSite(serviceUrl, env) {
   const cookie = response.headers.getSetCookie().find(c => c.startsWith('vc_session=')) || '';
   return /SameSite=(\w+)/.exec(cookie)?.[1] || 'missing';
 }
-const {check, finish} = runner('worker cookie mode');
+// Tiny runner of its own: tests/lib.mjs needs Playwright, and this check runs in a job that does not install it.
+let failed = 0;
+const expect = (condition, message) => { if (!condition) throw new Error(message); };
+async function check(name, fn) {
+  try { await fn(); console.log(`  ok    ${name}`); } catch (error) { failed++; console.log(`  FAIL  ${name}\n        ${error.message}`); }
+}
+const finish = () => { console.log(`\nworker cookie mode: ${failed ? failed + ' failed' : 'all checks passed'}`); return failed ? 1 : 0; };
 const cases = [
   ['default setup (github.io app, workers.dev service) stays SameSite=None', 'https://venue-compass-auth.mkaouer.workers.dev', {APP_URL: 'https://mkaouer.github.io/venue-compass/'}, 'None'],
   ['COOKIE_SAMESITE=Lax is ignored when the sites differ (would break sign-in)', 'https://venue-compass-auth.mkaouer.workers.dev', {APP_URL: 'https://mkaouer.github.io/venue-compass/', COOKIE_SAMESITE: 'Lax'}, 'None'],
