@@ -77,7 +77,7 @@ export default {
         const headers=new Headers({Location:url.origin+'/signed-in',...securityHeaders()});
         headers.append('Set-Cookie',clearCookie('vc_oauth_state','Lax'));
         headers.append('Set-Cookie',clearCookie('vc_pkce','Lax'));
-        headers.append('Set-Cookie',cookie('vc_session',signed,SESSION_TTL,'None'));
+        headers.append('Set-Cookie',cookie('vc_session',signed,SESSION_TTL,sessionSameSite(request,env)));
         return new Response(null,{status:302,headers});
       }
 
@@ -106,7 +106,7 @@ export default {
         const result=await getSession(request,env);
         if(result)await env.SESSIONS.delete('session:'+result.id);
         const response=corsJson(request,env,{ok:true},200);
-        response.headers.append('Set-Cookie',clearCookie('vc_session','None'));
+        response.headers.append('Set-Cookie',clearCookie('vc_session',sessionSameSite(request,env)));
         return response;
       }
 
@@ -584,6 +584,26 @@ function base64UrlDecode(value){
   const normalized=value.replace(/-/g,'+').replace(/_/g,'/');
   const padded=normalized+'='.repeat((4-normalized.length%4)%4);
   return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
+}
+// Session cookie mode. By default the app (github.io) and this service (workers.dev) are different sites, so the cookie
+// must be SameSite=None, which Safari and strict Firefox block. With COOKIE_SAMESITE=Lax and both on one domain of your own
+// (for example compass.example.org and auth.example.org) the cookie is first-party and those browsers accept it.
+// Lax is honoured only when the two hosts really share a registrable domain; otherwise sign-in would silently fail, so None is kept.
+const PUBLIC_SUFFIXES=new Set(['github.io','workers.dev','pages.dev','vercel.app','netlify.app','herokuapp.com','onrender.com','fly.dev','web.app','firebaseapp.com','azurewebsites.net']);
+const SECOND_LEVEL=new Set(['co','com','org','net','ac','gov','edu']);
+function registrableDomain(host){
+  const labels=String(host||'').toLowerCase().split('.').filter(Boolean);
+  if(labels.length<2)return '';
+  let size=2;
+  if(labels.length>=3&&labels[labels.length-1].length===2&&SECOND_LEVEL.has(labels[labels.length-2]))size=3;
+  const domain=labels.slice(-size).join('.');
+  return PUBLIC_SUFFIXES.has(domain)||PUBLIC_SUFFIXES.has(labels.slice(-2).join('.'))?'':domain;
+}
+function sessionSameSite(request,env){
+  if(String(env.COOKIE_SAMESITE||'').toLowerCase()!=='lax')return 'None';
+  const app=appUrl(env);
+  const here=registrableDomain(new URL(request.url).hostname);
+  return app&&here&&here===registrableDomain(app.hostname)?'Lax':'None';
 }
 // APP_URL must be a valid http(s) URL; anything else is treated as unset (so cross-origin writes are refused).
 function appUrl(env){

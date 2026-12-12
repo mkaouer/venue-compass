@@ -1,4 +1,5 @@
 import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
+import {AUTH_URL} from './config.mjs';
 import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
 import {sharedPapers,bus as sharedBus} from './store.mjs';
 import {mergePapers,MAX_SYNC_PAPERS} from './sync.mjs';
@@ -37,7 +38,7 @@ const safeUrl = value => {
   catch { return ''; }
 };
 const link = (url,label,css='') => safeUrl(url) ? `<a class="${css}" href="${esc(safeUrl(url))}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${esc(label)}</a>` : '';
-const authBase = 'https://venue-compass-auth.mkaouer.workers.dev';
+const authBase = AUTH_URL;
 let auth = {status:'loading',user:null};
 let authPollTimer;
 const dataKey = 'venue-compass.v1';

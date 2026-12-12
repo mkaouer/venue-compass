@@ -1,6 +1,7 @@
 import {STAGES} from './model.mjs';
 import {setSharedPapers,bus} from './store.mjs';
-const AUTH='https://venue-compass-auth.mkaouer.workers.dev';
+import {AUTH_URL} from './config.mjs';
+const AUTH=AUTH_URL;
 const DATA_KEY='venue-compass.v1';
 let session=null;
 let model={workspaces:[],invitations:[]};
