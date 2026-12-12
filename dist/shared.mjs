@@ -144,7 +144,13 @@ async function refreshAndOpen(){
 function openShared(){
   const body=openShell('Shared papers','Common papers and collaborators.');
   if(!session){
-    body.append(el('p',{class:'muted'},'Sign in with GitHub first, then reopen Shared papers.'));
+    body.append(el('p',{class:'muted'},'Sign in with GitHub to see and edit shared papers.'));
+    const signIn=button('Sign in with GitHub',true);
+    // app.mjs owns the sign-in flow; dispatch is synchronous, so the popup still counts as click-initiated.
+    signIn.addEventListener('click',()=>bus.dispatchEvent(new Event('github-login')));
+    const row=el('div',{class:'button-row shared-signin'});
+    row.append(signIn);
+    body.append(row);
     return;
   }
   const group=current();
@@ -342,6 +348,10 @@ async function init(){
       const paper=(g.papers||[]).find(x=>x.id===paperId);
       if(paper){openPaperForm(paper,g.workspace.id);return;}
     }
+  });
+  bus.addEventListener('signed-in',async()=>{
+    await load();
+    if(q('#shared-dialog')?.open)openShared();
   });
   await load();
   ensureNav();

@@ -361,3 +361,4 @@ dialog:has(+ #toast.shown) .dialog-head{border-bottom-color:var(--accent)}
 @media(max-width:420px){.breadcrumb>strong,.breadcrumb>h2,.breadcrumb>b{display:none}}
 
 .venue-card-site{white-space:nowrap;font-weight:700}.venue-tools{flex-wrap:wrap;justify-content:flex-end}
+.shared-signin{margin-top:12px}
