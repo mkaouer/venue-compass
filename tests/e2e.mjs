@@ -21,7 +21,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 // Mock of the auth Worker: one current account, one cloud copy per account.
-const service = {collab: null, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: []};
+const service = {collab: null, activity: {}, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: []};
 const accounts = {1: {id: 1, login: 'account-a', name: 'Account A'}, 2: {id: 2, login: 'account-b', name: 'Account B'}};
 const signIn = id => { service.user = id ? accounts[id] : null; };
 async function mockWorker(page) {
@@ -49,7 +49,17 @@ async function mockWorker(page) {
       return reply(200, {workspaces: [{workspace: c.workspace, papers: c.papers}], invitations: c.invitations});
     }
     if (path === '/shared-papers' && req.method() === 'POST') { const {paper} = JSON.parse(req.postData()); service.collab.papers.push({...paper, created_by: service.user.login}); return reply(201, {paper}); }
-    if (path.startsWith('/shared-papers/') && path.endsWith('/activity')) return reply(200, {activity: []});
+    if (path.startsWith('/shared-papers/') && path.endsWith('/activity')) {
+      const parts = path.split('/');
+      const paperId = decodeURIComponent(parts[2] || '');
+      if (req.method() === 'POST') {
+        const body = JSON.parse(req.postData());
+        const item = {id: 'a' + Date.now(), type: 'comment', text: body.text, user: service.user, created_at: Date.now()};
+        (service.activity[paperId] ||= []).unshift(item);
+        return reply(201, {activity: item});
+      }
+      return reply(200, {activity: service.activity[paperId] || []});
+    }
     if (path.startsWith('/shared-papers/') && req.method() === 'PUT') { const {paper} = JSON.parse(req.postData()); service.collab.papers = service.collab.papers.map(x => x.id === paper.id ? paper : x); return reply(200, {paper}); }
     if (path.startsWith('/collaborators/') && req.method() === 'PATCH') { const {action} = JSON.parse(req.postData()); service.patches.push(action); service.collab.invitations = []; return reply(200, {ok: true}); }
     if (path === '/github/tex') { const ref = new URL(req.url()).searchParams.get('ref'); service.texRefs.push(ref); return reply(200, service.oldWorker ? {repo: 'o/r', files: service.repoFiles} : {repo: 'o/r', ref: ref || 'main', files: service.repoFiles}); }
@@ -336,6 +346,33 @@ try {
     const card = await page.innerText('#shared-page .shared-card');
     expect(/Target:/.test(card) && new RegExp(`${count - 1} of ${count} milestones open`).test(card), `card text: ${card}`);
     expect(service.collab.papers[0].milestones.length === count, 'milestones not saved');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Dashboard shows collaboration follow-up and clears paper activity when opened', async () => {
+    signIn(2);
+    service.activity = {};
+    service.collab = {
+      workspace: {id: 'w1', name: 'Shared', owner: accounts[1], members: [{...accounts[1], role: 'owner'}, {...accounts[2], role: 'collaborator', status: 'active'}]},
+      papers: [{id:'follow1',title:'Follow-up paper',status:'Writing',progress:35,candidates:[],collaborator_ids:[2],created_by_id:1}],
+      invitations: [{workspace_id:'w9',workspace_name:'Other lab',owner:accounts[1],invited_at:10}]
+    };
+    service.activity.follow1 = [{id:'act1',type:'comment',text:'Please review the latest draft.',user:accounts[1],created_at:20}];
+    const page = await newPage('dashboard');
+    await page.waitForSelector('.collaboration-followup');
+    const stats = await page.locator('.collab-stat strong').allTextContents();
+    expect(stats.join(',') === '1,1,1', 'collaboration stats: ' + stats.join(','));
+    expect(await page.innerText('#sidebar a[href="#shared"] .nav-count') === '1', 'pending invitation nav count missing');
+    const row = await page.innerText('.collab-paper-row');
+    expect(row.includes('Follow-up paper') && row.includes('1 new'), 'assigned paper row: ' + row);
+    await page.click('.collab-paper-row');
+    await page.waitForSelector('#shared-page input[name=title]');
+    await page.click('#shared-page a[href="#shared"]');
+    await page.waitForSelector('#shared-page .shared-layout');
+    await page.evaluate(() => { location.hash = '#dashboard'; });
+    await page.waitForSelector('.collaboration-followup');
+    const after = await page.locator('.collab-stat strong').allTextContents();
+    expect(after[0] === '0', 'paper activity was not marked read: ' + after.join(','));
     assertClean(page); await page.context().close();
   });
 

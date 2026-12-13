@@ -142,6 +142,24 @@ function updateBell() {
   const bell=$('.notice-bell');
   if (bell) bell.outerHTML=bellControl();
 }
+function pendingInvitationCount() {
+  return myNotices().filter(n=>n.kind==='invite').length;
+}
+function markPaperNoticesSeen(paperId,workspaceId) {
+  if(auth.status!=='authenticated'||!auth.user)return;
+  const seen=seenNotices();
+  let changed=false;
+  for(const notice of myNotices()){
+    if(notice.paperId===paperId&&(!workspaceId||notice.workspaceId===workspaceId)&&!seen.has(notice.id)){
+      seen.add(notice.id);
+      changed=true;
+    }
+  }
+  if(!changed)return;
+  try { localStorage.setItem(seenKey(),JSON.stringify([...seen])); } catch {}
+  updateBell();
+  if(current==='dashboard')render();
+}
 function openNotice(id) {
   const notice=myNotices().find(n=>n.id===id);
   if (!notice) return;
@@ -233,7 +251,7 @@ function selectOptions(values,chosen='',placeholder='') {
 }
 function header() {
   $('#sidebar').innerHTML = `<a class="brand" href="#dashboard"><img src="compass.svg" alt=""><span>Smilevo Venue Compass<small>SE Research Workspace</small></span></a>
-    <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:''}</a>`).join('')}</div>
+    <div class="nav-group"><div class="nav-label">WORKSPACE</div>${Object.entries(views).map(([key,title])=>`<a href="#${key}" class="nav-item ${key===current?'active':''}" ${key===current?'aria-current="page"':''}>${icon(key)}${title}${key==='papers'?`<span class="nav-end">${icon('lock')}</span>`:key==='shared'&&pendingInvitationCount()?`<span class="nav-end"><span class="nav-count">${pendingInvitationCount()}</span></span>`:''}</a>`).join('')}</div>
     <div class="nav-group secondary"><div class="nav-label">PREFERENCES</div>${mark('settings','Data & settings','nav-item',action('settings'))}</div>
     <div class="sidebar-foot"><div class="privacy-icon">${icon('lock')}</div><div><strong>Private workspace</strong><small>${syncOwned()?'Synced to your GitHub account':'Papers stay in this browser'}</small></div></div>`;
   $('#topbar').innerHTML = `<div class="breadcrumb">${mark('menu','','icon-btn menu-btn',action('menu')+' aria-label="Toggle navigation"')}<span>Workspace</span>${icon('chev')}<strong>${views[current]}</strong></div><div class="top-actions"><span class="today">${icon('calendar')} ${new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(new Date())}</span>${mark(state.theme==='dark'?'sun':'moon','','icon-btn',action('theme')+' aria-label="Toggle theme" title="Toggle theme"')}${bellControl()}${authControl()}${mark('plus','New paper','btn primary',action('new-paper'))}</div>`;
@@ -276,6 +294,35 @@ function timeline(plans) {
     return `<button class="timeline-row" type="button" ${action('paper',paper.id)}><span>${esc(paper.title)}</span><span class="lane"><span class="bar" style="width:${width}%"><span style="width:${Number(paper.progress)}%"></span><i></i></span></span><span class="lane-note">${esc(plan.venue.name)} · ${esc(dayFmt.format(plan.target.ts))}</span></button>`;
   }).join(''):'<div class="timeline-empty">Add a candidate venue to a paper to see its target here.</div>'}</div></div></section>`;
 }
+function collaborationDashboard(){
+  if(auth.status!=='authenticated'||!auth.user)return '';
+  const notices=myNotices();
+  const seen=seenNotices();
+  const unread=notices.filter(n=>!seen.has(n.id)&&['comment','activity'].includes(n.kind)).length;
+  const invitations=notices.filter(n=>n.kind==='invite').length;
+  const assigned=sharedPapers().filter(p=>(p.collaborator_ids||[]).map(Number).includes(auth.user.id));
+  const assignedRows=assigned.slice(0,4).map(p=>{
+    const workspace=p.workspace_id;
+    const paperUnread=unreadForPaper(p.id,workspace);
+    return `<button type="button" class="collab-paper-row" ${action('paper',p.id)} data-workspace="${esc(workspace||'')}"><span class="paper-glyph">${icon('shared')}</span><span><strong>${esc(p.title)}</strong><small>${esc(p.status||'Idea')} · ${esc(p.progress||0)}% complete</small></span>${paperUnread?badge(paperUnread+' new','success'):''}${icon('chev')}</button>`;
+  }).join('');
+  return `<section class="panel collaboration-followup">
+    ${panelTitle('Collaboration follow-up','What needs your attention across shared papers.',nav('shared','Open shared papers','text-btn'))}
+    <div class="collab-summary">
+      <button type="button" class="collab-stat" ${action('notifications')}><strong>${unread}</strong><span>Unread activity</span></button>
+      <a class="collab-stat" href="#shared"><strong>${invitations}</strong><span>Pending invitation${invitations===1?'':'s'}</span></a>
+      <a class="collab-stat" href="#shared"><strong>${assigned.length}</strong><span>Assigned to me</span></a>
+    </div>
+    <div class="collab-assigned">
+      <div class="collab-subhead"><strong>Assigned to me</strong><a href="#shared" class="text-btn">View all</a></div>
+      ${assignedRows||'<p class="muted">No shared papers are assigned to you right now.</p>'}
+    </div>
+  </section>`;
+}
+function unreadForPaper(paperId,workspaceId){
+  const seen=seenNotices();
+  return myNotices().filter(n=>n.paperId===paperId&&(!workspaceId||n.workspaceId===workspaceId)&&!seen.has(n.id)&&['comment','activity'].includes(n.kind)).length;
+}
 function dashboard() {
   const venues = db();
   const starred = venues.filter(v=>state.stars.includes(v.id));
@@ -286,7 +333,7 @@ function dashboard() {
   return `<section class="hero"><div class="hero-content"><div class="eyebrow"><span></span> RESEARCH SUBMISSION PLANNER</div><h1>Plan your next<br>submission.</h1><p>Track software engineering deadlines and find the right venue for every paper.</p><div class="hero-actions">${nav('venues','Explore venues','btn primary')}${nav('calendar','View calendar','btn hero-secondary')}</div></div>
   <div class="hero-art" aria-hidden="true"><div class="orbital ring1"></div><div class="orbital ring2"></div><div class="orbital ring3"></div><div class="orbit-dot one"></div><div class="orbit-dot two"></div><div class="orbit-dot three"></div><div class="decor-card back"></div><div class="decor-card front"><span class="decor-icon">${icon('calendar')}</span><span class="decor-label">NEXT STARRED DEADLINE</span><strong>${esc(heroEvent?.venue.name || 'Your shortlist')}</strong><div class="decor-line"></div><span>${heroEvent?esc(dateOnly(heroEvent.key,{weekday:'short',month:'short',day:'numeric'}))+' · '+esc(labelEvent(heroEvent)):'Star a venue to get started'}</span></div><span class="art-cross">✦</span></div></section>
   <section class="metrics" aria-label="Workspace summary">${metric('calendar',near,'Upcoming deadlines','Submission dates in the next 30 days','green')}${metric('star',starred.length,'Starred venues','Your research shortlist','yellow')}${metric('papers',active,'Active papers','Tracked in this browser','purple')}</section>
-  ${conflicts(plans)}<div class="dashboard-grid">
+  ${collaborationDashboard()}\n  ${conflicts(plans)}<div class="dashboard-grid">
   <section class="panel deadlines">${panelTitle('Upcoming deadlines','Next dates from your starred venues.',nav('venues','View venues','text-btn'))}
   ${events.length?events.slice(0,4).map(venueRow).join(''):empty('star','No upcoming starred dates','Star venues in the tracker to follow their deadlines.')}</section>
   <section class="panel submissions">${panelTitle('Submission plan','Targets and progress for your papers.',nav('papers','View papers','text-btn'))}
@@ -985,8 +1032,13 @@ let ready=false;
 sharedBus.addEventListener('change',()=>{ if (ready) render(); });
 sharedBus.addEventListener('notices',()=>{
   if (!ready) return;
-  updateBell();
+  if(current==='dashboard')render();
+  else { updateBell(); header(); }
   if ($('#dialog').open && $('#dialog .notice-list')) showNotices();
+});
+sharedBus.addEventListener('paper-seen',e=>{
+  const {paperId,workspaceId}=e.detail||{};
+  if(paperId)markPaperNoticesSeen(paperId,workspaceId);
 });
 sharedBus.addEventListener('github-login',()=>startGitHubLogin());
 await Promise.all([
