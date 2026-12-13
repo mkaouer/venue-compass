@@ -1,4 +1,4 @@
-import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,stampICS,titleEvent} from './model.mjs';
+import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
 import {AUTH_URL} from './config.mjs';
 import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
 import {sharedPapers,sharedNotices,bus as sharedBus} from './store.mjs';
@@ -55,7 +55,7 @@ const localFmt = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',
 const dayFmt = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
 const dateOnly = (date,options={month:'short',day:'numeric',year:'numeric'}) => new Intl.DateTimeFormat(undefined,{...options,timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
 const views = {dashboard:'Overview',venues:'Venue tracker',calendar:'Calendar',papers:'My papers',shared:'Shared papers'};
-const filters = {q:'',kind:'',track:'',rank:'',tag:'',past:false,star:false};
+const filters = {q:'',kind:'',track:'',rank:'',tag:'',past:false,star:false,shared:true};
 let month = new Date();
 let current = 'dashboard';
 let filterTimer;
@@ -357,11 +357,11 @@ function trackOptions(venues) {
   if (!tracks.includes(filters.track)) filters.track='';
   return tracks;
 }
-const filterControls = withSearch => {
+const filterControls = (withSearch,withShared=false) => {
   const venues = db();
   return `<form id="filters" class="panel filters" role="search">
     <div class="filter-top">${withSearch?`<label class="search-field">${icon('search')}<input name="q" aria-label="Search venues" placeholder="Search acronym, location, or topic…" value="${esc(filters.q)}"></label>`:''}
-    ${check('star','Starred only',filters.star)}${check('past','Show past deadlines',filters.past)}
+    ${check('star','Starred only',filters.star)}${check('past','Show past deadlines',filters.past)}${withShared&&sharedPapers().length?check('shared','My shared papers',filters.shared):''}
     ${mark('','Reset','text-btn',action('reset-filters'))}</div>
     <div class="filter-grid">${[['kind','Type',KINDS],['track','Track',trackOptions(venues)],['rank','Rank',rankChoices()],['tag','Topic',[...new Set(venues.flatMap(v=>v.tags))].sort()]].map(([name,label,options])=>`<label>${label}<select name="${name}">${selectOptions(options,filters[name],'All '+(name==='kind'?'types':name==='rank'?'ranks':name==='tag'?'topics':'tracks'))}</select></label>`).join('')}</div></form>`;
 };
@@ -385,18 +385,24 @@ function venueResults() {
 function venuesView() {
   return pageHead('VENUE DIRECTORY','Venue tracker','Find calls for papers and keep your shortlist current.',mark('down','Export iCal','btn',action('export-ics'))+mark('plus','Add venue','btn',action('new-venue'))+mark('globe','Add from website','btn primary',action('venue-from-website'))) + filterControls(true) + `<div id="venue-results">${venueResults()}</div>`;
 }
+function sharedCalendarEvents() {
+  if (!filters.shared) return [];
+  return paperEvents(sharedPapers(),db(),now()).filter(e=>filters.past || e.ts>now());
+}
+const paperChipText = e => e.kind==='paper-target' ? `${e.paper.title||'Untitled paper'} · ${labelEvent(e.target)}` : `${e.milestone.title} · ${e.paper.title||'Untitled paper'}`;
+const sharedPaperRow = e => `<button type="button" class="deadline-row shared-row" ${action('paper',e.paper.id)}>${dateTile(e)}<span class="deadline-name"><strong>${esc(e.kind==='paper-target'?'Target: '+(e.paper.title||'Untitled paper'):e.milestone.title)}${e.done?' '+badge('Done','success'):''}</strong><small>${e.kind==='paper-target'?esc(e.venue.name)+' · '+esc(labelEvent(e.target)):'Milestone · '+esc(e.paper.title||'Untitled paper')}</small></span></button>`;
 function calendarView() {
   const first = new Date(month.getFullYear(),month.getMonth(),1);
   const offset = (first.getDay()+6)%7;
-  const events = selectedVenues().flatMap(allEvents).filter(e=>filters.past || e.ts>now()).sort((a,b)=>a.ts-b.ts);
+  const events = [...selectedVenues().flatMap(allEvents).filter(e=>filters.past || e.ts>now()),...sharedCalendarEvents()].sort((a,b)=>a.ts-b.ts);
   const byDate = Map.groupBy ? Map.groupBy(events,e=>e.key) : events.reduce((m,e)=>{m.set(e.key,[...(m.get(e.key)||[]),e]);return m;},new Map());
   const days = Array.from({length:42},(_,i)=>new Date(first.getFullYear(),first.getMonth(),i-offset+1));
-  return pageHead('DEADLINE CALENDAR','Calendar','Abstracts, submissions, notifications, and camera-ready dates.',mark('down','Export iCal','btn',action('export-ics'))) + filterControls(true)+`<section class="panel calendar-panel">
+  return pageHead('DEADLINE CALENDAR','Calendar','Abstracts, submissions, notifications, and camera-ready dates.',mark('down','Export iCal','btn',action('export-ics'))) + filterControls(true,true)+`<section class="panel calendar-panel">
   <div class="panel-title"><div><h2>${esc(monthFmt.format(first))}</h2><p>Local dates · ${esc(zone)}</p></div><div class="button-row">${mark('prev','','icon-btn',action('month-prev')+' aria-label="Previous month"')}${mark('','Today','btn',action('month-today'))}${mark('chev','','icon-btn',action('month-next')+' aria-label="Next month"')}</div></div>
   <div class="calendar-scroll"><div class="calendar-grid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<strong class="weekday">${d}</strong>`).join('')}${days.map(d=>{
     const k=localKey(d); const items=byDate.get(k)||[];
-    return `<div class="calendar-day ${d.getMonth()!==first.getMonth()?'outside':''}"><span class="daynum ${k===localKey(now())?'today-date':''}">${d.getDate()}</span>${items.slice(0,3).map(e=>`<button class="calendar-event ${e.kind} ${e.ts<=now()?'past':''}" type="button" ${action('venue',e.venue.id)} title="${esc(titleEvent(e))}">${esc(e.venue.name)} · ${esc(labelEvent(e))}</button>`).join('')}${items.length>3?mark('',`+${items.length-3} more`,'text-btn',action('day',k)):''}</div>`;
-  }).join('')}</div></div><div class="calendar-legend">${Object.entries(DATE_NAMES).map(([k,v])=>`<span class="${k}">${esc(v)}</span>`).join('')}</div></section>`;
+    return `<div class="calendar-day ${d.getMonth()!==first.getMonth()?'outside':''}"><span class="daynum ${k===localKey(now())?'today-date':''}">${d.getDate()}</span>${items.slice(0,3).map(e=>e.paper?`<button class="calendar-event shared-${e.kind} ${e.done?'done':''} ${e.ts<=now()?'past':''}" type="button" ${action('paper',e.paper.id)} title="${esc(titlePaperEvent(e))}">${esc(paperChipText(e))}</button>`:`<button class="calendar-event ${e.kind} ${e.ts<=now()?'past':''}" type="button" ${action('venue',e.venue.id)} title="${esc(titleEvent(e))}">${esc(e.venue.name)} · ${esc(labelEvent(e))}</button>`).join('')}${items.length>3?mark('',`+${items.length-3} more`,'text-btn',action('day',k)):''}</div>`;
+  }).join('')}</div></div><div class="calendar-legend">${Object.entries(DATE_NAMES).map(([k,v])=>`<span class="${k}">${esc(v)}</span>`).join('')}${filters.shared&&sharedPapers().length?'<span class="shared-paper-target">Shared paper target</span><span class="shared-milestone">Shared milestone</span>':''}</div></section>`;
 }
 function papersView() {
   const plans = planned();
@@ -651,8 +657,11 @@ function download(filename,content,mime) {
   anchor.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function exportCalendar(venues,filename,onlyVisible=false) {
-  const events=venues.flatMap(allEvents).filter(e=>!onlyVisible||filters.past||e.ts>now());
+const includeSharedInExport = () => Boolean($('#dialog input[name=include-shared]')?.checked);
+function exportCalendar(venues,filename,onlyVisible=false,includeShared=false) {
+  // Finished milestones are left out of a calendar file; they would only be noise.
+  const mine=includeShared?paperEvents(sharedPapers(),db(),now()).filter(e=>!e.done&&(!onlyVisible||filters.past||e.ts>now())):[];
+  const events=[...venues.flatMap(allEvents).filter(e=>!onlyVisible||filters.past||e.ts>now()),...mine];
   if (!events.length) return toast('There are no dates to export.');
   download(filename,buildICS(events),'text/calendar;charset=utf-8');
   toast(`Exported ${events.length} calendar entries.`);
@@ -775,6 +784,7 @@ function readFilters() {
   const f = new FormData($('#filters'));
   for (const key of ['q','kind','track','rank','tag']) filters[key]=String(f.get(key)||'');
   for (const key of ['past','star']) filters[key]=f.has(key);
+  if ($('#filters').elements.namedItem('shared')) filters.shared=f.has('shared');
   if (current==='venues') {
     const tracks=trackOptions(db());
     $('#filters').elements.namedItem('track').innerHTML=selectOptions(tracks,filters.track,'All tracks');
@@ -839,19 +849,19 @@ document.addEventListener('click',event=>{
     }
     case 'export-ics': {
       const feed=new URL('./venue-compass-deadlines.ics',document.baseURI.split('#')[0]).href;
-      modal('Export iCal',`<p>Download a calendar file for Google Calendar, Outlook, or Apple Calendar.</p><div class="button-row">${mark('down','All deadlines','btn primary',action('ics-all'))}${mark('down','Current filters','btn',action('ics-filtered'))}</div><p class="muted">The filtered export follows your filters across all months. Dates with unconfirmed times are all-day entries. Abstract and submission deadlines include alerts 7 days and 1 day before.</p><h3>Subscribe instead</h3><p>A calendar feed of every venue in the catalog updates automatically when the catalog changes. It does not include your papers or stars. In Google Calendar choose <strong>Other calendars → From URL</strong> and paste:</p><p><code>${esc(feed)}</code></p><div class="button-row"><a class="btn" href="${esc(feed.replace(/^https?:/,'webcal:'))}">Open in calendar app</a></div>`);
+      modal('Export iCal',`<p>Download a calendar file for Google Calendar, Outlook, or Apple Calendar.</p>${sharedPapers().length?'<label class="check"><input type="checkbox" name="include-shared" checked> <span>Include my shared papers\u2019 targets and unfinished milestones</span></label>':''}<div class="button-row">${mark('down','All deadlines','btn primary',action('ics-all'))}${mark('down','Current filters','btn',action('ics-filtered'))}</div><p class="muted">The filtered export follows your filters across all months. Dates with unconfirmed times are all-day entries. Abstract and submission deadlines include alerts 7 days and 1 day before.</p><h3>Subscribe instead</h3><p>A calendar feed of every venue in the catalog updates automatically when the catalog changes. It does not include your papers, shared papers or stars. In Google Calendar choose <strong>Other calendars → From URL</strong> and paste:</p><p><code>${esc(feed)}</code></p><div class="button-row"><a class="btn" href="${esc(feed.replace(/^https?:/,'webcal:'))}">Open in calendar app</a></div>`);
       break;
     }
-    case 'ics-all': exportCalendar(db(),'venue-compass-all.ics'); break;
-    case 'ics-filtered': exportCalendar(selectedVenues(),'venue-compass-filtered.ics',true); break;
+    case 'ics-all': exportCalendar(db(),'venue-compass-all.ics',false,includeSharedInExport()); break;
+    case 'ics-filtered': exportCalendar(selectedVenues(),'venue-compass-filtered.ics',true,includeSharedInExport()); break;
     case 'ics-one': if (get(id)) exportCalendar([get(id)],'venue-compass-venue.ics'); break;
-    case 'reset-filters': Object.assign(filters,{q:'',kind:'',track:'',rank:'',tag:'',past:false,star:false}); render(); break;
+    case 'reset-filters': Object.assign(filters,{q:'',kind:'',track:'',rank:'',tag:'',past:false,star:false,shared:true}); render(); break;
     case 'month-today': month=new Date(); render(); break;
     case 'month-prev': month=new Date(month.getFullYear(),month.getMonth()-1,1); render(); break;
     case 'month-next': month=new Date(month.getFullYear(),month.getMonth()+1,1); render(); break;
     case 'day': {
-      const items=selectedVenues().flatMap(allEvents).filter(e=>e.key===id&&(filters.past||e.ts>now())).sort((a,b)=>a.ts-b.ts);
-      modal(dateOnly(id),items.map(e=>venueRow(e)).join(''));
+      const items=[...selectedVenues().flatMap(allEvents).filter(e=>e.key===id&&(filters.past||e.ts>now())),...sharedCalendarEvents().filter(e=>e.key===id)].sort((a,b)=>a.ts-b.ts);
+      modal(dateOnly(id),items.map(e=>e.paper?sharedPaperRow(e):venueRow(e)).join(''));
       break;
     }
     case 'new-paper': paperForm(); break;
