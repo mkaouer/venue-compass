@@ -139,7 +139,7 @@ Shared workspaces support an explicit collaboration workflow:
 
 - **Invitations:** workspace owners invite a GitHub user. The invitation remains pending until that user accepts or declines it. Pending invitees cannot read or edit workspace papers.
 - **Ownership:** the workspace owner is shown separately from paper creators. New shared papers record who created them; existing shared papers fall back to their previous updater/workspace owner when creator metadata is unavailable.
-- **Paper collaborators:** each shared paper can assign any accepted workspace members as active paper collaborators. Assignment is organizational metadata, not an access-control boundary; all accepted workspace members can still edit shared papers.
+- **Paper collaborators:** each shared paper can assign any accepted workspace members as active paper collaborators. For paper-scoped papers the collaborator list is the access list (see Paper-owned collaboration); older workspace-scoped papers stay open to all accepted workspace members.
 - **Comments and activity:** shared papers have a per-paper activity stream. Creation and edits are recorded automatically, and accepted workspace members can add comments of up to 2,000 characters. The UI shows the newest 30 activity items; repeated edits by the same person within 10 minutes count as one entry.
 - **Storage:** invitations and membership metadata are stored with the workspace in Cloudflare KV. Each person's list of workspaces uses one `user-workspace:<userId>:<workspaceId>` key per membership, so a decline and a new invitation arriving together can't overwrite each other (the older single-list key is migrated automatically). Comments over 2,000 characters are rejected with a 400 instead of being cut. Paper activity uses independent workspace-activity keys (named by the paper's own activity ID and a reverse timestamp, so the newest are listed first) to avoid a shared read-modify-write activity array. Deleting a paper removes its newest comments and orphans the rest, which no later paper can reach.
 
@@ -156,3 +156,22 @@ When signed in, Venue Compass surfaces collaboration follow-up on the dashboard 
 - opening a shared paper marks that paper's collaboration notices as read.
 
 Read/unread state is intentionally browser-local and keyed by GitHub user ID. It is not synced to Cloudflare KV, so another browser can have its own unread state. The activity feed itself remains the source of truth and no Worker API change is required for this feature.
+
+
+### Paper-owned collaboration
+
+New shared papers use paper-scoped collaboration:
+
+- the GitHub user who creates or shares a paper is recorded as the **paper owner**;
+- only the paper owner can invite or remove collaborators for that paper;
+- invitations name the specific paper and must be accepted before access is granted;
+- accepted collaborators can edit and comment on that paper, but cannot invite others, change its team, or delete it;
+- access to one paper does not automatically grant access to other paper-scoped papers in the same internal workspace;
+- people invited to a paper are **not** added to the workspace member list, so they never gain access to the workspace's older papers; their profiles are stored on the paper itself;
+- accepting, declining, removing a collaborator or deleting a paper never changes anyone's workspace membership, and the lookup entry that lets someone find the workspace is released once no membership or paper tie remains;
+- someone who is not a workspace member sees only the owner and the people on the papers they can open;
+- the workspace-level collaborator routes (`/collaborators`) manage only workspace members, never paper collaborators.
+
+For backward compatibility, shared papers created before paper-scoped access existed keep their legacy workspace access model until the owner first invites someone to them. At that moment the paper becomes paper-scoped, its recorded owner is kept (a paper that stored only a creator login keeps that person as owner), and the workspace members who could already work on it are kept as collaborators so nobody loses access. New papers are stored with `access_model: "paper"`. The Worker enforces paper-level access on reads, activity/comments, edits, invitations, collaborator removal, and deletion.
+
+This feature changes `cloudflare/worker.js`, so redeploy the Venue Compass Worker after merge.
