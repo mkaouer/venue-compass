@@ -128,9 +128,15 @@ export default {
             invitations.push({workspace_id:workspace.id,workspace_name:workspace.name,owner:workspace.owner,invited_at:membership.invited_at||null});
             continue;
           }
-          if(!isMember(workspace,result.session.user.id))continue;
-          const papers=await listWorkspacePapers(id,env);
-          groups.push({workspace,papers});
+          const allPapers=await listWorkspacePapers(id,env);
+          const paperInvites=allPapers.filter(p=>Array.isArray(p.pending_collaborators)&&p.pending_collaborators.some(x=>x.id===result.session.user.id));
+          for(const paper of paperInvites){
+            const invite=paper.pending_collaborators.find(x=>x.id===result.session.user.id);
+            invitations.push({type:'paper',workspace_id:workspace.id,workspace_name:workspace.name,paper_id:paper.id,paper_title:paper.title,owner:{id:paper.created_by_id,login:paper.created_by},invited_at:invite?.invited_at||null});
+          }
+          if(!isMember(workspace,result.session.user.id)&&!paperInvites.length)continue;
+          const papers=allPapers.filter(p=>canAccessPaper(p,result.session.user.id,workspace));
+          if(isMember(workspace,result.session.user.id)||papers.length)groups.push({workspace,papers});
         }
         return corsJson(request,env,{workspaces:groups,invitations},200);
       }
@@ -204,6 +210,8 @@ export default {
         const paperKey='workspace-paper:'+workspace.id+':'+paper.id;
         if(await env.SESSIONS.get(paperKey))return corsJson(request,env,{error:'A shared paper with this ID already exists.'},409);
         paper.collaborator_ids=validPaperCollaborators(paper.collaborator_ids,workspace);
+        paper.pending_collaborators=[];
+        paper.access_model='paper';
         paper.activity_id=crypto.randomUUID();
         paper.created_at=Date.now();
         paper.created_by=result.session.user.login;
@@ -267,6 +275,8 @@ export default {
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         paper.id=paperId;
         paper.collaborator_ids=validPaperCollaborators(paper.collaborator_ids,workspace);
+        paper.pending_collaborators=Array.isArray(existing.pending_collaborators)?existing.pending_collaborators:[];
+        paper.access_model=existing.access_model||'workspace';
         paper.activity_id=existing.activity_id||crypto.randomUUID();
         paper.created_at=existing.created_at||existing.updated_at||Date.now();
         paper.created_by=existing.created_by||existing.updated_by||workspace.owner?.login||'';
@@ -421,6 +431,12 @@ async function getAuthorizedWorkspace(id,userId,env){
   return workspace&&isMember(workspace,userId)?workspace:null;
 }
 function isMember(workspace,userId){return Array.isArray(workspace.members)&&workspace.members.some(m=>m.id===userId&&m.status!=='pending');}
+function isPaperOwner(paper,user){return Boolean(paper)&&((paper.created_by_id&&paper.created_by_id===user.id)||(!paper.created_by_id&&paper.created_by===user.login));}
+function canAccessPaper(paper,userId,workspace){
+  if(!paper)return false;
+  if(paper.access_model!=='paper')return isMember(workspace,userId);
+  return paper.created_by_id===userId||(Array.isArray(paper.collaborator_ids)&&paper.collaborator_ids.map(Number).includes(userId));
+}
 function validPaperCollaborators(ids,workspace){
   const active=new Set((workspace.members||[]).filter(m=>m.status!=='pending').map(m=>m.id));
   return [...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(id=>active.has(id)))].slice(0,50);
