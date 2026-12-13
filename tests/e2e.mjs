@@ -341,7 +341,7 @@ try {
 
   await check('The bell counts invitations and paper assignments, then marks them read', async () => {
     signIn(2);
-    service.collab = null;
+    service.collab = {workspace: {id: 'w1', name: 'Shared', owner: accounts[1], members: [{...accounts[1], role: 'owner'}, {...accounts[2], role: 'collaborator', status: 'active'}]}, papers: [], invitations: []};
     const page = await newPage('shared');
     await page.waitForSelector('#shared-page .shared-layout');
     expect(await page.locator('.notice-count').count() === 0, 'badge shown with nothing new');
