@@ -144,21 +144,7 @@ export default {
       if(url.pathname==='/collaborators'&&request.method==='POST'){
         const result=await requireSession(request,env);
         if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
-        const body=await readJson(request);
-        const login=String(body.login||'').trim().replace(/^@/,'');
-        if(!login)return corsJson(request,env,{error:'GitHub username is required.'},400);
-        const workspace=await ensureOwnedWorkspace(result.session.user,env);
-        if(workspace.owner.id!==result.session.user.id)return corsJson(request,env,{error:'Only the workspace owner can add collaborators.'},403);
-        const target=await fetchGitHubLogin(login,result.session.access_token);
-        if(!target)return corsJson(request,env,{error:'GitHub user not found.'},404);
-        if(target.id===result.session.user.id)return corsJson(request,env,{error:'You are already the workspace owner.'},400);
-        const existing=workspace.members.find(m=>m.id===target.id);
-        if(existing&&existing.status!=='pending')return corsJson(request,env,{error:'This person is already a collaborator.'},409);
-        if(existing&&existing.status==='pending')return corsJson(request,env,{error:'An invitation is already pending for this person.'},409);
-        workspace.members.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,role:'collaborator',status:'pending',invited_at:Date.now(),invited_by:result.session.user.login});
-        await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
-        await addUserWorkspace(target.id,workspace.id,env);
-        return corsJson(request,env,{workspace,status:'pending'},201);
+        return corsJson(request,env,{error:'Invite collaborators from a shared paper. Only the paper owner can send invitations.'},400);
       }
 
       if(url.pathname.startsWith('/collaborators/')&&request.method==='PATCH'){
