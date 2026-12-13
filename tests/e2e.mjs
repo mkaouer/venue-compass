@@ -343,6 +343,7 @@ try {
     signIn(2);
     service.collab = null;
     const page = await newPage('shared');
+    // Waiting for the layout means /collaboration has been answered, which is what creates service.collab.
     await page.waitForSelector('#shared-page .shared-layout');
     expect(await page.locator('.notice-count').count() === 0, 'badge shown with nothing new');
     service.collab.invitations = [{workspace_id: 'w9', workspace_name: 'Other lab', owner: accounts[1], invited_at: 5}];
@@ -350,6 +351,7 @@ try {
       {id: 'n1', title: 'Assigned paper', collaborator_ids: [2], created_by_id: 1},
       {id: 'n2', title: 'My own paper', collaborator_ids: [2], created_by_id: 2},
       {id: 'n3', title: 'Someone else', collaborator_ids: [1], created_by_id: 1},
+      {id: 'n4', title: 'My legacy paper', collaborator_ids: [2], created_by: 'account-b'},
     ];
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForSelector('.notice-count');
@@ -357,7 +359,7 @@ try {
     await click(page, '.notice-bell');
     await page.waitForSelector('#dialog .notice-row');
     const text = await page.innerText('#dialog .notice-list');
-    expect(text.includes('Assigned paper') && text.includes('Other lab') && !text.includes('My own paper') && !text.includes('Someone else'), 'wrong entries: ' + text);
+    expect(text.includes('Assigned paper') && text.includes('Other lab') && !text.includes('My own paper') &&  !text.includes('Someone else') && !text.includes('My legacy paper'), 'wrong entries: ' + text);
     expect(await page.locator('.notice-count').count() === 0, 'badge not cleared');
     await click(page, '[data-action=notice][data-id="paper:w1:n1"]');
     await page.waitForSelector('#shared-page input[name=title]');
