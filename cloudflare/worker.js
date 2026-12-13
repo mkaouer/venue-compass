@@ -199,6 +199,86 @@ export default {
         return corsJson(request,env,{ok:true},200);
       }
 
+      if(url.pathname==='/paper-collaborators'&&request.method==='POST'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const body=await readJson(request);
+        const workspace=await getAuthorizedWorkspace(String(body.workspace_id||''),result.session.user.id,env);
+        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
+        const paperId=String(body.paper_id||'');
+        const paperKey='workspace-paper:'+workspace.id+':'+paperId;
+        const paper=await getJson(env,paperKey);
+        if(!paper)return corsJson(request,env,{error:'Shared paper not found.'},404);
+        if(!isPaperOwner(paper,result.session.user))return corsJson(request,env,{error:'Only the shared paper owner can invite collaborators.'},403);
+        const login=String(body.login||'').trim().replace(/^@/,'');
+        if(!login)return corsJson(request,env,{error:'GitHub username is required.'},400);
+        const target=await fetchGitHubLogin(login,result.session.access_token);
+        if(!target)return corsJson(request,env,{error:'GitHub user not found.'},404);
+        if(target.id===result.session.user.id)return corsJson(request,env,{error:'You already own this shared paper.'},400);
+        if((paper.collaborator_ids||[]).map(Number).includes(target.id))return corsJson(request,env,{error:'This person already collaborates on this paper.'},409);
+        paper.pending_collaborators=Array.isArray(paper.pending_collaborators)?paper.pending_collaborators:[];
+        if(paper.pending_collaborators.some(x=>x.id===target.id))return corsJson(request,env,{error:'An invitation is already pending for this paper.'},409);
+        paper.pending_collaborators.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,invited_at:Date.now(),invited_by:result.session.user.login});
+        paper.access_model='paper';
+        await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        let member=workspace.members.find(m=>m.id===target.id);
+        if(!member){
+          workspace.members.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,role:'collaborator',status:'pending',invited_at:Date.now(),invited_by:result.session.user.login});
+          await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+        }
+        await addUserWorkspace(target.id,workspace.id,env);
+        return corsJson(request,env,{paper,status:'pending'},201);
+      }
+
+      if(url.pathname.startsWith('/paper-invitations/')&&request.method==='PATCH'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const memberId=Number(decodeURIComponent(url.pathname.slice('/paper-invitations/'.length)));
+        if(memberId!==result.session.user.id)return corsJson(request,env,{error:'You can only respond to your own invitation.'},403);
+        const body=await readJson(request);
+        const workspaceId=String(body.workspace_id||'');
+        const paperId=String(body.paper_id||'');
+        const action=String(body.action||'');
+        if(!['accept','decline'].includes(action))return corsJson(request,env,{error:'Choose accept or decline.'},400);
+        const workspace=await getJson(env,'workspace:'+workspaceId);
+        const paperKey='workspace-paper:'+workspaceId+':'+paperId;
+        const paper=await getJson(env,paperKey);
+        const pending=paper?.pending_collaborators?.find(x=>x.id===memberId);
+        if(!workspace||!paper||!pending)return corsJson(request,env,{error:'Pending paper invitation not found.'},404);
+        paper.pending_collaborators=paper.pending_collaborators.filter(x=>x.id!==memberId);
+        if(action==='accept'){
+          paper.collaborator_ids=[...new Set([...(paper.collaborator_ids||[]).map(Number),memberId])];
+          const member=workspace.members.find(m=>m.id===memberId);
+          if(member){member.status='active';member.accepted_at=Date.now();}
+          await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+        }
+        await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        if(action==='decline'&&!await hasAnyPaperRelationship(workspace.id,memberId,env)){
+          workspace.members=workspace.members.filter(m=>m.id!==memberId);
+          await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+          await removeUserWorkspace(memberId,workspace.id,env);
+        }
+        return corsJson(request,env,{ok:true,status:action==='accept'?'active':'declined',paper},200);
+      }
+
+      if(url.pathname.startsWith('/paper-collaborators/')&&request.method==='DELETE'){
+        const result=await requireSession(request,env);
+        if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const memberId=Number(decodeURIComponent(url.pathname.slice('/paper-collaborators/'.length)));
+        const workspaceId=String(url.searchParams.get('workspace_id')||'');
+        const paperId=String(url.searchParams.get('paper_id')||'');
+        const workspace=await getAuthorizedWorkspace(workspaceId,result.session.user.id,env);
+        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
+        const paperKey='workspace-paper:'+workspaceId+':'+paperId;
+        const paper=await getJson(env,paperKey);
+        if(!paper)return corsJson(request,env,{error:'Shared paper not found.'},404);
+        if(!isPaperOwner(paper,result.session.user))return corsJson(request,env,{error:'Only the shared paper owner can remove collaborators.'},403);
+        if(!(paper.collaborator_ids||[]).map(Number).includes(memberId))return corsJson(request,env,{error:'Paper collaborator not found.'},404);
+        paper.collaborator_ids=(paper.collaborator_ids||[]).map(Number).filter(id=>id!==memberId);
+        await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        return corsJson(request,env,{ok:true,paper},200);
+      }
+
       if(url.pathname==='/shared-papers'&&request.method==='POST'){
         const result=await requireSession(request,env);
         if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
@@ -467,6 +547,10 @@ async function getJson(env,key){
   const raw=await env.SESSIONS.get(key);
   if(!raw)return null;
   try{return JSON.parse(raw);}catch{return null;}
+}
+async function hasAnyPaperRelationship(workspaceId,userId,env){
+  const papers=await listWorkspacePapers(workspaceId,env);
+  return papers.some(p=>p.created_by_id===userId||(p.collaborator_ids||[]).map(Number).includes(userId)||(p.pending_collaborators||[]).some(x=>x.id===userId));
 }
 async function listWorkspacePapers(workspaceId,env){
   const papers=[];
