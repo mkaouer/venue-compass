@@ -167,7 +167,7 @@ function field(label,name,value='',type='text'){
   l.append(i);
   return {label:l,input:i};
 }
-function memberRow(member,owner){
+function memberRow(member){
   const row=el('div',{class:'member-row'});
   const left=el('div',{class:'member-person'});
   if(member.avatar_url){
@@ -176,21 +176,10 @@ function memberRow(member,owner){
   }
   const copy=el('span');
   copy.append(el('strong',{},member.name||member.login));
-  const role=member.role==='owner'?'owner':(member.status==='pending'?'invited · pending':'collaborator');
+  const role=member.role==='owner'?'workspace owner':(member.status==='pending'?'pending paper invite':'workspace member');
   copy.append(el('small',{},'@'+member.login+' · '+role));
   left.append(copy);
   row.append(left);
-  if(owner&&member.role!=='owner'){
-    const remove=el('button',{type:'button',class:'text-btn'},'Remove');
-    remove.addEventListener('click',async()=>{
-      if(!confirm('Remove @'+member.login+' from this shared workspace?'))return;
-      try{
-        await api('/collaborators/'+encodeURIComponent(member.id),{method:'DELETE'});
-        await refreshAndOpen();
-      }catch(e){alert(e.message);}
-    });
-    row.append(remove);
-  }
   return row;
 }
 function paperCard(item){
@@ -342,7 +331,7 @@ function renderHub(){
   papers.append(grid);
   const members=el('aside',{class:'panel shared-side'});
   members.append(el('h2',{class:'shared-heading'},'Collaborators'));
-  for(const m of group.workspace.members||[]) members.append(memberRow(m,owner));
+  for(const m of group.workspace.members||[]) members.append(memberRow(m));
   layout.append(papers,members);
   body.append(layout);
 }
