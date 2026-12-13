@@ -313,6 +313,7 @@ export default {
         if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
         const paper=await getJson(env,'workspace-paper:'+workspace.id+':'+paperId);
         if(!paper)return corsJson(request,env,{error:'Shared paper not found.'},404);
+        if(!canAccessPaper(paper,result.session.user.id,workspace))return corsJson(request,env,{error:'You do not have access to this shared paper.'},403);
         if(request.method==='GET'){
           const activity=paper.activity_id?await listPaperActivity(workspace.id,paper.activity_id,env):[];
           return corsJson(request,env,{activity},200);
@@ -340,7 +341,9 @@ export default {
         const paperKey='workspace-paper:'+workspace.id+':'+paperId;
         const existing=await getJson(env,paperKey);
         if(!existing)return corsJson(request,env,{error:'Shared paper not found.'},404);
+        if(!canAccessPaper(existing,result.session.user.id,workspace))return corsJson(request,env,{error:'You do not have access to this shared paper.'},403);
         if(request.method==='DELETE'){
+          if(!isPaperOwner(existing,result.session.user))return corsJson(request,env,{error:'Only the shared paper owner can delete this paper.'},403);
           await env.SESSIONS.delete(paperKey);
           // The comments belong to the paper's own activity ID, so a new paper with the same ID never sees them.
           // Remove the newest ones now (a Worker request can only make a limited number of KV calls); any older
