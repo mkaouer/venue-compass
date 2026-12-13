@@ -56,7 +56,9 @@ function notices(){
     detail:i.workspace_name||'Shared workspace',
   }));
   const papers=model.workspaces.flatMap(g=>(g.papers||[])
-    .filter(p=>(p.collaborator_ids||[]).map(Number).includes(session.id)&&p.created_by_id!==session.id)
+    .filter(p=>(p.collaborator_ids||[]).map(Number).includes(session.id)
+      // Older papers can carry the creator's login without a matching ID, so check both.
+      &&p.created_by_id!==session.id&&p.created_by!==session.login)
     .map(p=>({
       id:'paper:'+g.workspace.id+':'+p.id,
       title:'You were added to a paper',
