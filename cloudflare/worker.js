@@ -289,7 +289,7 @@ export default {
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         const paperKey='workspace-paper:'+workspace.id+':'+paper.id;
         if(await env.SESSIONS.get(paperKey))return corsJson(request,env,{error:'A shared paper with this ID already exists.'},409);
-        paper.collaborator_ids=validPaperCollaborators(paper.collaborator_ids,workspace);
+        paper.collaborator_ids=[];
         paper.pending_collaborators=[];
         paper.access_model='paper';
         paper.activity_id=crypto.randomUUID();
@@ -357,9 +357,7 @@ export default {
         const paper=normalizePaper(body.paper);
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         paper.id=paperId;
-        paper.collaborator_ids=isPaperOwner(existing,result.session.user)
-          ?validPaperCollaborators(paper.collaborator_ids,workspace)
-          :(Array.isArray(existing.collaborator_ids)?existing.collaborator_ids:[]);
+        paper.collaborator_ids=Array.isArray(existing.collaborator_ids)?existing.collaborator_ids:[];
         paper.pending_collaborators=Array.isArray(existing.pending_collaborators)?existing.pending_collaborators:[];
         paper.access_model=existing.access_model||'workspace';
         paper.activity_id=existing.activity_id||crypto.randomUUID();
