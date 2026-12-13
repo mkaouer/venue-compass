@@ -48,7 +48,41 @@ async function mockWorker(page) {
       const c = service.collab ||= {workspace: {id: 'w1', name: 'Shared', owner: accounts[1], members: [{...accounts[1], role: 'owner'}, {...accounts[2], role: 'collaborator', status: 'active'}]}, papers: [], invitations: []};
       return reply(200, {workspaces: [{workspace: c.workspace, papers: c.papers}], invitations: c.invitations});
     }
-    if (path === '/shared-papers' && req.method() === 'POST') { const {paper} = JSON.parse(req.postData()); service.collab.papers.push({...paper, created_by: service.user.login}); return reply(201, {paper}); }
+    if (path === '/shared-papers' && req.method() === 'POST') {
+      const {paper} = JSON.parse(req.postData());
+      const saved={...paper,created_by:service.user.login,created_by_id:service.user.id,access_model:'paper',pending_collaborators:[]};
+      service.collab.papers.push(saved);
+      return reply(201,{paper:saved});
+    }
+    if (path === '/paper-collaborators' && req.method() === 'POST') {
+      const {paper_id,login} = JSON.parse(req.postData());
+      const paper=service.collab.papers.find(p=>p.id===paper_id);
+      if(!paper)return reply(404,{error:'Shared paper not found.'});
+      if(paper.created_by_id!==service.user.id)return reply(403,{error:'Only the shared paper owner can invite collaborators.'});
+      const target=Object.values(accounts).find(a=>a.login===login);
+      if(!target)return reply(404,{error:'GitHub user not found.'});
+      paper.pending_collaborators=[...(paper.pending_collaborators||[]),{...target,invited_at:Date.now()}];
+      service.collab.invitations=[{type:'paper',workspace_id:'w1',workspace_name:'Shared',paper_id:paper.id,paper_title:paper.title,owner:service.user,invited_at:Date.now()}];
+      return reply(201,{paper,status:'pending'});
+    }
+    if (path.startsWith('/paper-invitations/') && req.method() === 'PATCH') {
+      const {paper_id,action}=JSON.parse(req.postData());
+      service.patches.push(action);
+      const paper=service.collab.papers.find(p=>p.id===paper_id);
+      if(action==='accept'&&paper&&!paper.collaborator_ids.includes(service.user.id))paper.collaborator_ids.push(service.user.id);
+      if(paper)paper.pending_collaborators=(paper.pending_collaborators||[]).filter(x=>x.id!==service.user.id);
+      service.collab.invitations=[];
+      return reply(200,{ok:true,status:action==='accept'?'active':'declined',paper});
+    }
+    if (path.startsWith('/paper-collaborators/') && req.method() === 'DELETE') {
+      const memberId=Number(path.split('/').pop());
+      const paperId=new URL(req.url()).searchParams.get('paper_id');
+      const paper=service.collab.papers.find(p=>p.id===paperId);
+      if(!paper)return reply(404,{error:'Shared paper not found.'});
+      if(paper.created_by_id!==service.user.id)return reply(403,{error:'Only the shared paper owner can remove collaborators.'});
+      paper.collaborator_ids=(paper.collaborator_ids||[]).filter(id=>id!==memberId);
+      return reply(200,{ok:true,paper});
+    }
     if (path.startsWith('/shared-papers/') && path.endsWith('/activity')) {
       const parts = path.split('/');
       const paperId = decodeURIComponent(parts[2] || '');
@@ -300,6 +334,45 @@ try {
     await page.waitForSelector('#shared-page .workspace-picker select');
     const selected = await page.inputValue('#shared-page .workspace-picker select');
     expect(selected === 'w2', 'workspace selection after deep link: ' + selected);
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Only a shared paper owner can invite collaborators', async () => {
+    signIn(1);
+    service.collab = {
+      workspace: {id:'w1',name:'Shared',owner:accounts[1],members:[{...accounts[1],role:'owner',status:'active'},{...accounts[2],role:'collaborator',status:'active'}]},
+      papers: [{id:'owned1',title:'Owner paper',status:'Writing',progress:20,candidates:[],collaborator_ids:[],pending_collaborators:[],created_by:'account-a',created_by_id:1,access_model:'paper'}],
+      invitations: []
+    };
+    const ownerPage = await newPage('shared/paper/owned1');
+    await ownerPage.waitForSelector('#shared-page input[name=title]');
+    expect((await ownerPage.innerText('#shared-page')).includes('Invite collaborator'), 'owner invite control missing');
+    expect(!(await ownerPage.innerText('#shared-page')).includes('Invite collaborator') || await ownerPage.locator('#shared-page button', {hasText:'Invite collaborator'}).count() === 1, 'unexpected invite controls');
+    assertClean(ownerPage); await ownerPage.context().close();
+
+    signIn(2);
+    const collaboratorPage = await newPage('shared/paper/owned1');
+    await collaboratorPage.waitForSelector('#shared-page input[name=title]');
+    expect(await collaboratorPage.locator('#shared-page button', {hasText:'Invite collaborator'}).count() === 0, 'collaborator can see invite control');
+    expect(await collaboratorPage.locator('#shared-page button', {hasText:'Delete'}).count() === 0, 'collaborator can see delete control');
+    assertClean(collaboratorPage); await collaboratorPage.context().close();
+  });
+
+  await check('Paper invitation is accepted for that paper', async () => {
+    signIn(2);
+    service.patches = [];
+    service.collab = {
+      workspace: {id:'w1',name:'Shared',owner:accounts[1],members:[{...accounts[1],role:'owner',status:'active'},{...accounts[2],role:'collaborator',status:'pending'}]},
+      papers: [{id:'invite1',title:'Invited paper',status:'Idea',progress:0,candidates:[],collaborator_ids:[],pending_collaborators:[{...accounts[2],invited_at:5}],created_by:'account-a',created_by_id:1,access_model:'paper'}],
+      invitations: [{type:'paper',workspace_id:'w1',workspace_name:'Shared',paper_id:'invite1',paper_title:'Invited paper',owner:accounts[1],invited_at:5}]
+    };
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .invite-row');
+    expect((await page.innerText('#shared-page .invite-row')).includes('Invited paper'), 'paper invitation title missing');
+    await page.evaluate(() => document.querySelector('#shared-page .invite-row .btn.primary').click());
+    await page.waitForFunction(() => !document.querySelector('#shared-page .invite-row'));
+    expect(service.patches.join() === 'accept', 'paper invitation PATCH missing');
+    expect(service.collab.papers[0].collaborator_ids.includes(2), 'accepted user not added to paper');
     assertClean(page); await page.context().close();
   });
 
