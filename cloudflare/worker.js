@@ -124,12 +124,12 @@ export default {
           const workspace=await getJson(env,'workspace:'+id);
           if(!workspace)continue;
           const membership=(workspace.members||[]).find(m=>m.id===result.session.user.id);
-          if(membership?.status==='pending'){
-            invitations.push({workspace_id:workspace.id,workspace_name:workspace.name,owner:workspace.owner,invited_at:membership.invited_at||null});
-            continue;
-          }
           const allPapers=await listWorkspacePapers(id,env);
           const paperInvites=allPapers.filter(p=>Array.isArray(p.pending_collaborators)&&p.pending_collaborators.some(x=>x.id===result.session.user.id));
+          if(membership?.status==='pending'&&!paperInvites.length){
+            invitations.push({type:'workspace',workspace_id:workspace.id,workspace_name:workspace.name,owner:workspace.owner,invited_at:membership.invited_at||null});
+            continue;
+          }
           for(const paper of paperInvites){
             const invite=paper.pending_collaborators.find(x=>x.id===result.session.user.id);
             invitations.push({type:'paper',workspace_id:workspace.id,workspace_name:workspace.name,paper_id:paper.id,paper_title:paper.title,owner:{id:paper.created_by_id,login:paper.created_by},invited_at:invite?.invited_at||null});
