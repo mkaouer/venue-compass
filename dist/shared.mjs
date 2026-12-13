@@ -205,8 +205,8 @@ function paperCard(item){
   card.append(meta);
   const active=(item.group.workspace.members||[]).filter(m=>m.status!=='pending');
   const assigned=active.filter(m=>(p.collaborator_ids||[]).includes(m.id));
-  const owner=p.created_by?'Created by @'+p.created_by:'Workspace owner @'+(item.group.workspace.owner?.login||'owner');
-  card.append(el('p',{class:'shared-ownership'},owner+(assigned.length?' · Assigned: '+assigned.map(m=>'@'+m.login).join(', '):' · No paper collaborators assigned')));
+  const owner=p.created_by?'Owner @'+p.created_by:'Legacy workspace paper';
+  card.append(el('p',{class:'shared-ownership'},owner+(assigned.length?' · Collaborators: '+assigned.map(m=>'@'+m.login).join(', '):' · No paper collaborators yet')));
   const plan=paperPlan({...p,history:p.history||[],candidates:p.candidates||[]},venues,Date.now());
   if(plan)card.append(el('p',{class:'shared-target'},'Target: '+plan.venue.name+(plan.target?' · '+plan.target.item.date:' · rolling')));
   const open=(p.milestones||[]).filter(m=>!m.done).length;
@@ -277,15 +277,18 @@ function renderHub(){
     for(const invite of model.invitations){
       const card=el('div',{class:'member-row invite-row'});
       const copy=el('div');
-      copy.append(el('strong',{},invite.workspace_name||'Shared workspace'));
-      copy.append(el('small',{},'Invited by @'+(invite.owner?.login||'workspace owner')));
+      copy.append(el('strong',{},invite.type==='paper'?(invite.paper_title||'Shared paper'):(invite.workspace_name||'Shared workspace')));
+      copy.append(el('small',{},invite.type==='paper'
+        ?'Paper invitation from @'+(invite.owner?.login||'paper owner')
+        :'Invited by @'+(invite.owner?.login||'workspace owner')));
       const actions=el('div',{class:'button-row'});
       for(const action of ['accept','decline']){
         const b=button(action==='accept'?'Accept':'Decline',action==='accept');
         b.addEventListener('click',async()=>{
           b.disabled=true;
           try{
-            await api('/collaborators/'+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({workspace_id:invite.workspace_id,action})});
+            const path=invite.type==='paper'?'/paper-invitations/':'/collaborators/';
+            await api(path+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({workspace_id:invite.workspace_id,paper_id:invite.paper_id,action})});
             if(action==='accept')selectedId=invite.workspace_id;
             await refreshAndOpen();
           }catch(e){alert(e.message);b.disabled=false;}
@@ -310,11 +313,7 @@ function renderHub(){
   const share=button('Share one of my papers');
   share.addEventListener('click',()=>openSharePrivate(group.workspace.id));
   actions.append(share);
-  if(owner){
-    const add=button('Invite collaborator');
-    add.addEventListener('click',()=>openCollaboratorForm());
-    actions.append(add);
-  }
+
   toolbar.append(actions);
   if(model.workspaces.length>1){
     const pick=el('label',{class:'workspace-picker'});
@@ -347,21 +346,21 @@ function renderHub(){
   layout.append(papers,members);
   body.append(layout);
 }
-function openCollaboratorForm(){
-  const body=openShell('Invite collaborator','Enter the person’s GitHub username. They will join after accepting.');
+function openPaperCollaboratorForm(workspaceId,paper){
+  const body=openShell('Invite collaborator','Only the owner of this shared paper can invite collaborators.');
   const form=el('form',{class:'shared-form'});
   const f=field('GitHub username','login','','text');
   f.input.required=true;
   f.input.placeholder='octocat';
-  const submit=el('button',{type:'submit',class:'btn primary'},'Send invitation');
-  form.append(f.label,submit);
+  const submit=el('button',{type:'submit',class:'btn primary'},'Send paper invitation');
+  form.append(el('p',{class:'muted'},'Paper: '+(paper.title||'Untitled paper')),f.label,submit);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const login=f.input.value.trim().replace(/^@/,'');
     if(!login)return;
     submit.disabled=true;
     try{
-      await api('/collaborators',{method:'POST',body:JSON.stringify({login})});
+      await api('/paper-collaborators',{method:'POST',body:JSON.stringify({workspace_id:workspaceId,paper_id:paper.id,login})});
       await refreshAndOpen();
     }catch(err){alert(err.message);}
     finally{submit.disabled=false;}
@@ -407,8 +406,9 @@ function openPaperForm(existing,workspaceId){
   if(existing)bus.dispatchEvent(new CustomEvent('paper-seen',{detail:{paperId:p.id,workspaceId}}));
   const group=model.workspaces.find(g=>g.workspace.id===workspaceId);
   const activeMembers=(group?.workspace.members||[]).filter(m=>m.status!=='pending');
-  const ownership=existing?(p.created_by?'Created by @'+p.created_by:'Owned by workspace @'+(group?.workspace.owner?.login||'owner')):'You will be recorded as the creator';
-  const body=openShell(existing?'Edit shared paper':'New shared paper',ownership+'. Everyone in the workspace can edit; paper collaborators are assignments, not access controls.',{page:true});
+  const paperOwner=!existing||p.created_by_id===session?.id||(!p.created_by_id&&p.created_by===session?.login);
+  const ownership=existing?(p.created_by?'Owner @'+p.created_by:'Legacy workspace ownership'):'You will become the paper owner';
+  const body=openShell(existing?'Edit shared paper':'New shared paper',ownership+'. The paper owner controls invitations and team membership; collaborators can edit and comment.',{page:true});
   const form=el('form',{class:'shared-form shared-form-grid'});
   const title=field('Working title','title',p.title);
   title.input.required=true;
@@ -431,14 +431,24 @@ function openPaperForm(existing,workspaceId){
   const collaboratorLabel=el('label',{class:'wide'});
   collaboratorLabel.append(document.createTextNode('Paper collaborators'));
   const collaboratorSelect=el('select',{name:'collaborators',multiple:'',size:String(Math.min(6,Math.max(2,activeMembers.length)))});
+  if(existing&&!paperOwner)collaboratorSelect.disabled=true;
   for(const m of activeMembers){
     const o=el('option',{value:String(m.id)},'@'+m.login+(m.role==='owner'?' · workspace owner':''));
     if((p.collaborator_ids||[]).includes(m.id))o.selected=true;
     collaboratorSelect.append(o);
   }
   collaboratorLabel.append(collaboratorSelect);
-  const collaboratorHelp=el('small',{class:'muted'},'Assign who is actively working on this paper. All accepted workspace members still retain edit access.');
+  const collaboratorHelp=el('small',{class:'muted'},paperOwner
+    ?'Only the paper owner can change this team or invite new collaborators.'
+    :'Only the paper owner can change the collaborator list.');
   collaboratorLabel.append(collaboratorHelp);
+  if(existing&&paperOwner){
+    const teamActions=el('div',{class:'button-row paper-team-actions'});
+    const invite=button('Invite collaborator',true);
+    invite.addEventListener('click',()=>openPaperCollaboratorForm(workspaceId,p));
+    teamActions.append(invite);
+    collaboratorLabel.append(teamActions);
+  }
   const candidateLabel=el('label',{class:'wide'});
   candidateLabel.append(document.createTextNode('Candidate venues'));
   const candidate=el('select',{name:'candidates',multiple:'',size:'7'});
@@ -492,7 +502,7 @@ function openPaperForm(existing,workspaceId){
   candidate.addEventListener('change',drawMilestones);
   drawMilestones();
   const actions=el('div',{class:'button-row wide'});
-  if(existing){
+  if(existing&&paperOwner){
     const del=button('Delete');
     del.classList.add('danger');
     del.addEventListener('click',async()=>{
@@ -513,7 +523,9 @@ function openPaperForm(existing,workspaceId){
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const selected=pickedCandidates();
-    const collaborator_ids=[...collaboratorSelect.selectedOptions].map(o=>Number(o.value));
+    const collaborator_ids=existing&&!paperOwner
+      ?(p.collaborator_ids||[])
+      :[...collaboratorSelect.selectedOptions].map(o=>Number(o.value));
     const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),collaborator_ids,candidates:selected,milestones};
     if(!paper.title)return;
     submit.disabled=true;
