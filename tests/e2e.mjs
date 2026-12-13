@@ -69,7 +69,7 @@ async function mockWorker(page) {
       const {paper_id,action}=JSON.parse(req.postData());
       service.patches.push(action);
       const paper=service.collab.papers.find(p=>p.id===paper_id);
-      if(action==='accept'&&paper&&!paper.collaborator_ids.includes(service.user.id))paper.collaborator_ids.push(service.user.id);
+      if(action==='accept'&&paper&&!paper.collaborator_ids.includes(service.user.id)){paper.collaborator_ids.push(service.user.id);paper.collaborators=[...(paper.collaborators||[]),service.user];}
       if(paper)paper.pending_collaborators=(paper.pending_collaborators||[]).filter(x=>x.id!==service.user.id);
       service.collab.invitations=[];
       return reply(200,{ok:true,status:action==='accept'?'active':'declined',paper});
@@ -112,7 +112,7 @@ async function newPage(hash = 'papers') {
   page.on('dialog', d => d.accept());
   await mockWorker(page);
   await page.goto(`${origin}/#${hash}`);
-  await page.waitForSelector(hash.startsWith('shared') ? '#shared-page' : '[data-action=import-overleaf]');
+  await page.waitForSelector(hash.startsWith('shared') ? '#shared-page' : hash === 'calendar' ? '.calendar-grid' : '[data-action=import-overleaf]');
   await page.waitForTimeout(500);
   return page;
 }
@@ -346,6 +346,7 @@ try {
     };
     const ownerPage = await newPage('shared/paper/owned1');
     await ownerPage.waitForSelector('#shared-page input[name=title]');
+    await ownerPage.click('#st-team');
     expect((await ownerPage.innerText('#shared-page')).includes('Invite collaborator'), 'owner invite control missing');
     expect(!(await ownerPage.innerText('#shared-page')).includes('Invite collaborator') || await ownerPage.locator('#shared-page button', {hasText:'Invite collaborator'}).count() === 1, 'unexpected invite controls');
     assertClean(ownerPage); await ownerPage.context().close();
@@ -353,9 +354,22 @@ try {
     signIn(2);
     const collaboratorPage = await newPage('shared/paper/owned1');
     await collaboratorPage.waitForSelector('#shared-page input[name=title]');
+    await collaboratorPage.click('#st-team');
     expect(await collaboratorPage.locator('#shared-page button', {hasText:'Invite collaborator'}).count() === 0, 'collaborator can see invite control');
     expect(await collaboratorPage.locator('#shared-page button', {hasText:'Delete'}).count() === 0, 'collaborator can see delete control');
     assertClean(collaboratorPage); await collaboratorPage.context().close();
+
+    // A paper-only collaborator is not in the workspace member list: the team comes from the profiles stored on the paper.
+    service.collab = {
+      workspace: {id:'w1',name:'Shared',owner:accounts[1],members:[{...accounts[1],role:'owner',status:'active'}]},
+      papers: [{id:'owned2',title:'Paper-only team',status:'Writing',progress:20,candidates:[],collaborator_ids:[2],collaborators:[{...accounts[2],joined_at:1}],pending_collaborators:[],created_by:'account-a',created_by_id:1,access_model:'paper'}],
+      invitations: []
+    };
+    const teamPage = await newPage('shared/paper/owned2');
+    await teamPage.waitForSelector('#shared-page input[name=title]');
+    await teamPage.click('#st-team');
+    expect((await teamPage.innerText('#shared-page .paper-team')).includes('@' + accounts[2].login), 'paper-only collaborator missing from the team');
+    assertClean(teamPage); await teamPage.context().close();
   });
 
   await check('Paper invitation is accepted for that paper', async () => {
@@ -478,6 +492,95 @@ try {
     await page.waitForSelector('.notice-bell');
     await page.waitForTimeout(700);
     expect(await page.locator('.notice-count').count() === 0, 'read state lost on reload');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Shared paper form is split into tabs, saves every tab at once, and never hides an invalid field', async () => {
+    signIn(1);
+    service.collab = null;
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    await page.click('#shared-page a[href="#shared/new"]');
+    await page.waitForSelector('#shared-page .shared-tabs');
+    const tabNames = () => page.evaluate(() => [...document.querySelectorAll('#shared-page [role=tab]')].map(t => t.textContent));
+    const visiblePanels = () => page.evaluate(() => [...document.querySelectorAll('#shared-page [role=tabpanel]')].filter(p => !p.hidden).map(p => p.id));
+    expect((await tabNames()).join() === 'Details,Team,Venues,Milestones', `new-paper tabs: ${await tabNames()}`);
+    expect((await visiblePanels()).join() === 'sp-details', `visible panels: ${await visiblePanels()}`);
+    // Saving with an empty title from another tab jumps back to the field that needs attention.
+    await page.click('#st-milestones');
+    expect((await visiblePanels()).join() === 'sp-milestones', 'Milestones tab did not open');
+    await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
+    await page.waitForTimeout(300);
+    expect((await visiblePanels()).join() === 'sp-details', `invalid title left on ${await visiblePanels()}`);
+    // Keyboard: arrows move between tabs.
+    await page.focus('#st-details');
+    await page.keyboard.press('ArrowRight');
+    expect(await page.evaluate(() => document.activeElement.id) === 'st-team', 'ArrowRight did not move to Team');
+    await page.keyboard.press('End');
+    expect(await page.evaluate(() => document.activeElement.id) === 'st-milestones', 'End did not move to the last tab');
+    // Fields on different tabs are all saved together.
+    await page.click('#st-details');
+    await page.fill('#shared-page input[name=title]', 'Tabbed paper');
+    await page.click('#st-milestones');
+    await page.fill('#shared-page .shared-milestone-add input[type=text]', 'Write related work');
+    await page.evaluate(() => [...document.querySelectorAll('#shared-page .shared-milestone-add button')][0].click());
+    expect(/Milestones \(1\)/.test((await tabNames())[3]), `count badge: ${(await tabNames())[3]}`);
+    await page.click('#st-venues');
+    await page.evaluate(() => { const s = document.querySelector('#shared-page select[name=candidates]'); s.options[0].selected = true; s.dispatchEvent(new Event('change', {bubbles: true})); });
+    expect(/Venues \(1\)/.test((await tabNames())[2]), `venue badge: ${(await tabNames())[2]}`);
+    await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
+    await page.waitForSelector('#shared-page .shared-card');
+    const saved = service.collab.papers[0];
+    expect(saved.title === 'Tabbed paper' && saved.milestones.length === 1 && saved.candidates.length === 1, `saved ${JSON.stringify({t: saved.title, m: saved.milestones.length, c: saved.candidates.length})}`);
+    // Existing paper: Activity tab, and the Save row is hidden there.
+    await page.click('#shared-page .shared-card a.text-btn');
+    await page.waitForSelector('#shared-page .shared-tabs');
+    expect((await tabNames()).join().endsWith('Activity'), `existing-paper tabs: ${await tabNames()}`);
+    await page.click('#st-activity');
+    expect((await visiblePanels()).join() === 'sp-activity', 'Activity tab did not open');
+    expect(await page.evaluate(() => document.querySelector('#shared-page form > .button-row').hidden), 'Save row should be hidden on Activity');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Calendar and iCal export include shared papers\' targets and milestones, and can leave them out', async () => {
+    signIn(1);
+    service.collab = null;
+    const page = await newPage('calendar');
+    const venueId = await page.evaluate(async () => {
+      const model = await import('./model.mjs');
+      const venues = await (await fetch('./venues.json')).json();
+      return venues.find(v => model.targets(v, Date.now()).length)?.id;
+    });
+    expect(venueId, 'no venue with an open deadline');
+    const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    service.collab.papers.push({id: 'sp1', title: 'Calendar paper', status: 'Writing', progress: 10, created_by: 'account-a', candidates: [{venue: venueId, round: '', abstractDone: false}], history: [], milestones: [{title: 'Write intro', date: today, done: false}, {title: 'Old finished step', date: today, done: true}]});
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForSelector('.calendar-event.shared-milestone');
+    const chips = await page.evaluate(() => [...document.querySelectorAll('.calendar-event.shared-milestone')].map(b => b.textContent));
+    expect(chips.some(t => /Write intro/.test(t) && /Calendar paper/.test(t)), `chips: ${chips}`);
+    expect(await page.locator('.calendar-event.shared-milestone.done').count() === 1, 'finished milestone should be struck through, not hidden');
+    expect(await page.locator('.calendar-legend .shared-milestone').count() === 1, 'legend entry missing');
+    // The toggle hides them and shows them again.
+    await page.evaluate(() => document.querySelector('#filters input[name=shared]').click());
+    await page.waitForTimeout(300);
+    expect(await page.locator('.calendar-event.shared-milestone').count() === 0, 'toggle did not hide shared entries');
+    await page.evaluate(() => document.querySelector('#filters input[name=shared]').click());
+    await page.waitForSelector('.calendar-event.shared-milestone');
+    // Export: shared entries are included by default, finished milestones are not.
+    const exportFile = async (keepShared) => {
+      await click(page, '[data-action=export-ics]');
+      await page.waitForSelector('#dialog input[name=include-shared]');
+      if (!keepShared) await page.evaluate(() => document.querySelector('#dialog input[name=include-shared]').click());
+      const [download] = await Promise.all([page.waitForEvent('download'), click(page, '[data-action=ics-all]')]);
+      const text = await readFile(await download.path(), 'utf8');
+      await page.evaluate(() => document.querySelector('#dialog').close());
+      return text;
+    };
+    const withShared = await exportFile(true);
+    expect(/SUMMARY:Milestone: Write intro/.test(withShared) && /SUMMARY:Target for Calendar paper/.test(withShared), 'shared entries missing from the export');
+    expect(!/Old finished step/.test(withShared), 'a finished milestone was exported');
+    const without = await exportFile(false);
+    expect(!/Calendar paper/.test(without) && /BEGIN:VEVENT/.test(without), 'unchecking should leave shared entries out and keep the venues');
     assertClean(page); await page.context().close();
   });
 

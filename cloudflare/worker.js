@@ -6,6 +6,9 @@ const SYNC_MAX_TOMBSTONES=1000;
 const COMMENT_LIMIT=2000;
 const ACTIVITY_LIMIT=30;
 const ACTIVITY_CLEANUP=35;
+const PAPER_PENDING_LIMIT=20;
+const PAPER_COLLABORATOR_LIMIT=50;
+const ACTIVITY_CLEANUP_SHARED=15;
 const ACTIVITY_COALESCE_MS=10*60*1000;
 const GITHUB_TEX_FILES=8;
 const GITHUB_TEX_BYTES=2_000_000;
@@ -113,9 +116,10 @@ export default {
       if(url.pathname==='/collaboration'&&request.method==='GET'){
         const result=await requireSession(request,env);
         if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
-        let ids=await getUserWorkspaces(result.session.user.id,env);
+        const user=result.session.user;
+        let ids=await getUserWorkspaces(user.id,env);
         if(!ids.length){
-          const workspace=await ensureOwnedWorkspace(result.session.user,env);
+          const workspace=await ensureOwnedWorkspace(user,env);
           ids=[workspace.id];
         }
         const groups=[];
@@ -123,20 +127,18 @@ export default {
         for(const id of ids){
           const workspace=await getJson(env,'workspace:'+id);
           if(!workspace)continue;
-          const membership=(workspace.members||[]).find(m=>m.id===result.session.user.id);
+          const membership=(workspace.members||[]).find(m=>m.id===user.id);
           const allPapers=await listWorkspacePapers(id,env);
-          const paperInvites=allPapers.filter(p=>Array.isArray(p.pending_collaborators)&&p.pending_collaborators.some(x=>x.id===result.session.user.id));
-          if(membership?.status==='pending'&&!paperInvites.length){
+          if(membership?.status==='pending'){
             invitations.push({type:'workspace',workspace_id:workspace.id,workspace_name:workspace.name,owner:workspace.owner,invited_at:membership.invited_at||null});
-            continue;
           }
-          for(const paper of paperInvites){
-            const invite=paper.pending_collaborators.find(x=>x.id===result.session.user.id);
-            invitations.push({type:'paper',workspace_id:workspace.id,workspace_name:workspace.name,paper_id:paper.id,paper_title:paper.title,owner:{id:paper.created_by_id,login:paper.created_by},invited_at:invite?.invited_at||null});
+          for(const paper of allPapers){
+            const invite=(paper.pending_collaborators||[]).find(x=>x.id===user.id);
+            if(invite)invitations.push({type:'paper',workspace_id:workspace.id,workspace_name:workspace.name,paper_id:paper.id,paper_title:paper.title,owner:{id:paper.created_by_id||workspace.owner?.id,login:paper.created_by||workspace.owner?.login},invited_at:invite.invited_at||null});
           }
-          if(!isMember(workspace,result.session.user.id)&&!paperInvites.length)continue;
-          const papers=allPapers.filter(p=>canAccessPaper(p,result.session.user.id,workspace));
-          if(isMember(workspace,result.session.user.id)||papers.length)groups.push({workspace,papers});
+          const member=isMember(workspace,user.id);
+          const papers=allPapers.filter(p=>canAccessPaper(p,user,workspace)).map(p=>({...p,viewer_is_owner:isPaperOwner(p,user,workspace)}));
+          if(member||papers.length)groups.push({workspace:workspaceView(workspace,papers,member),papers});
         }
         return corsJson(request,env,{workspaces:groups,invitations},200);
       }
@@ -162,7 +164,7 @@ export default {
         if(action==='decline'){
           workspace.members=workspace.members.filter(m=>m.id!==memberId);
           await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
-          await removeUserWorkspace(memberId,workspace.id,env);
+          await releaseWorkspaceIndex(workspace,[memberId],env);
           return corsJson(request,env,{ok:true,status:'declined'},200);
         }
         member.status='active';
@@ -181,39 +183,44 @@ export default {
         if(!member||member.role==='owner')return corsJson(request,env,{error:'Collaborator not found.'},404);
         workspace.members=workspace.members.filter(m=>m.id!==memberId);
         await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
-        await removeUserWorkspace(memberId,workspace.id,env);
+        await releaseWorkspaceIndex(workspace,[memberId],env);
         return corsJson(request,env,{ok:true},200);
       }
 
+      // Paper-level collaboration. People invited to one paper are tied to that paper only: they are never added to the
+      // workspace member list, which is what authorizes access to the workspace's older (workspace-scoped) papers.
       if(url.pathname==='/paper-collaborators'&&request.method==='POST'){
         const result=await requireSession(request,env);
         if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const user=result.session.user;
         const body=await readJson(request);
-        const workspace=await getAuthorizedWorkspace(String(body.workspace_id||''),result.session.user.id,env);
-        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
-        const paperId=String(body.paper_id||'');
-        const paperKey='workspace-paper:'+workspace.id+':'+paperId;
-        const paper=await getJson(env,paperKey);
-        if(!paper)return corsJson(request,env,{error:'Shared paper not found.'},404);
-        if(!isPaperOwner(paper,result.session.user))return corsJson(request,env,{error:'Only the shared paper owner can invite collaborators.'},403);
+        const ctx=await loadPaperContext(env,String(body.workspace_id||''),String(body.paper_id||''),user);
+        if(ctx.error)return corsJson(request,env,{error:ctx.error},ctx.status);
+        const {workspace,paper,paperKey}=ctx;
+        if(!isPaperOwner(paper,user,workspace))return corsJson(request,env,{error:'Only the shared paper owner can invite collaborators.'},403);
         const login=String(body.login||'').trim().replace(/^@/,'');
         if(!login)return corsJson(request,env,{error:'GitHub username is required.'},400);
         const target=await fetchGitHubLogin(login,result.session.access_token);
         if(!target)return corsJson(request,env,{error:'GitHub user not found.'},404);
-        if(target.id===result.session.user.id)return corsJson(request,env,{error:'You already own this shared paper.'},400);
-        if((paper.collaborator_ids||[]).map(Number).includes(target.id))return corsJson(request,env,{error:'This person already collaborates on this paper.'},409);
+        if(target.id===user.id)return corsJson(request,env,{error:'You already own this shared paper.'},400);
+        if(canAccessPaper(paper,target,workspace))return corsJson(request,env,{error:'This person already has access to this paper.'},409);
         paper.pending_collaborators=Array.isArray(paper.pending_collaborators)?paper.pending_collaborators:[];
         if(paper.pending_collaborators.some(x=>x.id===target.id))return corsJson(request,env,{error:'An invitation is already pending for this paper.'},409);
-        paper.pending_collaborators.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,invited_at:Date.now(),invited_by:result.session.user.login});
-        paper.access_model='paper';
-        await env.SESSIONS.put(paperKey,JSON.stringify(paper));
-        let member=workspace.members.find(m=>m.id===target.id);
-        if(!member){
-          workspace.members.push({id:target.id,login:target.login,name:target.name||target.login,avatar_url:target.avatar_url,role:'collaborator',status:'pending',invited_at:Date.now(),invited_by:result.session.user.login});
-          await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+        if(paper.pending_collaborators.length>=PAPER_PENDING_LIMIT)return corsJson(request,env,{error:'Too many pending invitations on this paper. Wait for responses or cancel some.'},400);
+        if((paper.collaborator_ids||[]).length>=PAPER_COLLABORATOR_LIMIT)return corsJson(request,env,{error:'This paper has reached its collaborator limit.'},400);
+        // The owner is verified above, so record their ID on papers that only stored a login.
+        if(!paper.created_by_id){paper.created_by_id=user.id;paper.created_by=paper.created_by||user.login;}
+        if(paper.access_model!=='paper'){
+          // First invitation on an older paper: keep the workspace members who could already work on it.
+          const keep=(workspace.members||[]).filter(m=>m.status!=='pending'&&m.id!==paper.created_by_id);
+          paper.collaborator_ids=[...new Set([...(paper.collaborator_ids||[]).map(Number),...keep.map(m=>m.id)])];
+          paper.collaborators=[...(paper.collaborators||[]),...keep.filter(m=>!(paper.collaborators||[]).some(c=>c.id===m.id)).map(profileOf)];
+          paper.access_model='paper';
         }
+        paper.pending_collaborators.push({...profileOf(target),invited_at:Date.now(),invited_by:user.login});
+        await env.SESSIONS.put(paperKey,JSON.stringify(paper));
         await addUserWorkspace(target.id,workspace.id,env);
-        return corsJson(request,env,{paper,status:'pending'},201);
+        return corsJson(request,env,{paper:{...paper,viewer_is_owner:true},status:'pending'},201);
       }
 
       if(url.pathname.startsWith('/paper-invitations/')&&request.method==='PATCH'){
@@ -234,35 +241,32 @@ export default {
         paper.pending_collaborators=paper.pending_collaborators.filter(x=>x.id!==memberId);
         if(action==='accept'){
           paper.collaborator_ids=[...new Set([...(paper.collaborator_ids||[]).map(Number),memberId])];
-          const member=workspace.members.find(m=>m.id===memberId);
-          if(member){member.status='active';member.accepted_at=Date.now();}
-          await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
+          paper.collaborators=[...(paper.collaborators||[]).filter(c=>c.id!==memberId),{...profileOf(pending),joined_at:Date.now()}];
         }
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
-        if(action==='decline'&&!await hasAnyPaperRelationship(workspace.id,memberId,env)){
-          workspace.members=workspace.members.filter(m=>m.id!==memberId);
-          await env.SESSIONS.put('workspace:'+workspace.id,JSON.stringify(workspace));
-          await removeUserWorkspace(memberId,workspace.id,env);
-        }
-        return corsJson(request,env,{ok:true,status:action==='accept'?'active':'declined',paper},200);
+        // Declining never touches workspace membership; it only drops the lookup entry when nothing else ties them here.
+        if(action==='decline')await releaseWorkspaceIndex(workspace,[memberId],env);
+        return corsJson(request,env,{ok:true,status:action==='accept'?'active':'declined'},200);
       }
 
       if(url.pathname.startsWith('/paper-collaborators/')&&request.method==='DELETE'){
         const result=await requireSession(request,env);
         if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
+        const user=result.session.user;
         const memberId=Number(decodeURIComponent(url.pathname.slice('/paper-collaborators/'.length)));
-        const workspaceId=String(url.searchParams.get('workspace_id')||'');
-        const paperId=String(url.searchParams.get('paper_id')||'');
-        const workspace=await getAuthorizedWorkspace(workspaceId,result.session.user.id,env);
-        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
-        const paperKey='workspace-paper:'+workspaceId+':'+paperId;
-        const paper=await getJson(env,paperKey);
-        if(!paper)return corsJson(request,env,{error:'Shared paper not found.'},404);
-        if(!isPaperOwner(paper,result.session.user))return corsJson(request,env,{error:'Only the shared paper owner can remove collaborators.'},403);
-        if(!(paper.collaborator_ids||[]).map(Number).includes(memberId))return corsJson(request,env,{error:'Paper collaborator not found.'},404);
+        const ctx=await loadPaperContext(env,String(url.searchParams.get('workspace_id')||''),String(url.searchParams.get('paper_id')||''),user);
+        if(ctx.error)return corsJson(request,env,{error:ctx.error},ctx.status);
+        const {workspace,paper,paperKey}=ctx;
+        if(!isPaperOwner(paper,user,workspace))return corsJson(request,env,{error:'Only the shared paper owner can remove collaborators.'},403);
+        const isCollaborator=(paper.collaborator_ids||[]).map(Number).includes(memberId);
+        const isPending=(paper.pending_collaborators||[]).some(x=>x.id===memberId);
+        if(!isCollaborator&&!isPending)return corsJson(request,env,{error:'Paper collaborator not found.'},404);
         paper.collaborator_ids=(paper.collaborator_ids||[]).map(Number).filter(id=>id!==memberId);
+        paper.collaborators=(paper.collaborators||[]).filter(c=>c.id!==memberId);
+        paper.pending_collaborators=(paper.pending_collaborators||[]).filter(x=>x.id!==memberId);
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
-        return corsJson(request,env,{ok:true,paper},200);
+        await releaseWorkspaceIndex(workspace,[memberId],env);
+        return corsJson(request,env,{ok:true,paper:{...paper,viewer_is_owner:true}},200);
       }
 
       if(url.pathname==='/shared-papers'&&request.method==='POST'){
@@ -276,6 +280,7 @@ export default {
         const paperKey='workspace-paper:'+workspace.id+':'+paper.id;
         if(await env.SESSIONS.get(paperKey))return corsJson(request,env,{error:'A shared paper with this ID already exists.'},409);
         paper.collaborator_ids=[];
+        paper.collaborators=[];
         paper.pending_collaborators=[];
         paper.access_model='paper';
         paper.activity_id=crypto.randomUUID();
@@ -295,11 +300,9 @@ export default {
         const paperId=decodeURIComponent(url.pathname.slice('/shared-papers/'.length,-'/activity'.length));
         const body=request.method==='POST'?await readJson(request):{};
         const workspaceId=request.method==='GET'?url.searchParams.get('workspace_id'):String(body.workspace_id||'');
-        const workspace=await getAuthorizedWorkspace(workspaceId,result.session.user.id,env);
-        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
-        const paper=await getJson(env,'workspace-paper:'+workspace.id+':'+paperId);
-        if(!paper)return corsJson(request,env,{error:'Shared paper not found.'},404);
-        if(!canAccessPaper(paper,result.session.user.id,workspace))return corsJson(request,env,{error:'You do not have access to this shared paper.'},403);
+        const ctx=await loadPaperContext(env,String(workspaceId||''),paperId,result.session.user);
+        if(ctx.error)return corsJson(request,env,{error:ctx.error},ctx.status);
+        const {workspace,paper}=ctx;
         if(request.method==='GET'){
           const activity=paper.activity_id?await listPaperActivity(workspace.id,paper.activity_id,env):[];
           return corsJson(request,env,{activity},200);
@@ -322,34 +325,39 @@ export default {
         const paperId=decodeURIComponent(url.pathname.slice('/shared-papers/'.length));
         const body=request.method==='PUT'?await readJson(request):{};
         const workspaceId=request.method==='PUT'?body.workspace_id:url.searchParams.get('workspace_id');
-        const workspace=await getAuthorizedWorkspace(workspaceId,result.session.user.id,env);
-        if(!workspace)return corsJson(request,env,{error:'Shared workspace not found.'},403);
-        const paperKey='workspace-paper:'+workspace.id+':'+paperId;
-        const existing=await getJson(env,paperKey);
-        if(!existing)return corsJson(request,env,{error:'Shared paper not found.'},404);
-        if(!canAccessPaper(existing,result.session.user.id,workspace))return corsJson(request,env,{error:'You do not have access to this shared paper.'},403);
+        const ctx=await loadPaperContext(env,String(workspaceId||''),paperId,result.session.user);
+        if(ctx.error)return corsJson(request,env,{error:ctx.error},ctx.status);
+        const {workspace,paperKey}=ctx;
+        const existing=ctx.paper;
         if(request.method==='DELETE'){
-          if(!isPaperOwner(existing,result.session.user))return corsJson(request,env,{error:'Only the shared paper owner can delete this paper.'},403);
+          if(!isPaperOwner(existing,result.session.user,workspace))return corsJson(request,env,{error:'Only the shared paper owner can delete this paper.'},403);
           await env.SESSIONS.delete(paperKey);
+          const affected=[...(existing.collaborator_ids||[]),...(existing.pending_collaborators||[]).map(x=>x.id)].map(Number);
           // The comments belong to the paper's own activity ID, so a new paper with the same ID never sees them.
           // Remove the newest ones now (a Worker request can only make a limited number of KV calls); any older
           // leftovers are unreachable.
           if(existing.activity_id){
-            const page=await env.SESSIONS.list({prefix:activityPrefix(workspace.id,existing.activity_id),limit:ACTIVITY_CLEANUP});
+            // Fewer comments are removed when people also have to be released, to stay inside the per-request KV budget.
+            const page=await env.SESSIONS.list({prefix:activityPrefix(workspace.id,existing.activity_id),limit:affected.length?ACTIVITY_CLEANUP_SHARED:ACTIVITY_CLEANUP});
             for(const key of page.keys)await env.SESSIONS.delete(key.name);
           }
+          if(affected.length)await releaseWorkspaceIndex(workspace,affected,env);
           return corsJson(request,env,{ok:true},200);
         }
         const paper=normalizePaper(body.paper);
         if(!paper.title)return corsJson(request,env,{error:'Paper title is required.'},400);
         paper.id=paperId;
         paper.collaborator_ids=Array.isArray(existing.collaborator_ids)?existing.collaborator_ids:[];
+        paper.collaborators=Array.isArray(existing.collaborators)?existing.collaborators:[];
         paper.pending_collaborators=Array.isArray(existing.pending_collaborators)?existing.pending_collaborators:[];
         paper.access_model=existing.access_model||'workspace';
         paper.activity_id=existing.activity_id||crypto.randomUUID();
         paper.created_at=existing.created_at||existing.updated_at||Date.now();
-        paper.created_by=existing.created_by||existing.updated_by||workspace.owner?.login||'';
-        paper.created_by_id=existing.created_by_id||workspace.owner?.id||null;
+        // Owner fields come from the stored paper. Only when nothing was recorded does the workspace owner count as the owner,
+        // and a login-only record is completed with the ID of that same person, never with someone else's.
+        const unrecorded=!existing.created_by_id&&!existing.created_by;
+        paper.created_by=existing.created_by||(unrecorded?workspace.owner?.login||'':'');
+        paper.created_by_id=existing.created_by_id||(existing.created_by&&existing.created_by===result.session.user.login?result.session.user.id:(unrecorded?workspace.owner?.id||null:null));
         paper.updated_at=Date.now();
         paper.updated_by=result.session.user.login;
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
@@ -500,15 +508,52 @@ async function getAuthorizedWorkspace(id,userId,env){
   return workspace&&isMember(workspace,userId)?workspace:null;
 }
 function isMember(workspace,userId){return Array.isArray(workspace.members)&&workspace.members.some(m=>m.id===userId&&m.status!=='pending');}
-function isPaperOwner(paper,user){return Boolean(paper)&&((paper.created_by_id&&paper.created_by_id===user.id)||(!paper.created_by_id&&paper.created_by===user.login));}
-function canAccessPaper(paper,userId,workspace){
+function profileOf(user){return {id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url||''};}
+function isPaperOwner(paper,user,workspace){
   if(!paper)return false;
-  if(paper.access_model!=='paper')return isMember(workspace,userId);
-  return paper.created_by_id===userId||(Array.isArray(paper.collaborator_ids)&&paper.collaborator_ids.map(Number).includes(userId));
+  if(paper.created_by_id)return paper.created_by_id===user.id;
+  if(paper.created_by)return paper.created_by===user.login;
+  // Very old papers recorded no creator at all: the workspace owner is the owner.
+  return Boolean(workspace&&workspace.owner)&&workspace.owner.id===user.id;
 }
-function validPaperCollaborators(ids,workspace){
-  const active=new Set((workspace.members||[]).filter(m=>m.status!=='pending').map(m=>m.id));
-  return [...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(id=>active.has(id)))].slice(0,50);
+function canAccessPaper(paper,user,workspace){
+  if(!paper)return false;
+  if(paper.access_model!=='paper')return isMember(workspace,user.id);
+  return isPaperOwner(paper,user,workspace)||(Array.isArray(paper.collaborator_ids)&&paper.collaborator_ids.map(Number).includes(user.id));
+}
+function hasPaperTie(paper,userId){
+  return paper.created_by_id===userId||(paper.collaborator_ids||[]).map(Number).includes(userId)||(paper.pending_collaborators||[]).some(x=>x.id===userId);
+}
+// A person invited to a paper is not a workspace member. The per-user workspace index below only lets them find the
+// workspace, so it is dropped when no membership and no paper relationship remains.
+async function releaseWorkspaceIndex(workspace,userIds,env){
+  const ids=[...new Set(userIds.map(Number))].filter(id=>id&&!(workspace.members||[]).some(m=>m.id===id));
+  if(!ids.length)return;
+  const papers=await listWorkspacePapers(workspace.id,env);
+  for(const id of ids){
+    if(papers.some(p=>hasPaperTie(p,id)))continue;
+    await removeUserWorkspace(id,workspace.id,env);
+  }
+}
+// Someone who is not a workspace member sees only the people attached to the papers they can open.
+function workspaceView(workspace,papers,member){
+  if(member)return workspace;
+  const ids=new Set([workspace.owner?.id]);
+  for(const p of papers){
+    if(p.created_by_id)ids.add(p.created_by_id);
+    for(const id of p.collaborator_ids||[])ids.add(Number(id));
+  }
+  return {...workspace,members:(workspace.members||[]).filter(m=>ids.has(m.id)&&m.status!=='pending')};
+}
+async function loadPaperContext(env,workspaceId,paperId,user){
+  const workspace=workspaceId?await getJson(env,'workspace:'+workspaceId):null;
+  if(!workspace)return {error:'Shared workspace not found.',status:403};
+  const paperKey='workspace-paper:'+workspace.id+':'+paperId;
+  const paper=await getJson(env,paperKey);
+  const member=isMember(workspace,user.id);
+  if(!paper)return member?{error:'Shared paper not found.',status:404}:{error:'Shared workspace not found.',status:403};
+  if(!canAccessPaper(paper,user,workspace))return member?{error:'You do not have access to this shared paper.',status:403}:{error:'Shared workspace not found.',status:403};
+  return {workspace,paper,paperKey};
 }
 // One KV key per membership, so concurrent invitations or declines never overwrite each other's entry.
 function userWorkspaceKey(userId,workspaceId){return 'user-workspace:'+userId+':'+workspaceId;}
@@ -536,10 +581,6 @@ async function getJson(env,key){
   const raw=await env.SESSIONS.get(key);
   if(!raw)return null;
   try{return JSON.parse(raw);}catch{return null;}
-}
-async function hasAnyPaperRelationship(workspaceId,userId,env){
-  const papers=await listWorkspacePapers(workspaceId,env);
-  return papers.some(p=>p.created_by_id===userId||(p.collaborator_ids||[]).map(Number).includes(userId)||(p.pending_collaborators||[]).some(x=>x.id===userId));
 }
 async function listWorkspacePapers(workspaceId,env){
   const papers=[];
@@ -590,7 +631,7 @@ function cleanMilestones(list){
 }
 function normalizePaper(input){
   const p=input&&typeof input==='object'?input:{};
-  return {
+  const out={
     ...p,
     id:String(p.id||crypto.randomUUID()),
     title:String(p.title||'').slice(0,180),
@@ -609,6 +650,8 @@ function normalizePaper(input){
     candidates:Array.isArray(p.candidates)?p.candidates:[],
     history:Array.isArray(p.history)?p.history:[]
   };
+  delete out.viewer_is_owner;
+  return out;
 }
 
 async function requireSession(request,env){

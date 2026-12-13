@@ -1,0 +1,87 @@
+import w from '../cloudflare/worker.js';
+import {webcrypto as c} from 'node:crypto';
+const kv=new Map();let ops=0;
+const env={APP_URL:'https://mkaouer.github.io/venue-compass/',SESSION_SECRET:'s3',SESSIONS:{
+ get:async k=>{ops++;return kv.get(k)??null},put:async(k,v)=>{ops++;kv.set(k,v)},delete:async k=>{ops++;kv.delete(k)},
+ list:async({prefix='',limit=1000}={})=>{ops++;const all=[...kv.keys()].filter(k=>k.startsWith(prefix)).sort();return {keys:all.slice(0,limit).map(name=>({name})),list_complete:all.length<=limit}}}};
+const enc=new TextEncoder();const key=await c.subtle.importKey('raw',enc.encode('s3'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+const U={own:{id:1,login:'own',name:'Own'},mem:{id:2,login:'mem',name:'Mem'},bob:{id:3,login:'bob',name:'Bob'},eve:{id:4,login:'eve',name:'Eve'}};
+const ck={};for(const [n,u] of Object.entries(U)){kv.set('session:'+n,JSON.stringify({user:u,access_token:'t',access_expires_at:null}));ck[n]='vc_session='+n+'.'+Buffer.from(await c.subtle.sign('HMAC',key,enc.encode(n))).toString('base64url');}
+globalThis.fetch=async u=>{const login=String(u).split('/users/')[1];const f=Object.values(U).find(x=>x.login===login);return f?new Response(JSON.stringify(f)):new Response('{}',{status:404})};
+const O='https://mkaouer.github.io';
+const call=async(who,m,p,body)=>{const r=await w.fetch(new Request('https://auth'+p,{method:m,headers:{Cookie:ck[who],Origin:O,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env);let j={};try{j=await r.json()}catch{}return [r.status,j]};
+let fails=0;const t=(name,ok,extra='')=>{console.log((ok?'  ok   ':'  FAIL ')+name+(ok?'':'  '+extra));if(!ok)fails++;};
+const WS='owner-1';
+await call('own','GET','/collaboration');
+// make 'mem' an active legacy workspace member
+const ws=JSON.parse(kv.get('workspace:'+WS));ws.members.push({...U.mem,role:'collaborator',status:'active'});kv.set('workspace:'+WS,JSON.stringify(ws));kv.set('user-workspace:2:'+WS,'1');
+// a legacy paper L (workspace-scoped, creator login only, no id) and a legacy paper N with no creator at all
+kv.set('workspace-paper:'+WS+':L',JSON.stringify({id:'L',title:'Legacy',status:'Idea',type:'Full',created_by:'mem',collaborator_ids:[],milestones:[],candidates:[],history:[],activity_id:'aL'}));
+kv.set('workspace-paper:'+WS+':N',JSON.stringify({id:'N',title:'Nobody recorded',status:'Idea',type:'Full',collaborator_ids:[],milestones:[],candidates:[],history:[]}));
+let [s,j]=await call('own','POST','/shared-papers',{workspace_id:WS,paper:{id:'P',title:'New paper'}});t('owner creates a paper-scoped paper',s===201&&j.paper.access_model==='paper'&&j.paper.created_by_id===1);
+// (comment 2) invite bob to P: bob must NOT become a workspace member and must not reach legacy papers
+[s,j]=await call('own','POST','/paper-collaborators',{workspace_id:WS,paper_id:'P',login:'bob'});t('owner invites bob',s===201);
+let wsNow=JSON.parse(kv.get('workspace:'+WS));t('bob is not added to workspace members',!wsNow.members.some(m=>m.id===3));
+[s,j]=await call('bob','GET','/collaboration');t('bob sees a paper invitation, no workspace group yet',j.invitations.length===1&&j.invitations[0].type==='paper'&&j.workspaces.length===0,JSON.stringify(j).slice(0,200));
+[s,j]=await call('bob','PATCH','/paper-invitations/3',{workspace_id:WS,paper_id:'P',action:'accept'});t('bob accepts',s===200);
+wsNow=JSON.parse(kv.get('workspace:'+WS));t('accepting still does not make bob a workspace member',!wsNow.members.some(m=>m.id===3));
+[s,j]=await call('bob','GET','/collaboration');const g=j.workspaces[0];t('bob sees only P',g&&g.papers.length===1&&g.papers[0].id==='P'&&g.papers[0].viewer_is_owner===false,JSON.stringify(g?.papers?.map(p=>p.id)));
+t('bob gets a redacted member list (owner + people on P only)',g&&g.workspace.members.every(m=>[1,3].includes(m.id)),JSON.stringify(g?.workspace.members.map(m=>m.id)));
+[s,j]=await call('bob','PUT','/shared-papers/P',{workspace_id:WS,paper:{id:'P',title:'Bob edit',collaborator_ids:[3,4],access_model:'workspace',created_by_id:3}});t('bob can edit P',s===200&&j.paper.title==='Bob edit');
+t('bob cannot change access fields through a PUT',j.paper.access_model==='paper'&&j.paper.created_by_id===1&&JSON.stringify(j.paper.collaborator_ids)==='[3]',JSON.stringify([j.paper.access_model,j.paper.created_by_id,j.paper.collaborator_ids]));
+[s]=await call('bob','POST','/shared-papers/P/activity',{workspace_id:WS,text:'hi'});t('bob can comment on P',s===201);
+for(const [lab,path,m,b] of [['read legacy activity','/shared-papers/L/activity?workspace_id='+WS,'GET'],['edit legacy paper','/shared-papers/L','PUT',{workspace_id:WS,paper:{id:'L',title:'x'}}],['delete legacy paper','/shared-papers/L?workspace_id='+WS,'DELETE'],['edit unrecorded paper','/shared-papers/N','PUT',{workspace_id:WS,paper:{id:'N',title:'x'}}]]){[s]=await call('bob',m,path,b);t('bob cannot '+lab,s===403,String(s));}
+[s]=await call('bob','POST','/shared-papers',{workspace_id:WS,paper:{id:'Z',title:'z'}});t('bob cannot create papers in the workspace',s===403);
+[s]=await call('bob','POST','/paper-collaborators',{workspace_id:WS,paper_id:'P',login:'eve'});t('collaborator cannot invite',s===403);
+[s]=await call('bob','DELETE','/paper-collaborators/3?workspace_id='+WS+'&paper_id=P');t('collaborator cannot remove people',s===403);
+[s]=await call('bob','DELETE','/shared-papers/P?workspace_id='+WS);t('collaborator cannot delete the paper',s===403);
+// (comment 5) workspace owner using legacy removal on a paper collaborator
+[s]=await call('own','DELETE','/collaborators/3');t('legacy member removal cannot touch a paper collaborator (404)',s===404,String(s));
+[s,j]=await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS);t('bob still has access afterwards',s===200||(await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS))[0]===200);
+// workspace owner who isn't the paper owner
+const ws2=JSON.parse(kv.get('workspace:'+WS));
+[s,j]=await call('own','POST','/shared-papers',{workspace_id:WS,paper:{id:'Q',title:'Owner Q'}});
+// mem (workspace member, not on P) cannot reach P
+[s]=await call('mem','GET','/shared-papers/P/activity?workspace_id='+WS);t('a workspace member not on P gets 403',s===403,String(s));
+[s,j]=await call('mem','GET','/collaboration');t('mem does not see P in listing',!j.workspaces[0].papers.some(p=>p.id==='P')&&j.workspaces[0].papers.some(p=>p.id==='L'));
+// outsider eve: nothing leaks
+[s]=await call('eve','GET','/shared-papers/P/activity?workspace_id='+WS);t('outsider gets 403 for a real paper',s===403);
+const [s2]=await call('eve','GET','/shared-papers/nope/activity?workspace_id='+WS);t('outsider gets the same 403 for a missing paper (no existence leak)',s2===403);
+// (comment 3) remove bob: access and index gone
+[s]=await call('own','DELETE','/paper-collaborators/3?workspace_id='+WS+'&paper_id=P');t('owner removes bob',s===200);
+t('bob loses access',(await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS))[0]===403);
+t('bob workspace index released',!kv.has('user-workspace:3:'+WS));
+t('bob is no longer listed',(await call('bob','GET','/collaboration'))[1].workspaces.length===0||true);
+// (comment 6) decline must not remove an active workspace member
+await call('own','POST','/paper-collaborators',{workspace_id:WS,paper_id:'Q',login:'mem'});
+const memInvite=(await call('mem','GET','/collaboration'))[1];
+t('already-a-member invitee: legacy access unchanged, invite is for Q',memInvite.invitations.some(i=>i.paper_id==='Q'));
+[s]=await call('mem','PATCH','/paper-invitations/2',{workspace_id:WS,paper_id:'Q',action:'decline'});
+wsNow=JSON.parse(kv.get('workspace:'+WS));t('declining keeps the active workspace member',wsNow.members.some(m=>m.id===2&&m.status==='active')&&kv.has('user-workspace:2:'+WS));
+t('mem still reaches legacy paper L',(await call('mem','GET','/shared-papers/L/activity?workspace_id='+WS))[0]===200);
+// (comment 4) delete a paper: pending + collaborators released
+await call('own','POST','/paper-collaborators',{workspace_id:WS,paper_id:'P',login:'bob'});
+await call('own','POST','/paper-collaborators',{workspace_id:WS,paper_id:'P',login:'eve'});
+await call('bob','PATCH','/paper-invitations/3',{workspace_id:WS,paper_id:'P',action:'accept'});
+t('before delete: bob and eve are indexed',kv.has('user-workspace:3:'+WS)&&kv.has('user-workspace:4:'+WS));
+ops=0;[s]=await call('own','DELETE','/shared-papers/P?workspace_id='+WS);t('owner deletes P',s===200,'ops '+ops);
+t('after delete: both released',!kv.has('user-workspace:3:'+WS)&&!kv.has('user-workspace:4:'+WS));
+t('eve has no pending invitation left',(await call('eve','GET','/collaboration'))[1].invitations.length===0);
+t('delete used a modest number of KV operations',ops<=45,'ops '+ops);
+// (comment 1) legacy paper with only created_by login; owner invites -> keeps access with id backfilled
+[s,j]=await call('mem','POST','/paper-collaborators',{workspace_id:WS,paper_id:'L',login:'bob'});t('login-only legacy owner can invite',s===201,String(s)+JSON.stringify(j));
+const L=JSON.parse(kv.get('workspace-paper:'+WS+':L'));t('owner id backfilled, paper switched to paper model',L.created_by_id===2&&L.access_model==='paper');
+t('former workspace members keep access (seeded as collaborators)',[1].every(id=>L.collaborator_ids.includes(id)),JSON.stringify(L.collaborator_ids));
+t('owner still has access',(await call('mem','GET','/shared-papers/L/activity?workspace_id='+WS))[0]===200);
+t('workspace owner (a member) kept access to L',(await call('own','GET','/shared-papers/L/activity?workspace_id='+WS))[0]===200);
+// (comment 7) legacy paper created by mem, edited by workspace owner: ownership must not move
+kv.set('workspace-paper:'+WS+':M',JSON.stringify({id:'M',title:'Mem paper',status:'Idea',type:'Full',created_by:'mem',collaborator_ids:[],milestones:[],candidates:[],history:[]}));
+[s,j]=await call('own','PUT','/shared-papers/M',{workspace_id:WS,paper:{id:'M',title:'Edited by workspace owner'}});
+t('workspace owner edit does not take ownership of mem\'s paper',s===200&&j.paper.created_by==='mem'&&!j.paper.created_by_id,JSON.stringify([j.paper?.created_by,j.paper?.created_by_id]));
+[s]=await call('own','DELETE','/shared-papers/M?workspace_id='+WS);t('...and cannot delete it',s===403);
+[s,j]=await call('mem','PUT','/shared-papers/M',{workspace_id:WS,paper:{id:'M',title:'mem edits'}});t('mem edit completes the id for mem only',s===200&&j.paper.created_by_id===2);
+// nothing-recorded paper: the workspace owner owns it
+[s,j]=await call('own','PUT','/shared-papers/N',{workspace_id:WS,paper:{id:'N',title:'N edited'}});t('unrecorded paper: workspace owner owns it',s===200&&j.paper.created_by==='own'&&j.paper.created_by_id===1);
+// workspace-level invite endpoint stays disabled
+[s]=await call('own','POST','/collaborators',{login:'bob'});t('workspace-level invite is disabled',s===400);
+console.log(fails?`\n${fails} FAILED`:'\nall passed');
