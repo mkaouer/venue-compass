@@ -409,7 +409,7 @@ function openPaperForm(existing,workspaceId){
   const activeMembers=(group?.workspace.members||[]).filter(m=>m.status!=='pending');
   const ownership=existing?(p.created_by?'Created by @'+p.created_by:'Owned by workspace @'+(group?.workspace.owner?.login||'owner')):'You will be recorded as the creator';
   const body=openShell(existing?'Edit shared paper':'New shared paper',ownership+'. Everyone in the workspace can edit; paper collaborators are assignments, not access controls.',{page:true});
-  const form=el('form',{class:'shared-form shared-form-grid'});
+  const form=el('form',{class:'shared-form'});
   const title=field('Working title','title',p.title);
   title.input.required=true;
   const authors=field('Co-authors','authors',p.authors);
@@ -509,7 +509,19 @@ function openPaperForm(existing,workspaceId){
   actions.append(cancel);
   const submit=el('button',{type:'submit',class:'btn primary'},'Save shared paper');
   actions.append(submit);
-  form.append(title.label,authors.label,statusLabel,progress.label,overleaf.label,notes,collaboratorLabel,candidateLabel,milestoneBox,actions);
+  // Sections: one <form>, so Save always saves everything; tabs only decide which fields are shown.
+  const panel=(id,...children)=>{const d=el('div',{class:'shared-tab-panel shared-form-grid',role:'tabpanel',id:'sp-'+id,'aria-labelledby':'st-'+id,tabindex:'0'});d.append(...children);return d;};
+  const detailsPanel=panel('details',title.label,authors.label,statusLabel,progress.label,overleaf.label,notes);
+  const teamPanel=panel('team',collaboratorLabel);
+  const venuesPanel=panel('venues',candidateLabel);
+  const milestonesPanel=panel('milestones',milestoneBox);
+  const tabs=[
+    {id:'details',label:'Details',panel:detailsPanel},
+    {id:'team',label:'Team',panel:teamPanel,count:()=>collaboratorSelect.selectedOptions.length},
+    {id:'venues',label:'Venues',panel:venuesPanel,count:()=>candidate.selectedOptions.length},
+    {id:'milestones',label:'Milestones',panel:milestonesPanel,count:()=>milestones.length}
+  ];
+  form.append(detailsPanel,teamPanel,venuesPanel,milestonesPanel,actions);
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const selected=pickedCandidates();
@@ -527,9 +539,10 @@ function openPaperForm(existing,workspaceId){
     }catch(err){alert(err.message);}
     finally{submit.disabled=false;}
   });
-  body.append(form);
+  const tablist=el('div',{class:'shared-tabs',role:'tablist','aria-label':'Paper sections'});
+  body.append(tablist,form);
   if(existing){
-    const activity=el('section',{class:'shared-section shared-activity'});
+    const activity=el('section',{class:'shared-section shared-activity shared-tab-panel',role:'tabpanel',id:'sp-activity','aria-labelledby':'st-activity',tabindex:'0'});
     activity.append(el('h3',{},'Comments & activity'));
     const list=el('div',{class:'activity-list'});
     list.append(el('p',{class:'muted'},'Loading activity…'));
@@ -552,8 +565,41 @@ function openPaperForm(existing,workspaceId){
     });
     activity.append(commentForm);
     body.append(activity);
+    tabs.push({id:'activity',label:'Activity',panel:activity,outside:true});
     void loadActivity(p.id,workspaceId,list);
   }
+  const buttons=new Map();
+  const select=(id,focus=false)=>{
+    for(const t of tabs){
+      const on=t.id===id;
+      t.panel.hidden=!on;
+      const b=buttons.get(t.id);
+      b.setAttribute('aria-selected',String(on));
+      b.tabIndex=on?0:-1;
+      if(on&&focus)b.focus();
+    }
+    actions.hidden=id==='activity';
+  };
+  const labelFor=t=>t.label+(t.count&&t.count()?' ('+t.count()+')':'');
+  for(const t of tabs){
+    const b=el('button',{type:'button',class:'shared-tab',role:'tab',id:'st-'+t.id,'aria-controls':'sp-'+t.id},labelFor(t));
+    b.addEventListener('click',()=>select(t.id));
+    b.addEventListener('keydown',e=>{
+      const i=tabs.findIndex(x=>x.id===t.id);
+      const next={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:tabs.length-1}[e.key];
+      if(next===undefined)return;
+      e.preventDefault();
+      select(tabs[(next+tabs.length)%tabs.length].id,true);
+    });
+    buttons.set(t.id,b);
+    tablist.append(b);
+  }
+  const refreshCounts=()=>{for(const t of tabs)buttons.get(t.id).textContent=labelFor(t);};
+  form.addEventListener('change',refreshCounts);
+  milestoneBox.addEventListener('click',()=>setTimeout(refreshCounts));
+  // A browser validation message must never point at a field on a hidden tab.
+  form.addEventListener('invalid',e=>{const t=tabs.find(x=>x.panel.contains(e.target));if(t&&t.panel.hidden)select(t.id);},true);
+  select('details');
 }
 function activityText(item){
   const who=item.user?.login?'@'+item.user.login:'A collaborator';

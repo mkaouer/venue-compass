@@ -146,9 +146,56 @@ export function titleEvent(event) {
   return `${event.venue.name} · ${event.venue.track} · ${label}`;
 }
 
+// Calendar entries for the user's shared papers: the deadline each one is aiming at, and its dated milestones.
+// Only what the caller passes in is used; nothing here reads private papers.
+export function paperEvents(papers, venues, now = Date.now()) {
+  const out = [];
+  for (const paper of papers) {
+    const plan = paperPlan({...paper, history: paper.history || [], candidates: paper.candidates || []}, venues, now);
+    if (plan?.target) out.push({kind: 'paper-target', paper, venue: plan.venue, target: plan.target, ts: plan.target.ts, key: plan.target.key, done: false});
+    for (const [index, milestone] of (paper.milestones || []).entries()) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(milestone?.date || ''));
+      if (!match || !String(milestone.title || '').trim()) continue;
+      // End of that local day, so a milestone due today is not treated as past.
+      const ts = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 59).getTime();
+      if (!Number.isFinite(ts)) continue;
+      out.push({kind: 'milestone', paper, milestone, index, ts, key: match[0], done: milestone.done === true});
+    }
+  }
+  return out.sort((a, b) => a.ts - b.ts);
+}
+
+export function titlePaperEvent(event) {
+  const paperTitle = event.paper.title || 'Untitled paper';
+  return event.kind === 'paper-target'
+    ? `Target for ${paperTitle} · ${event.venue.name} · ${DATE_NAMES[event.target.kind]}`
+    : `Milestone: ${event.milestone.title} · ${paperTitle}`;
+}
+
+function paperVEvent(e, now) {
+  const lines = ['BEGIN:VEVENT'];
+  if (e.kind === 'paper-target') {
+    lines.push(`UID:${encodeURIComponent(`paper-${e.paper.id}-target-${e.venue.id}-${e.target.key}`)}@venue-compass`, `DTSTAMP:${stampICS(now)}`);
+    if (e.target.item.time) lines.push(`DTSTART:${stampICS(e.ts)}`, `DTEND:${stampICS(e.ts + 60000)}`);
+    else lines.push(`DTSTART;VALUE=DATE:${e.target.item.date.replaceAll('-', '')}`);
+  } else {
+    lines.push(`UID:${encodeURIComponent(`paper-${e.paper.id}-milestone-${e.index}-${e.key}`)}@venue-compass`, `DTSTAMP:${stampICS(now)}`, `DTSTART;VALUE=DATE:${e.key.replaceAll('-', '')}`);
+  }
+  lines.push(`SUMMARY:${icsText(titlePaperEvent(e))}`);
+  const detail = e.kind === 'paper-target'
+    ? [`Shared paper: ${e.paper.title || 'Untitled paper'}`, e.target.round?.label, e.target.item.time ? `${e.target.item.date} ${e.target.item.time} ${e.target.item.zone}` : 'Cutoff time unconfirmed; verify with the CFP.', e.venue.cfp]
+    : [`Shared paper: ${e.paper.title || 'Untitled paper'}`, 'Milestone from the shared paper plan.'];
+  lines.push(`DESCRIPTION:${icsText(detail.filter(Boolean).join('\n'))}`);
+  const alarms = e.kind === 'paper-target' ? [['-P7D', 'in 7 days'], ['-P1D', 'tomorrow']] : [['-P1D', 'tomorrow']];
+  for (const [trigger, when] of alarms) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(titlePaperEvent(e) + ' is due ' + when)}`, `TRIGGER:${trigger}`, 'END:VALARM');
+  lines.push('END:VEVENT');
+  return lines;
+}
+
 export function buildICS(events,now=Date.now()) {
   const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Venue Compass//Submission deadlines//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Venue Compass deadlines','REFRESH-INTERVAL;VALUE=DURATION:P1D','X-PUBLISHED-TTL:PT24H'];
   for (const e of events) {
+    if (e.paper) { lines.push(...paperVEvent(e, now)); continue; }
     const uid = encodeURIComponent(`${e.venue.id}-${e.round.id ?? e.roundIndex}-${e.kind}`);
     lines.push('BEGIN:VEVENT',`UID:${uid}@venue-compass`,`DTSTAMP:${stampICS(now)}`);
     if (e.item.time) lines.push(`DTSTART:${stampICS(e.ts)}`,`DTEND:${stampICS(e.ts+60000)}`);
