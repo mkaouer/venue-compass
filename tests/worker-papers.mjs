@@ -20,12 +20,12 @@ kv.set('workspace-paper:'+WS+':L',JSON.stringify({id:'L',title:'Legacy',status:'
 kv.set('workspace-paper:'+WS+':N',JSON.stringify({id:'N',title:'Nobody recorded',status:'Idea',type:'Full',collaborator_ids:[],milestones:[],candidates:[],history:[]}));
 let [s,j]=await call('own','POST','/shared-papers',{workspace_id:WS,paper:{id:'P',title:'New paper'}});t('owner creates a paper-scoped paper',s===201&&j.paper.access_model==='paper'&&j.paper.created_by_id===1);
 // (comment 2) invite bob to P: bob must NOT become a workspace member and must not reach legacy papers
-[s,j]=await call('own','POST','/paper-collaborators',{workspace_id:WS,paper_id:'P',login:'bob'});t('owner invites bob',s===201);
+const [s23]=await call('own','POST','/paper-collaborators',{workspace_id:WS,paper_id:'P',login:'bob'});t('owner invites bob',s23===201);
 let wsNow=JSON.parse(kv.get('workspace:'+WS));t('bob is not added to workspace members',!wsNow.members.some(m=>m.id===3));
-[s,j]=await call('bob','GET','/collaboration');t('bob sees a paper invitation, no workspace group yet',j.invitations.length===1&&j.invitations[0].type==='paper'&&j.workspaces.length===0,JSON.stringify(j).slice(0,200));
-[s,j]=await call('bob','PATCH','/paper-invitations/3',{workspace_id:WS,paper_id:'P',action:'accept'});t('bob accepts',s===200);
+const [,j25]=await call('bob','GET','/collaboration');t('bob sees a paper invitation, no workspace group yet',j25.invitations.length===1&&j25.invitations[0].type==='paper'&&j25.workspaces.length===0,JSON.stringify(j25).slice(0,200));
+const [s26]=await call('bob','PATCH','/paper-invitations/3',{workspace_id:WS,paper_id:'P',action:'accept'});t('bob accepts',s26===200);
 wsNow=JSON.parse(kv.get('workspace:'+WS));t('accepting still does not make bob a workspace member',!wsNow.members.some(m=>m.id===3));
-[s,j]=await call('bob','GET','/collaboration');const g=j.workspaces[0];t('bob sees only P',g&&g.papers.length===1&&g.papers[0].id==='P'&&g.papers[0].viewer_is_owner===false,JSON.stringify(g?.papers?.map(p=>p.id)));
+const [,j28]=await call('bob','GET','/collaboration');const g=j28.workspaces[0];t('bob sees only P',g&&g.papers.length===1&&g.papers[0].id==='P'&&g.papers[0].viewer_is_owner===false,JSON.stringify(g?.papers?.map(p=>p.id)));
 t('bob gets a redacted member list (owner + people on P only)',g&&g.workspace.members.every(m=>[1,3].includes(m.id)),JSON.stringify(g?.workspace.members.map(m=>m.id)));
 [s,j]=await call('bob','PUT','/shared-papers/P',{workspace_id:WS,paper:{id:'P',title:'Bob edit',collaborator_ids:[3,4],access_model:'workspace',created_by_id:3}});t('bob can edit P',s===200&&j.paper.title==='Bob edit');
 t('bob cannot change access fields through a PUT',j.paper.access_model==='paper'&&j.paper.created_by_id===1&&JSON.stringify(j.paper.collaborator_ids)==='[3]',JSON.stringify([j.paper.access_model,j.paper.created_by_id,j.paper.collaborator_ids]));
@@ -37,13 +37,13 @@ for(const [lab,path,m,b] of [['read legacy activity','/shared-papers/L/activity?
 [s]=await call('bob','DELETE','/shared-papers/P?workspace_id='+WS);t('collaborator cannot delete the paper',s===403);
 // (comment 5) workspace owner using legacy removal on a paper collaborator
 [s]=await call('own','DELETE','/collaborators/3');t('legacy member removal cannot touch a paper collaborator (404)',s===404,String(s));
-[s,j]=await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS);t('bob still has access afterwards',s===200||(await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS))[0]===200);
+const [s40]=await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS);t('bob still has access afterwards',s40===200||(await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS))[0]===200);
 // workspace owner who isn't the paper owner
-const ws2=JSON.parse(kv.get('workspace:'+WS));
-[s,j]=await call('own','POST','/shared-papers',{workspace_id:WS,paper:{id:'Q',title:'Owner Q'}});
+
+await call('own','POST','/shared-papers',{workspace_id:WS,paper:{id:'Q',title:'Owner Q'}});
 // mem (workspace member, not on P) cannot reach P
 [s]=await call('mem','GET','/shared-papers/P/activity?workspace_id='+WS);t('a workspace member not on P gets 403',s===403,String(s));
-[s,j]=await call('mem','GET','/collaboration');t('mem does not see P in listing',!j.workspaces[0].papers.some(p=>p.id==='P')&&j.workspaces[0].papers.some(p=>p.id==='L'));
+const [,j46]=await call('mem','GET','/collaboration');t('mem does not see P in listing',!j46.workspaces[0].papers.some(p=>p.id==='P')&&j46.workspaces[0].papers.some(p=>p.id==='L'));
 // outsider eve: nothing leaks
 [s]=await call('eve','GET','/shared-papers/P/activity?workspace_id='+WS);t('outsider gets 403 for a real paper',s===403);
 const [s2]=await call('eve','GET','/shared-papers/nope/activity?workspace_id='+WS);t('outsider gets the same 403 for a missing paper (no existence leak)',s2===403);
@@ -56,7 +56,7 @@ t('bob is no longer listed',(await call('bob','GET','/collaboration'))[1].worksp
 await call('own','POST','/paper-collaborators',{workspace_id:WS,paper_id:'Q',login:'mem'});
 const memInvite=(await call('mem','GET','/collaboration'))[1];
 t('already-a-member invitee: legacy access unchanged, invite is for Q',memInvite.invitations.some(i=>i.paper_id==='Q'));
-[s]=await call('mem','PATCH','/paper-invitations/2',{workspace_id:WS,paper_id:'Q',action:'decline'});
+await call('mem','PATCH','/paper-invitations/2',{workspace_id:WS,paper_id:'Q',action:'decline'});
 wsNow=JSON.parse(kv.get('workspace:'+WS));t('declining keeps the active workspace member',wsNow.members.some(m=>m.id===2&&m.status==='active')&&kv.has('user-workspace:2:'+WS));
 t('mem still reaches legacy paper L',(await call('mem','GET','/shared-papers/L/activity?workspace_id='+WS))[0]===200);
 // (comment 4) delete a paper: pending + collaborators released
