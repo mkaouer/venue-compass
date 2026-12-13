@@ -154,3 +154,19 @@ When signed in, Venue Compass surfaces collaboration follow-up on the dashboard 
 - opening a shared paper marks that paper's collaboration notices as read.
 
 Read/unread state is intentionally browser-local and keyed by GitHub user ID. It is not synced to Cloudflare KV, so another browser can have its own unread state. The activity feed itself remains the source of truth and no Worker API change is required for this feature.
+
+
+### Paper-owned collaboration
+
+New shared papers use paper-scoped collaboration:
+
+- the GitHub user who creates or shares a paper is recorded as the **paper owner**;
+- only the paper owner can invite or remove collaborators for that paper;
+- invitations name the specific paper and must be accepted before access is granted;
+- accepted collaborators can edit and comment on that paper, but cannot invite others, change its team, or delete it;
+- access to one paper does not automatically grant access to other paper-scoped papers in the same internal workspace;
+- the workspace remains an internal grouping/index mechanism rather than the user-facing authorization boundary.
+
+For backward compatibility, shared papers created before paper-scoped access existed keep their legacy workspace access model until they are explicitly migrated. New papers are stored with `access_model: "paper"`. The Worker enforces paper-level access on reads, activity/comments, edits, invitations, collaborator removal, and deletion.
+
+This feature changes `cloudflare/worker.js`, so redeploy the Venue Compass Worker after merge.
