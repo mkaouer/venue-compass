@@ -181,3 +181,9 @@ This feature changes `cloudflare/worker.js`, so redeploy the Venue Compass Worke
 ### Milestone reminders
 
 Unfinished milestones that are overdue, or due within three days, appear in a **Milestones needing attention** panel on the Overview page and, when you are signed in, in the notification bell. Both private and shared papers are included. Finished milestones, undated ones, invalid dates and papers marked Accepted or Rejected are ignored. Reminders are computed in your browser from data it already has: nothing new is stored or sent, and no Worker change is needed.
+
+### How collaboration refreshes stay cheap
+
+`GET /collaboration` is the only request a refresh makes. Each shared paper carries a short summary of its newest five activity items (`recent_activity`: who, when, type and the first 180 characters of a comment), kept up to date whenever someone comments or saves. The bell and dashboard are built from that summary; a paper's full activity stream is fetched only when you open it, so cost no longer grows with the number of papers. Papers that have had no activity since this change show no notifications until their next comment or edit.
+
+The service also sends `viewer_is_owner` with every paper. The page trusts it for the owner-only controls (invite, remove, delete), because only the service knows the workspace-owner rule for very old papers that never recorded a creator.

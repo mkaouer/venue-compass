@@ -36,7 +36,7 @@ async function load(){
     session=s.user;
     const data=await api('/collaboration');
     model={workspaces:data.workspaces||[],invitations:data.invitations||[]};
-    activityNotices=await collectActivityNotices();
+    activityNotices=collectActivityNotices();
   }catch{
     session=null;
     model={workspaces:[],invitations:[]};
@@ -50,26 +50,24 @@ async function load(){
   // The hub follows data changes. A form is drawn once, so unsaved edits are never wiped by a background refresh.
   if(r&&host&&(first||!r[0]))renderRoute();
 }
-async function collectActivityNotices(){
+// Activity notices come from the short summary each paper carries in /collaboration (its newest few items), so a refresh
+// is one request however many papers there are. The full stream is fetched only when a paper is opened.
+function collectActivityNotices(){
   if(!session)return [];
-  const papers=model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({paper:p,workspace:g.workspace})));
-  const batches=await Promise.all(papers.map(async({paper,workspace})=>{
-    try{
-      const data=await api('/shared-papers/'+encodeURIComponent(paper.id)+'/activity?workspace_id='+encodeURIComponent(workspace.id));
-      return (data.activity||[])
-        .filter(item=>item?.id&&item.user?.id!==session.id&&['comment','updated','created'].includes(item.type))
-        .map(item=>({
-          id:'activity:'+workspace.id+':'+paper.id+':'+item.id,
-          kind:item.type==='comment'?'comment':'activity',
-          title:item.type==='comment'?'New comment on '+(paper.title||'shared paper'):(item.type==='created'?'Shared paper created':'Shared paper updated'),
-          detail:item.type==='comment'?(item.text||'').slice(0,180):'@'+(item.user?.login||'A collaborator')+' · '+(paper.title||'Untitled paper'),
-          paperId:paper.id,
-          workspaceId:workspace.id,
-          createdAt:Number(item.created_at)||0,
-        }));
-    }catch{return [];}
-  }));
-  return batches.flat().sort((a,b)=>b.createdAt-a.createdAt).slice(0,50);
+  const out=[];
+  for(const g of model.workspaces)for(const paper of g.papers||[])for(const item of paper.recent_activity||[]){
+    if(!item?.id||item.user?.id===session.id||!['comment','updated','created'].includes(item.type))continue;
+    out.push({
+      id:'activity:'+g.workspace.id+':'+paper.id+':'+item.id,
+      kind:item.type==='comment'?'comment':'activity',
+      title:item.type==='comment'?'New comment on '+(paper.title||'shared paper'):(item.type==='created'?'Shared paper created':'Shared paper updated'),
+      detail:item.type==='comment'?(item.text||'').slice(0,180):'@'+(item.user?.login||'A collaborator')+' · '+(paper.title||'Untitled paper'),
+      paperId:paper.id,
+      workspaceId:g.workspace.id,
+      createdAt:Number(item.created_at)||0,
+    });
+  }
+  return out.sort((a,b)=>b.createdAt-a.createdAt).slice(0,50);
 }
 
 // Built from collaboration data plus per-paper activity already available to accepted workspace members.
@@ -86,7 +84,7 @@ function notices(){
   const papers=model.workspaces.flatMap(g=>(g.papers||[])
     .filter(p=>(p.collaborator_ids||[]).map(Number).includes(session.id)
       // Older papers can carry the creator's login without a matching ID, so check both.
-      &&p.created_by_id!==session.id&&p.created_by!==session.login)
+      &&!isOwnerOf(p))
     .map(p=>({
       id:'paper:'+g.workspace.id+':'+p.id,
       kind:'assignment',
@@ -101,6 +99,11 @@ function notices(){
 function publish(){
   setSharedNotices(session?.id??null,notices());
   setSharedPapers(model.workspaces.flatMap(g=>(g.papers||[]).map(p=>({...p,workspace_id:g.workspace.id}))));
+}
+// viewer_is_owner is authoritative when the service sends it; older responses fall back to the recorded creator.
+function isOwnerOf(p){
+  if(typeof p.viewer_is_owner==='boolean')return p.viewer_is_owner;
+  return Boolean(session)&&(p.created_by_id?p.created_by_id===session.id:Boolean(p.created_by)&&p.created_by===session.login);
 }
 let selectedId=null;
 function current(){
@@ -407,8 +410,9 @@ function openPaperForm(existing,workspaceId){
   const p=existing||{id:'',title:'',description:'',authors:'',tags:[],status:'Idea',type:'Full',progress:0,pages:null,overleaf:'',github:'',data:'',notes:'',milestones:[],candidates:[],history:[],collaborator_ids:[]};
   if(existing)bus.dispatchEvent(new CustomEvent('paper-seen',{detail:{paperId:p.id,workspaceId}}));
   const group=model.workspaces.find(g=>g.workspace.id===workspaceId);
-  const paperOwner=!existing||p.created_by_id===session?.id||(!p.created_by_id&&p.created_by===session?.login);
-  const ownership=existing?(p.created_by?'Owner @'+p.created_by:'Legacy workspace ownership'):'You will become the paper owner';
+  // The service decides ownership (it also knows the workspace-owner rule for very old papers); the local fields are only a fallback.
+  const paperOwner=!existing||isOwnerOf(p);
+  const ownership=existing?(p.created_by?'Owner @'+p.created_by:(p.viewer_is_owner===true?'You are the paper owner':'Legacy workspace ownership')):'You will become the paper owner';
   const body=openShell(existing?'Edit shared paper':'New shared paper',ownership+'. The paper owner controls invitations and team membership; collaborators can edit and comment.',{page:true});
   const form=el('form',{class:'shared-form'});
   const title=field('Working title','title',p.title);
