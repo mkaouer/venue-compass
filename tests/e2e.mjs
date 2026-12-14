@@ -21,7 +21,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 // Mock of the auth Worker: one current account, one cloud copy per account.
-const service = {collab: null, activity: {}, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: [], activityGets: 0};
+const service = {collab: null, activity: {}, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: [], created: [], ownPapers: {}, activityGets: 0};
 const accounts = {1: {id: 1, login: 'account-a', name: 'Account A'}, 2: {id: 2, login: 'account-b', name: 'Account B'}};
 const signIn = id => { service.user = id ? accounts[id] : null; };
 async function mockWorker(page) {
@@ -47,13 +47,23 @@ async function mockWorker(page) {
     if (path === '/collaboration') {
       const c = service.collab ||= {workspace: {id: 'w1', name: 'Shared', owner: accounts[1], members: [{...accounts[1], role: 'owner'}, {...accounts[2], role: 'collaborator', status: 'active'}]}, papers: [], invitations: []};
       // Like the service: each paper carries a short summary of its newest activity.
-      const papers = c.papers.map(p => (service.activity[p.id]?.length ? {...p, recent_activity: service.activity[p.id].slice(0, 5)} : p));
-      return reply(200, {workspaces: [{workspace: c.workspace, papers}], invitations: c.invitations});
+      const withRecent = list => list.map(p => (service.activity[p.id]?.length ? {...p, recent_activity: service.activity[p.id].slice(0, 5)} : p));
+      const uid = service.user?.id;
+      const groups = [{workspace: c.workspace, papers: withRecent(c.papers)}];
+      // Like the real service: everyone also gets a workspace of their own.
+      if (uid && c.workspace.owner?.id !== uid) {
+        const mine = accounts[uid] || service.user;
+        groups.push({workspace: {id: 'owner-' + uid, name: mine.login + ' shared workspace', owner: mine, members: [{...mine, role: 'owner', status: 'active'}]}, papers: withRecent(service.ownPapers[uid] ||= [])});
+      }
+      return reply(200, {workspaces: groups, invitations: c.invitations});
     }
     if (path === '/shared-papers' && req.method() === 'POST') {
-      const {paper} = JSON.parse(req.postData());
+      const {paper, workspace_id} = JSON.parse(req.postData());
       const saved={...paper,created_by:service.user.login,created_by_id:service.user.id,access_model:'paper',pending_collaborators:[]};
-      service.collab.papers.push(saved);
+      service.created.push(workspace_id);
+      if (workspace_id === 'owner-' + service.user.id) (service.ownPapers[service.user.id] ||= []).push(saved);
+      else if (!service.collab.workspace.members.some(m => m.id === service.user.id && m.status !== 'pending')) return reply(403, {error: 'Shared workspace not found.'});
+      else service.collab.papers.push(saved);
       return reply(201,{paper:saved});
     }
     if (path === '/paper-collaborators' && req.method() === 'POST') {
@@ -304,6 +314,42 @@ try {
     await page.reload();
     await page.waitForSelector('#shared-page form');
     expect(await page.inputValue('#shared-page input[name=title]') === 'Full page paper', 'deep link did not load the paper');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('A paper-only collaborator creates and shares papers in their own workspace, not the owner\'s', async () => {
+    signIn(2);
+    service.created = []; service.ownPapers = {};
+    // Account 2 can open one paper of account 1's workspace but is not a member of it.
+    service.collab = {
+      workspace: {id: 'w1', name: 'Primary', owner: accounts[1], members: [{...accounts[1], role: 'owner', status: 'active'}]},
+      papers: [{id: 'only1', title: 'Invited paper', status: 'Writing', progress: 5, candidates: [], collaborator_ids: [2], collaborators: [{...accounts[2]}], pending_collaborators: [], created_by: 'account-a', created_by_id: 1, access_model: 'paper'}],
+      invitations: []
+    };
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    // Viewing the owner's workspace (as happens after opening the invited paper) must not change where new papers go.
+    await page.selectOption('#shared-page .workspace-picker select', 'w1');
+    await page.waitForSelector('#shared-page .shared-card');
+    expect((await page.innerText('#shared-page')).includes('Invited paper'), 'the invited paper should be listed');
+    await page.click('#shared-page a[href="#shared/new"]');
+    await page.waitForSelector('#shared-page form');
+    await page.fill('#shared-page input[name=title]', 'My own new paper');
+    await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
+    await page.waitForSelector('#shared-page .shared-card');
+    expect(service.created.join() === 'owner-2', 'new paper went to ' + service.created);
+    expect((await page.innerText('#shared-page')).includes('My own new paper'), 'new paper is not shown after saving');
+    // Share a private paper: same rule.
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      s.papers = [{id: 'priv1', title: 'Private to share', description: '', authors: '', tags: [], status: 'Idea', progress: 0, type: 'Full', notes: '', milestones: [], candidates: [], history: []}];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    });
+    await page.click('#shared-page .shared-actions button');
+    await page.waitForSelector('#shared-dialog select[name=paper]');
+    await page.evaluate(() => document.querySelector('#shared-dialog form').requestSubmit());
+    await page.waitForFunction(() => document.body.innerText.includes('Private to share') && !document.querySelector('#shared-dialog[open]'));
+    expect(service.created.join() === 'owner-2,owner-2', 'shared copy went to ' + service.created);
     assertClean(page); await page.context().close();
   });
 
@@ -615,6 +661,40 @@ try {
     expect(!/Old finished step/.test(withShared), 'a finished milestone was exported');
     const without = await exportFile(false);
     expect(!/Calendar paper/.test(without) && /BEGIN:VEVENT/.test(without), 'unchecking should leave shared entries out and keep the venues');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Late and soon-due milestones show on the dashboard and in the bell; finished work stays quiet', async () => {
+    signIn(1);
+    service.collab = null;
+    const page = await newPage();
+    await page.evaluate(() => {
+      location.hash = '#dashboard';
+      const key = d => { const x = new Date(Date.now() + d * 86400000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+      const base = {description: '', authors: '', tags: [], type: 'Full', notes: '', progress: 10, candidates: [], history: []};
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      s.papers = [
+        {...base, id: 'r1', title: 'Reminder paper', status: 'Writing', milestones: [
+          {title: 'Late step', date: key(-2), done: false}, {title: 'Tomorrow step', date: key(1), done: false},
+          {title: 'Far step', date: key(20), done: false}, {title: 'Finished step', date: key(-5), done: true}, {title: 'Undated step', date: '', done: false}]},
+        {...base, id: 'r2', title: 'Accepted paper', status: 'Accepted', milestones: [{title: 'Ignored late step', date: key(-9), done: false}]}
+      ];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    });
+    await page.reload();
+    await page.waitForSelector('.milestone-reminders');
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.milestone-reminders .milestone-row')].map(r => r.textContent));
+    expect(rows.length === 2, `expected 2 reminders, got ${rows.length}: ${rows}`);
+    expect(/Late step/.test(rows[0]) && /2 days overdue/.test(rows[0]), `first row: ${rows[0]}`);
+    expect(/Tomorrow step/.test(rows[1]) && /Due tomorrow/.test(rows[1]), `second row: ${rows[1]}`);
+    expect(!rows.join().match(/Far step|Finished step|Undated|Ignored/), 'a milestone that should stay quiet is listed');
+    expect(/2 count|\b2\b/.test(await page.innerText('.notice-count')), 'bell should count both reminders');
+    await click(page, '[data-action=notifications]');
+    const list = await page.innerText('#dialog .notice-list');
+    expect(/Late step/.test(list) && /Tomorrow step/.test(list), 'bell list is missing the reminders');
+    await page.evaluate(() => document.querySelector('#dialog .notice-row').click());
+    await page.waitForSelector('#dialog');
+    expect((await page.innerText('#dialog')).includes('Reminder paper'), 'a reminder should open its paper');
     assertClean(page); await page.context().close();
   });
 

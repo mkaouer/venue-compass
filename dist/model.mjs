@@ -242,3 +242,29 @@ export function backwardPlan(target, existing = [], now = Date.now()) {
     return [{title, date: date < today ? today : date, done: false}];
   }).sort((a, b) => a.date.localeCompare(b.date));
 }
+
+// Milestones that are late or about to be, for papers still in play. Pure: the caller decides which papers to pass in.
+export function milestoneReminders(papers, now = Date.now(), soonDays = 3) {
+  const out = [];
+  for (const paper of papers) {
+    if (['Accepted', 'Rejected'].includes(paper.status)) continue;
+    for (const [index, milestone] of (paper.milestones || []).entries()) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(milestone?.date || ''));
+      if (!match || milestone.done === true || !String(milestone.title || '').trim()) continue;
+      const due = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 59);
+      // Reject dates JavaScript would roll over (2026-02-31).
+      if (due.getMonth() !== Number(match[2]) - 1) continue;
+      const ts = due.getTime();
+      const today = new Date(now); today.setHours(0, 0, 0, 0);
+      const days = Math.round((new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) - today) / DAY);
+      if (ts < now) out.push({paper, milestone, index, key: match[0], ts, days, state: 'overdue'});
+      else if (days <= soonDays) out.push({paper, milestone, index, key: match[0], ts, days, state: 'soon'});
+    }
+  }
+  return out.sort((a, b) => a.ts - b.ts);
+}
+
+export function reminderText(r) {
+  if (r.state === 'overdue') { const n = -r.days; return n <= 0 ? 'Was due earlier today' : `${n} day${n === 1 ? '' : 's'} overdue`; }
+  return r.days === 0 ? 'Due today' : r.days === 1 ? 'Due tomorrow' : `Due in ${r.days} days`;
+}

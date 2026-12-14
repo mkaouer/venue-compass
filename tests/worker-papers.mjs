@@ -22,10 +22,10 @@ let [s,j]=await call('own','POST','/shared-papers',{workspace_id:WS,paper:{id:'P
 // (comment 2) invite bob to P: bob must NOT become a workspace member and must not reach legacy papers
 const [s23]=await call('own','POST','/paper-collaborators',{workspace_id:WS,paper_id:'P',login:'bob'});t('owner invites bob',s23===201);
 let wsNow=JSON.parse(kv.get('workspace:'+WS));t('bob is not added to workspace members',!wsNow.members.some(m=>m.id===3));
-const [,j25]=await call('bob','GET','/collaboration');t('bob sees a paper invitation, no workspace group yet',j25.invitations.length===1&&j25.invitations[0].type==='paper'&&j25.workspaces.length===0,JSON.stringify(j25).slice(0,200));
+const [,j25]=await call('bob','GET','/collaboration');t('bob sees a paper invitation and only his own empty workspace',j25.invitations.length===1&&j25.invitations[0].type==='paper'&&j25.workspaces.length===1&&j25.workspaces[0].workspace.id==='owner-3'&&j25.workspaces[0].papers.length===0,JSON.stringify(j25).slice(0,200));
 const [s26]=await call('bob','PATCH','/paper-invitations/3',{workspace_id:WS,paper_id:'P',action:'accept'});t('bob accepts',s26===200);
 wsNow=JSON.parse(kv.get('workspace:'+WS));t('accepting still does not make bob a workspace member',!wsNow.members.some(m=>m.id===3));
-const [,j28]=await call('bob','GET','/collaboration');const g=j28.workspaces[0];t('bob sees only P',g&&g.papers.length===1&&g.papers[0].id==='P'&&g.papers[0].viewer_is_owner===false,JSON.stringify(g?.papers?.map(p=>p.id)));
+const [,j28]=await call('bob','GET','/collaboration');const g=j28.workspaces.find(x=>x.workspace.id===WS);t('bob sees only P',g&&g.papers.length===1&&g.papers[0].id==='P'&&g.papers[0].viewer_is_owner===false,JSON.stringify(g?.papers?.map(p=>p.id)));
 t('bob gets a redacted member list (owner + people on P only)',g&&g.workspace.members.every(m=>[1,3].includes(m.id)),JSON.stringify(g?.workspace.members.map(m=>m.id)));
 [s,j]=await call('bob','PUT','/shared-papers/P',{workspace_id:WS,paper:{id:'P',title:'Bob edit',collaborator_ids:[3,4],access_model:'workspace',created_by_id:3}});t('bob can edit P',s===200&&j.paper.title==='Bob edit');
 t('bob cannot change access fields through a PUT',j.paper.access_model==='paper'&&j.paper.created_by_id===1&&JSON.stringify(j.paper.collaborator_ids)==='[3]',JSON.stringify([j.paper.access_model,j.paper.created_by_id,j.paper.collaborator_ids]));
@@ -43,10 +43,21 @@ const [s40]=await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS)
 await call('own','POST','/shared-papers',{workspace_id:WS,paper:{id:'Q',title:'Owner Q'}});
 // mem (workspace member, not on P) cannot reach P
 [s]=await call('mem','GET','/shared-papers/P/activity?workspace_id='+WS);t('a workspace member not on P gets 403',s===403,String(s));
-const [,j46]=await call('mem','GET','/collaboration');t('mem does not see P in listing',!j46.workspaces[0].papers.some(p=>p.id==='P')&&j46.workspaces[0].papers.some(p=>p.id==='L'));
+const [,j46]=await call('mem','GET','/collaboration');const memWs=j46.workspaces.find(x=>x.workspace.id===WS);t('mem does not see P in listing',!memWs.papers.some(p=>p.id==='P')&&memWs.papers.some(p=>p.id==='L'));
 // outsider eve: nothing leaks
 [s]=await call('eve','GET','/shared-papers/P/activity?workspace_id='+WS);t('outsider gets 403 for a real paper',s===403);
 const [s2]=await call('eve','GET','/shared-papers/nope/activity?workspace_id='+WS);t('outsider gets the same 403 for a missing paper (no existence leak)',s2===403);
+// Bob (a paper-only collaborator) can create and share papers in his OWN workspace, never in Alice's
+{
+  const [sA]=await call('bob','POST','/shared-papers',{workspace_id:WS,paper:{id:'BA',title:'into alice workspace'}});
+  t('bob cannot create papers in the owner\'s workspace',sA===403,String(sA));
+  const [sB,jB]=await call('bob','POST','/shared-papers',{workspace_id:'owner-3',paper:{id:'BB',title:'Bob own paper'}});
+  t('bob can create a paper in his own workspace and owns it',sB===201&&jB.paper.created_by_id===3,String(sB));
+  const listing=(await call('bob','GET','/collaboration'))[1];
+  t('listing shows Bob his own paper next to the shared one',listing.workspaces.find(x=>x.workspace.id==='owner-3').papers.some(p=>p.id==='BB')&&listing.workspaces.find(x=>x.workspace.id===WS).papers.some(p=>p.id==='P'));
+  t('own workspace is indexed once',[...kv.keys()].filter(k=>k==='user-workspace:3:owner-3').length===1);
+  t('alice cannot see Bob\'s paper',(await call('own','GET','/shared-papers/BB/activity?workspace_id=owner-3'))[0]===403);
+}
 // Activity summary: /collaboration reports what is new without reading any activity stream
 {
   await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'first'});

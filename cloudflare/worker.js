@@ -119,10 +119,10 @@ export default {
         if(!result)return corsJson(request,env,{error:'Sign in required.'},401);
         const user=result.session.user;
         let ids=await getUserWorkspaces(user.id,env);
-        if(!ids.length){
-          const workspace=await ensureOwnedWorkspace(user,env);
-          ids=[workspace.id];
-        }
+        // Everyone always has a workspace of their own, even when they were first invited to someone else's paper:
+        // that is where "New shared paper" and "Share one of my papers" create things.
+        const own=await ensureOwnedWorkspace(user,env,ids.includes('owner-'+user.id));
+        ids=[own.id,...ids.filter(id=>id!==own.id)];
         const groups=[];
         const invitations=[];
         for(const id of ids){
@@ -482,7 +482,7 @@ export default {
   }
 };
 
-async function ensureOwnedWorkspace(user,env){
+async function ensureOwnedWorkspace(user,env,indexed=false){
   const id='owner-'+user.id;
   let workspace=await getJson(env,'workspace:'+id);
   if(!workspace){
@@ -502,7 +502,7 @@ async function ensureOwnedWorkspace(user,env){
     workspace.owner={id:user.id,login:user.login,name:user.name||user.login,avatar_url:user.avatar_url};
     await env.SESSIONS.put('workspace:'+id,JSON.stringify(workspace));
   }
-  await addUserWorkspace(user.id,id,env);
+  if(!indexed)await addUserWorkspace(user.id,id,env);
   return workspace;
 }
 async function getAuthorizedWorkspace(id,userId,env){
