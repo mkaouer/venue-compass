@@ -187,3 +187,10 @@ Unfinished milestones that are overdue, or due within three days, appear in a **
 `GET /collaboration` is the only request a refresh makes. Each shared paper carries a short summary of its newest five activity items (`recent_activity`: who, when, type and the first 180 characters of a comment), kept up to date whenever someone comments or saves. The bell and dashboard are built from that summary; a paper's full activity stream is fetched only when you open it, so cost no longer grows with the number of papers. Papers that have had no activity since this change show no notifications until their next comment or edit.
 
 The service also sends `viewer_is_owner` with every paper. The page trusts it for the owner-only controls (invite, remove, delete), because only the service knows the workspace-owner rule for very old papers that never recorded a creator.
+
+
+### Stable shared-milestone calendar IDs
+
+Shared-paper milestones carry a persistent `id`. New manual and backward-planned milestones get UUIDs, and the Worker preserves and validates them on save. Older milestones without an ID use a deterministic legacy ID in the editor and receive a persisted ID the next time the paper is saved.
+
+iCal milestone UIDs are based on the milestone ID rather than array position or due date. Changing a milestone date, deleting an earlier milestone, or reordering milestones therefore updates the same calendar event instead of creating a duplicate.
