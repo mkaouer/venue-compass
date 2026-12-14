@@ -584,6 +584,40 @@ try {
     assertClean(page); await page.context().close();
   });
 
+  await check('Late and soon-due milestones show on the dashboard and in the bell; finished work stays quiet', async () => {
+    signIn(1);
+    service.collab = null;
+    const page = await newPage();
+    await page.evaluate(() => {
+      location.hash = '#dashboard';
+      const key = d => { const x = new Date(Date.now() + d * 86400000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+      const base = {description: '', authors: '', tags: [], type: 'Full', notes: '', progress: 10, candidates: [], history: []};
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      s.papers = [
+        {...base, id: 'r1', title: 'Reminder paper', status: 'Writing', milestones: [
+          {title: 'Late step', date: key(-2), done: false}, {title: 'Tomorrow step', date: key(1), done: false},
+          {title: 'Far step', date: key(20), done: false}, {title: 'Finished step', date: key(-5), done: true}, {title: 'Undated step', date: '', done: false}]},
+        {...base, id: 'r2', title: 'Accepted paper', status: 'Accepted', milestones: [{title: 'Ignored late step', date: key(-9), done: false}]}
+      ];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    });
+    await page.reload();
+    await page.waitForSelector('.milestone-reminders');
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.milestone-reminders .milestone-row')].map(r => r.textContent));
+    expect(rows.length === 2, `expected 2 reminders, got ${rows.length}: ${rows}`);
+    expect(/Late step/.test(rows[0]) && /2 days overdue/.test(rows[0]), `first row: ${rows[0]}`);
+    expect(/Tomorrow step/.test(rows[1]) && /Due tomorrow/.test(rows[1]), `second row: ${rows[1]}`);
+    expect(!rows.join().match(/Far step|Finished step|Undated|Ignored/), 'a milestone that should stay quiet is listed');
+    expect(/2 count|\b2\b/.test(await page.innerText('.notice-count')), 'bell should count both reminders');
+    await click(page, '[data-action=notifications]');
+    const list = await page.innerText('#dialog .notice-list');
+    expect(/Late step/.test(list) && /Tomorrow step/.test(list), 'bell list is missing the reminders');
+    await page.evaluate(() => document.querySelector('#dialog .notice-row').click());
+    await page.waitForSelector('#dialog');
+    expect((await page.innerText('#dialog')).includes('Reminder paper'), 'a reminder should open its paper');
+    assertClean(page); await page.context().close();
+  });
+
 } finally {
   await browser.close();
   server.close();
