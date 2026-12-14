@@ -58,25 +58,44 @@ const [s2]=await call('eve','GET','/shared-papers/nope/activity?workspace_id='+W
   t('own workspace is indexed once',[...kv.keys()].filter(k=>k==='user-workspace:3:owner-3').length===1);
   t('alice cannot see Bob\'s paper',(await call('own','GET','/shared-papers/BB/activity?workspace_id=owner-3'))[0]===403);
 }
-// Activity summary: /collaboration reports what is new without reading any activity stream
+// Activity summary: /collaboration reports what is new without reading any per-paper activity stream
 {
   await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'first'});
   await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'x'.repeat(500)});
   for(let i=0;i<8;i++)await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'c'+i});
-  const rec=JSON.parse(kv.get('workspace-paper:'+WS+':Q')).recent_activity;
-  t('a paper keeps only its newest five activity items',rec.length===5&&rec[0].text==='c7'&&rec[4].text==='c3',JSON.stringify(rec.map(x=>x.text)));
-  await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'y'.repeat(500)});
-  t('summary text is shortened',JSON.parse(kv.get('workspace-paper:'+WS+':Q')).recent_activity[0].text.length===180);
   const before=activityLists;
   const [,lst]=await call('own','GET','/collaboration');
-  t('listing does not read any activity stream',activityLists===before);
+  t('listing does not read any paper activity stream',activityLists===before);
   const q=lst.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='Q');
-  t('listing carries the summary with who and when',q.recent_activity.length===5&&q.recent_activity[0].user.login==='own'&&q.recent_activity[0].created_at>0&&!('avatar_url' in q.recent_activity[0].user));
+  t('listing carries at most five summaries with who and when',q.recent_activity.length===5&&q.recent_activity[0].user.login==='own'&&q.recent_activity[0].created_at>0&&!('avatar_url' in q.recent_activity[0].user));
+  t('summary text is shortened',q.recent_activity.every(x=>x.text.length<=180));
   const [,forged]=await call('own','PUT','/shared-papers/Q',{workspace_id:WS,paper:{id:'Q',title:'Q',recent_activity:[{id:'fake',type:'comment',text:'forged'}]}});
-  t('a client cannot write the summary',!JSON.stringify(forged.paper.recent_activity).includes('forged'));
-  t('creating a paper starts its summary with the created entry',JSON.parse(kv.get('workspace-paper:'+WS+':P')).recent_activity.some(x=>x.type==='created'));
+  t('a client cannot write the summary',!JSON.stringify(forged.paper).includes('forged'));
+  const [,createdList]=await call('own','GET','/collaboration');
+  const pCreated=createdList.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='P');
+  t('creating a paper produces a created summary',pCreated.recent_activity.some(x=>x.type==='created'));
   const [,outsider]=await call('eve','GET','/collaboration');
-  t('an outsider\'s listing contains no summaries of that workspace',!JSON.stringify(outsider).includes('"c7"'));
+  t('an outsider listing contains no summaries of that workspace',!JSON.stringify(outsider).includes('"c7"'));
+
+  // Concurrent comments and edits cannot overwrite the paper or each other because summaries are immutable entries.
+  const edit=call('own','PUT','/shared-papers/Q',{workspace_id:WS,paper:{id:'Q',title:'Concurrent edit'}});
+  const c1=call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'race one'});
+  const c2=call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'race two'});
+  await Promise.all([edit,c1,c2]);
+  const storedQ=JSON.parse(kv.get('workspace-paper:'+WS+':Q'));
+  t('concurrent comments do not revert the paper edit',storedQ.title==='Concurrent edit',storedQ.title);
+  const [,raceList]=await call('own','GET','/collaboration');
+  const raceQ=raceList.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='Q');
+  const raceTexts=raceQ.recent_activity.map(x=>x.text);
+  t('concurrent activity entries are all retained',raceTexts.includes('race one')&&raceTexts.includes('race two')&&raceQ.recent_activity.some(x=>x.type==='updated'),JSON.stringify(raceTexts));
+
+  // A pre-deploy paper with no summary still reports its first edit immediately.
+  kv.set('workspace-paper:'+WS+':OLD',JSON.stringify({id:'OLD',title:'Old before summary',status:'Idea',type:'Full',created_by:'own',created_by_id:1,collaborator_ids:[],milestones:[],candidates:[],history:[],activity_id:'old-a',updated_by:'own',updated_at:Date.now()}));
+  await call('own','PUT','/shared-papers/OLD',{workspace_id:WS,paper:{id:'OLD',title:'Old edited now'}});
+  const [,oldList]=await call('own','GET','/collaboration');
+  const oldPaper=oldList.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='OLD');
+  t('first post-deploy edit is not coalesced away',oldPaper.recent_activity.some(x=>x.type==='updated'));
+
   // Ownership flag for very old papers: workspace owner is the owner, a plain member is not
   const [,ownList]=await call('own','GET','/collaboration');
   const [,memList]=await call('mem','GET','/collaboration');
