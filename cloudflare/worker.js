@@ -639,6 +639,7 @@ function cleanMilestones(list){
   if(!Array.isArray(list))return [];
   // Drop unusable entries first, then cap, so blanks can't push valid milestones past the limit.
   return list.map(m=>({
+    id:/^[A-Za-z0-9._:-]{1,160}$/.test(String(m&&m.id||''))?String(m.id):crypto.randomUUID(),
     title:String(m&&m.title||'').trim().slice(0,200),
     date:realDate(m&&m.date)?String(m.date):'',
     done:Boolean(m)&&m.done===true
