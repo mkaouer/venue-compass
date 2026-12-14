@@ -165,6 +165,11 @@ export function paperEvents(papers, venues, now = Date.now()) {
   return out.sort((a, b) => a.ts - b.ts);
 }
 
+export function milestoneId(paperId, milestone, index) {
+  const stored=String(milestone?.id||'').trim();
+  return stored || `legacy-${paperId}-${index}`;
+}
+
 export function titlePaperEvent(event) {
   const paperTitle = event.paper.title || 'Untitled paper';
   return event.kind === 'paper-target'
@@ -179,7 +184,7 @@ function paperVEvent(e, now) {
     if (e.target.item.time) lines.push(`DTSTART:${stampICS(e.ts)}`, `DTEND:${stampICS(e.ts + 60000)}`);
     else lines.push(`DTSTART;VALUE=DATE:${e.target.item.date.replaceAll('-', '')}`);
   } else {
-    lines.push(`UID:${encodeURIComponent(`paper-${e.paper.id}-milestone-${e.index}-${e.key}`)}@venue-compass`, `DTSTAMP:${stampICS(now)}`, `DTSTART;VALUE=DATE:${e.key.replaceAll('-', '')}`);
+    lines.push(`UID:${encodeURIComponent(`paper-${e.paper.id}-milestone-${milestoneId(e.paper.id,e.milestone,e.index)}`)}@venue-compass`, `DTSTAMP:${stampICS(now)}`, `DTSTART;VALUE=DATE:${e.key.replaceAll('-', '')}`);
   }
   lines.push(`SUMMARY:${icsText(titlePaperEvent(e))}`);
   const detail = e.kind === 'paper-target'

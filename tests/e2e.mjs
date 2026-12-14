@@ -611,7 +611,7 @@ try {
     await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
     await page.waitForSelector('#shared-page .shared-card');
     const saved = service.collab.papers[0];
-    expect(saved.title === 'Tabbed paper' && saved.milestones.length === 1 && saved.candidates.length === 1, `saved ${JSON.stringify({t: saved.title, m: saved.milestones.length, c: saved.candidates.length})}`);
+    expect(saved.title === 'Tabbed paper' && saved.milestones.length === 1 && saved.candidates.length === 1 && saved.milestones[0].id, `saved ${JSON.stringify({t: saved.title, m: saved.milestones.length, c: saved.candidates.length, id: saved.milestones[0].id})}`);
     // Existing paper: Activity tab, and the Save row is hidden there.
     await page.click('#shared-page .shared-card a.text-btn');
     await page.waitForSelector('#shared-page .shared-tabs');
@@ -661,6 +661,19 @@ try {
     expect(!/Old finished step/.test(withShared), 'a finished milestone was exported');
     const without = await exportFile(false);
     expect(!/Calendar paper/.test(without) && /BEGIN:VEVENT/.test(without), 'unchecking should leave shared entries out and keep the venues');
+    const stableUid = await page.evaluate(async today => {
+      const model = await import('./model.mjs');
+      const tomorrow = new Date(today + 'T00:00:00');
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const next = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth()+1).padStart(2,'0')}-${String(tomorrow.getDate()).padStart(2,'0')}`;
+      const base = {id:'uid-paper',title:'UID paper',status:'Writing',candidates:[],history:[]};
+      const first = {...base,milestones:[{id:'m-first',title:'First',date:today,done:false},{id:'m-stable',title:'Stable',date:today,done:false}]};
+      const changed = {...base,milestones:[{id:'m-stable',title:'Stable',date:next,done:false}]};
+      const uidFor = paper => model.buildICS(model.paperEvents([paper],[],Date.now())).split('\r\n').find(x=>x.startsWith('UID:')&&x.includes('m-stable'));
+      return {before:uidFor(first),after:uidFor(changed),legacy:model.milestoneId('uid-paper',{title:'Old'},1)};
+    }, today);
+    expect(stableUid.before && stableUid.before === stableUid.after, `milestone UID changed: ${JSON.stringify(stableUid)}`);
+    expect(stableUid.legacy === 'legacy-uid-paper-1', `legacy fallback: ${stableUid.legacy}`);
     assertClean(page); await page.context().close();
   });
 
