@@ -637,13 +637,19 @@ function realDate(value){
 }
 function cleanMilestones(list){
   if(!Array.isArray(list))return [];
+  const seen=new Set();
   // Drop unusable entries first, then cap, so blanks can't push valid milestones past the limit.
-  return list.map(m=>({
-    id:/^[A-Za-z0-9._:-]{1,160}$/.test(String(m&&m.id||''))?String(m.id):crypto.randomUUID(),
-    title:String(m&&m.title||'').trim().slice(0,200),
-    date:realDate(m&&m.date)?String(m.date):'',
-    done:Boolean(m)&&m.done===true
-  })).filter(m=>m.title).slice(0,MILESTONE_LIMIT);
+  return list.map(m=>{
+    let id=/^[A-Za-z0-9._:-]{1,160}$/.test(String(m&&m.id||''))?String(m.id):crypto.randomUUID();
+    while(seen.has(id))id=crypto.randomUUID();
+    seen.add(id);
+    return {
+      id,
+      title:String(m&&m.title||'').trim().slice(0,200),
+      date:realDate(m&&m.date)?String(m.date):'',
+      done:Boolean(m)&&m.done===true
+    };
+  }).filter(m=>m.title).slice(0,MILESTONE_LIMIT);
 }
 function normalizePaper(input){
   const p=input&&typeof input==='object'?input:{};
