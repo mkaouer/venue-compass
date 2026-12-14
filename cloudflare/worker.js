@@ -137,7 +137,16 @@ export default {
             if(invite)invitations.push({type:'paper',workspace_id:workspace.id,workspace_name:workspace.name,paper_id:paper.id,paper_title:paper.title,owner:{id:paper.created_by_id||workspace.owner?.id,login:paper.created_by||workspace.owner?.login},invited_at:invite.invited_at||null});
           }
           const member=isMember(workspace,user.id);
-          const papers=allPapers.filter(p=>canAccessPaper(p,user,workspace)).map(p=>({...p,viewer_is_owner:isPaperOwner(p,user,workspace)}));
+          const accessible=allPapers.filter(p=>canAccessPaper(p,user,workspace));
+          const accessibleIds=new Set(accessible.map(p=>p.id));
+          const recent=await listWorkspaceRecentActivity(workspace.id,env,50);
+          const byPaper=new Map();
+          for(const item of recent){
+            if(!accessibleIds.has(item.paper_id))continue;
+            const list=byPaper.get(item.paper_id)||[];
+            if(list.length<5){list.push(item);byPaper.set(item.paper_id,list);}
+          }
+          const papers=accessible.map(p=>({...p,viewer_is_owner:isPaperOwner(p,user,workspace),recent_activity:byPaper.get(p.id)||[]}));
           if(member||papers.length)groups.push({workspace:workspaceView(workspace,papers,member),papers});
         }
         return corsJson(request,env,{workspaces:groups,invitations},200);
