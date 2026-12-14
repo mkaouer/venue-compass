@@ -4569,36 +4569,59 @@
   },
   {
     "id": "sed-msr-mc-2027-mining-challenge",
-    "name": "MSR-MC 2027",
-    "full": "Mining Software Repositories",
+    "name": "MSR Mining Challenge 2027",
+    "full": "International Conference on Mining Software Repositories",
     "track": "Mining Challenge",
     "kind": "Conference",
     "rank": "A",
-    "website": "",
+    "website": "https://2027.msrconf.org/",
     "cfp": "https://2027.msrconf.org/track/msr-2027-mining-challenge",
     "location": "Dublin, Ireland",
-    "event": "April 26-27, 2027 with ICSE 2027",
+    "event": "Apr 26–27, 2027",
     "tags": [
-      "empirical"
+      "mining software repositories",
+      "empirical",
+      "AI4SE",
+      "datasets",
+      "open science"
     ],
     "types": [
-      "Full"
+      "Short"
     ],
     "rounds": [
       {
         "label": "Round 1",
-        "required": false,
+        "required": true,
         "dates": {
+          "abstract": {
+            "date": "2026-12-18",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
           "paper": {
             "date": "2026-12-23",
             "zone": "AoE",
-            "time": ""
+            "time": "23:59:59"
+          },
+          "notification": {
+            "date": "2027-01-19",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "camera": {
+            "date": "2027-01-26",
+            "zone": "AoE",
+            "time": "23:59:59"
           }
         },
         "id": "0"
       }
     ],
-    "notes": "Abstract deadline on Dec 18, 2026. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+    "notes": "ICORE2026 rank A (MSR conference series). Mining Challenge papers use either or both 2027 challenge datasets, GitSkills and SpecMine; accepted papers are published as short papers in IEEE Xplore.",
+    "pages": 4,
+    "format": "IEEE conference proceedings; 4 pages + 1 additional page of references",
+    "review": "Double-anonymous",
+    "submission": "https://msr2027-challenge.hotcrp.com/"
   },
   {
     "id": "sed-msr-dt-2027-data-and-tool-showcase-track",
@@ -6611,5 +6634,56 @@
     "review": "Dual-anonymous",
     "submission": "https://easychair.org/conferences/?conf=iticse2027",
     "notes": "ICORE2026 rank B. Mandatory abstract one week before the full paper. All submission deadlines are 23:59 AoE (UTC-12). Paper camera-ready date is not yet published."
+  },
+  {
+    "id": "compsac27",
+    "name": "COMPSAC 2027",
+    "full": "IEEE International Conference on Computers, Software, and Applications",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "https://ieeecompsac.computer.org/2027/",
+    "cfp": "https://ieeecompsac.computer.org/2027/information-for-authors/",
+    "location": "Tokyo, Japan",
+    "event": "Jul 13–16, 2027",
+    "tags": [
+      "software engineering",
+      "applications",
+      "AI",
+      "security",
+      "data science"
+    ],
+    "types": [
+      "Full",
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "paper": {
+            "date": "2027-01-31",
+            "zone": "",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-04-07",
+            "zone": "",
+            "time": ""
+          },
+          "camera": {
+            "date": "2027-06-01",
+            "zone": "",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 10,
+    "format": "IEEE; full conference papers 10 pages including references; up to 2 extra pages with charges",
+    "review": "Double-blind",
+    "notes": "ICORE2026 rank B. Official author page lists Jan 31 full-paper deadline, Apr 7 notification, and Jun 1 camera-ready. It does not state a cutoff time/time zone on that page, so verify the exact cutoff before submitting."
   }
 ]
