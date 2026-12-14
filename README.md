@@ -170,6 +170,7 @@ New shared papers use paper-scoped collaboration:
 - people invited to a paper are **not** added to the workspace member list, so they never gain access to the workspace's older papers; their profiles are stored on the paper itself;
 - accepting, declining, removing a collaborator or deleting a paper never changes anyone's workspace membership, and the lookup entry that lets someone find the workspace is released once no membership or paper tie remains;
 - someone who is not a workspace member sees only the owner and the people on the papers they can open;
+- everyone always has a workspace of their own, and **New shared paper** and **Share one of my papers** always create there, whichever workspace is on screen, so a paper-only collaborator never hits a 403;
 - the workspace-level collaborator routes (`/collaborators`) manage only workspace members, never paper collaborators.
 
 For backward compatibility, shared papers created before paper-scoped access existed keep their legacy workspace access model until the owner first invites someone to them. At that moment the paper becomes paper-scoped, its recorded owner is kept (a paper that stored only a creator login keeps that person as owner), and the workspace members who could already work on it are kept as collaborators so nobody loses access. New papers are stored with `access_model: "paper"`. The Worker enforces paper-level access on reads, activity/comments, edits, invitations, collaborator removal, and deletion.

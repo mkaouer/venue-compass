@@ -21,7 +21,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 // Mock of the auth Worker: one current account, one cloud copy per account.
-const service = {collab: null, activity: {}, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: []};
+const service = {collab: null, activity: {}, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: [], created: [], ownPapers: {}};
 const accounts = {1: {id: 1, login: 'account-a', name: 'Account A'}, 2: {id: 2, login: 'account-b', name: 'Account B'}};
 const signIn = id => { service.user = id ? accounts[id] : null; };
 async function mockWorker(page) {
@@ -46,12 +46,22 @@ async function mockWorker(page) {
     }
     if (path === '/collaboration') {
       const c = service.collab ||= {workspace: {id: 'w1', name: 'Shared', owner: accounts[1], members: [{...accounts[1], role: 'owner'}, {...accounts[2], role: 'collaborator', status: 'active'}]}, papers: [], invitations: []};
-      return reply(200, {workspaces: [{workspace: c.workspace, papers: c.papers}], invitations: c.invitations});
+      const uid = service.user?.id;
+      const groups = [{workspace: c.workspace, papers: c.papers}];
+      // Like the real service: everyone also gets a workspace of their own.
+      if (uid && c.workspace.owner?.id !== uid) {
+        const mine = accounts[uid] || service.user;
+        groups.push({workspace: {id: 'owner-' + uid, name: mine.login + ' shared workspace', owner: mine, members: [{...mine, role: 'owner', status: 'active'}]}, papers: service.ownPapers[uid] ||= []});
+      }
+      return reply(200, {workspaces: groups, invitations: c.invitations});
     }
     if (path === '/shared-papers' && req.method() === 'POST') {
-      const {paper} = JSON.parse(req.postData());
+      const {paper, workspace_id} = JSON.parse(req.postData());
       const saved={...paper,created_by:service.user.login,created_by_id:service.user.id,access_model:'paper',pending_collaborators:[]};
-      service.collab.papers.push(saved);
+      service.created.push(workspace_id);
+      if (workspace_id === 'owner-' + service.user.id) (service.ownPapers[service.user.id] ||= []).push(saved);
+      else if (!service.collab.workspace.members.some(m => m.id === service.user.id && m.status !== 'pending')) return reply(403, {error: 'Shared workspace not found.'});
+      else service.collab.papers.push(saved);
       return reply(201,{paper:saved});
     }
     if (path === '/paper-collaborators' && req.method() === 'POST') {
@@ -301,6 +311,42 @@ try {
     await page.reload();
     await page.waitForSelector('#shared-page form');
     expect(await page.inputValue('#shared-page input[name=title]') === 'Full page paper', 'deep link did not load the paper');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('A paper-only collaborator creates and shares papers in their own workspace, not the owner\'s', async () => {
+    signIn(2);
+    service.created = []; service.ownPapers = {};
+    // Account 2 can open one paper of account 1's workspace but is not a member of it.
+    service.collab = {
+      workspace: {id: 'w1', name: 'Primary', owner: accounts[1], members: [{...accounts[1], role: 'owner', status: 'active'}]},
+      papers: [{id: 'only1', title: 'Invited paper', status: 'Writing', progress: 5, candidates: [], collaborator_ids: [2], collaborators: [{...accounts[2]}], pending_collaborators: [], created_by: 'account-a', created_by_id: 1, access_model: 'paper'}],
+      invitations: []
+    };
+    const page = await newPage('shared');
+    await page.waitForSelector('#shared-page .shared-layout');
+    // Viewing the owner's workspace (as happens after opening the invited paper) must not change where new papers go.
+    await page.selectOption('#shared-page .workspace-picker select', 'w1');
+    await page.waitForSelector('#shared-page .shared-card');
+    expect((await page.innerText('#shared-page')).includes('Invited paper'), 'the invited paper should be listed');
+    await page.click('#shared-page a[href="#shared/new"]');
+    await page.waitForSelector('#shared-page form');
+    await page.fill('#shared-page input[name=title]', 'My own new paper');
+    await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
+    await page.waitForSelector('#shared-page .shared-card');
+    expect(service.created.join() === 'owner-2', 'new paper went to ' + service.created);
+    expect((await page.innerText('#shared-page')).includes('My own new paper'), 'new paper is not shown after saving');
+    // Share a private paper: same rule.
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      s.papers = [{id: 'priv1', title: 'Private to share', description: '', authors: '', tags: [], status: 'Idea', progress: 0, type: 'Full', notes: '', milestones: [], candidates: [], history: []}];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    });
+    await page.click('#shared-page .shared-actions button');
+    await page.waitForSelector('#shared-dialog select[name=paper]');
+    await page.evaluate(() => document.querySelector('#shared-dialog form').requestSubmit());
+    await page.waitForFunction(() => document.body.innerText.includes('Private to share') && !document.querySelector('#shared-dialog[open]'));
+    expect(service.created.join() === 'owner-2,owner-2', 'shared copy went to ' + service.created);
     assertClean(page); await page.context().close();
   });
 
