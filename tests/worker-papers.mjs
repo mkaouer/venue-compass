@@ -151,6 +151,11 @@ t('workspace owner edit does not take ownership of mem\'s paper',s===200&&j.pape
     {...jMid.paper.milestones[0],date:'2027-02-02'}
   ]}});
   t('milestone ids survive date changes and reordering',jMid2.paper.milestones[0].id===generated&&jMid2.paper.milestones[1].id==='keep-me',JSON.stringify(jMid2.paper.milestones));
+  const [,jDup]=await call('own','PUT','/shared-papers/MID',{workspace_id:WS,paper:{...jMid2.paper,milestones:[
+    {id:'duplicate-id',title:'One',date:'2027-03-01',done:false},
+    {id:'duplicate-id',title:'Two',date:'2027-03-02',done:false}
+  ]}});
+  t('duplicate milestone ids are regenerated',jDup.paper.milestones[0].id==='duplicate-id'&&jDup.paper.milestones[1].id!=='duplicate-id'&&jDup.paper.milestones[0].id!==jDup.paper.milestones[1].id,JSON.stringify(jDup.paper.milestones));
 }
 // workspace-level invite endpoint stays disabled
 [s]=await call('own','POST','/collaborators',{login:'bob'});t('workspace-level invite is disabled',s===400);
