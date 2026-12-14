@@ -9,7 +9,6 @@ const ACTIVITY_CLEANUP=35;
 const PAPER_PENDING_LIMIT=20;
 const PAPER_COLLABORATOR_LIMIT=50;
 const ACTIVITY_CLEANUP_SHARED=15;
-const RECENT_ACTIVITY=5;
 const ACTIVITY_COALESCE_MS=10*60*1000;
 const GITHUB_TEX_FILES=8;
 const GITHUB_TEX_BYTES=2_000_000;
@@ -290,10 +289,8 @@ export default {
         paper.created_by_id=result.session.user.id;
         paper.updated_at=paper.created_at;
         paper.updated_by=result.session.user.login;
-        const created=await addPaperActivity(workspace.id,paper.activity_id,{type:'created',user:publicUser(result.session.user)},env);
-        paper.recent_activity=[];
-        rememberActivity(paper,created);
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        await addPaperActivity(workspace.id,paper.activity_id,{type:'created',paperId:paper.id,user:publicUser(result.session.user)},env);
         return corsJson(request,env,{paper},201);
       }
 
@@ -313,11 +310,12 @@ export default {
         const text=String(body.text||'').trim();
         if(!text)return corsJson(request,env,{error:'Comment cannot be empty.'},400);
         if(text.length>COMMENT_LIMIT)return corsJson(request,env,{error:'Comments can be at most '+COMMENT_LIMIT+' characters.'},400);
-        // Papers shared before activity existed get their activity ID on the first comment.
-        if(!paper.activity_id)paper.activity_id=crypto.randomUUID();
-        const item=await addPaperActivity(workspace.id,paper.activity_id,{type:'comment',text,user:publicUser(result.session.user)},env);
-        rememberActivity(paper,item);
-        await env.SESSIONS.put('workspace-paper:'+workspace.id+':'+paperId,JSON.stringify(paper));
+        // Papers shared before activity existed get their activity ID once; the activity entry itself is independent.
+        if(!paper.activity_id){
+          paper.activity_id=crypto.randomUUID();
+          await env.SESSIONS.put('workspace-paper:'+workspace.id+':'+paperId,JSON.stringify(paper));
+        }
+        const item=await addPaperActivity(workspace.id,paper.activity_id,{type:'comment',text,paperId,user:publicUser(result.session.user)},env);
         return corsJson(request,env,{activity:item},201);
       }
 
@@ -362,11 +360,8 @@ export default {
         paper.created_by_id=existing.created_by_id||(existing.created_by&&existing.created_by===result.session.user.login?result.session.user.id:(unrecorded?workspace.owner?.id||null:null));
         paper.updated_at=Date.now();
         paper.updated_by=result.session.user.login;
-        // Repeated saves by the same person are one entry, so edits do not push comments out of the list.
-        const repeatEdit=existing.updated_by===result.session.user.login&&Date.now()-(existing.updated_at||0)<ACTIVITY_COALESCE_MS;
-        paper.recent_activity=Array.isArray(existing.recent_activity)?existing.recent_activity:[];
-        if(!repeatEdit)rememberActivity(paper,await addPaperActivity(workspace.id,paper.activity_id,{type:'updated',user:publicUser(result.session.user)},env));
         await env.SESSIONS.put(paperKey,JSON.stringify(paper));
+        await addPaperActivity(workspace.id,paper.activity_id,{type:'updated',paperId,user:publicUser(result.session.user)},env);
         return corsJson(request,env,{paper},200);
       }
 
@@ -603,17 +598,20 @@ function publicUser(user){return{id:user.id,login:user.login,name:user.name||use
 // Activity items are separate KV keys named <workspace>:<activity id>:<reverse time>-<uuid>. The reverse time makes a
 // plain key listing newest first, so a request reads only the newest ACTIVITY_LIMIT items.
 function activityPrefix(workspaceId,activityId){return 'workspace-activity:'+workspaceId+':'+activityId+':';}
+function recentActivityPrefix(workspaceId){return 'workspace-recent-activity:'+workspaceId+':';}
 async function addPaperActivity(workspaceId,activityId,input,env){
   const item={id:crypto.randomUUID(),type:String(input.type||'updated'),text:String(input.text||''),user:input.user||null,created_at:Date.now()};
   const reverse=String(9999999999999-item.created_at).padStart(13,'0');
   await env.SESSIONS.put(activityPrefix(workspaceId,activityId)+reverse+'-'+item.id,JSON.stringify(item));
+  const summary={id:item.id,paper_id:String(input.paperId||''),type:item.type,text:item.text.slice(0,180),user:item.user?{id:item.user.id,login:item.user.login}:null,created_at:item.created_at};
+  await env.SESSIONS.put(recentActivityPrefix(workspaceId)+reverse+'-'+item.id,JSON.stringify(summary));
   return item;
 }
-// The newest few activity items are kept on the paper record itself, so /collaboration can report what is new without
-// reading the activity stream of every paper. The full stream is read only when someone opens a paper.
-function rememberActivity(paper,item){
-  const summary={id:item.id,type:item.type,text:String(item.text||'').slice(0,180),user:item.user?{id:item.user.id,login:item.user.login}:null,created_at:item.created_at};
-  paper.recent_activity=[summary,...(Array.isArray(paper.recent_activity)?paper.recent_activity:[])].slice(0,RECENT_ACTIVITY);
+async function listWorkspaceRecentActivity(workspaceId,env,limit=50){
+  const page=await env.SESSIONS.list({prefix:recentActivityPrefix(workspaceId),limit});
+  const items=[];
+  for(const key of page.keys){const item=await getJson(env,key.name);if(item)items.push(item);}
+  return items.sort((a,b)=>(b.created_at||0)-(a.created_at||0));
 }
 async function listPaperActivity(workspaceId,activityId,env){
   const page=await env.SESSIONS.list({prefix:activityPrefix(workspaceId,activityId),limit:ACTIVITY_LIMIT});
