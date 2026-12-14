@@ -1,4 +1,4 @@
-import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
+import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
 import {AUTH_URL} from './config.mjs';
 import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
 import {sharedPapers,sharedNotices,bus as sharedBus} from './store.mjs';
@@ -118,9 +118,24 @@ function seenNotices() {
   try { const list=JSON.parse(localStorage.getItem(seenKey())); return new Set(Array.isArray(list)?list:[]); }
   catch { return new Set(); }
 }
+// Milestones that are late or due within three days, for private and shared papers alike. Computed in this browser only.
+const allPapers = () => [...state.papers,...sharedPapers()];
+const reminders = () => milestoneReminders(allPapers(),now());
+function reminderNotices() {
+  return reminders().map(r=>({
+    id:`due:${r.paper.id}:${r.index}:${r.key}:${r.state}`,
+    kind:'milestone',
+    title:`${r.milestone.title} · ${reminderText(r)}`,
+    detail:r.paper.title||'Untitled paper',
+    paperId:r.paper.id,
+    workspaceId:r.paper.workspace_id,
+    createdAt:r.ts,
+  }));
+}
 function myNotices() {
   const {userId,items}=sharedNotices();
-  return auth.status==='authenticated' && auth.user?.id===userId ? items : [];
+  if (auth.status!=='authenticated' || !auth.user) return [];
+  return [...reminderNotices(),...(auth.user.id===userId?items:[])];
 }
 function bellControl() {
   if (auth.status!=='authenticated' || !auth.user) return '';
@@ -164,6 +179,7 @@ function openNotice(id) {
   const notice=myNotices().find(n=>n.id===id);
   if (!notice) return;
   $('#dialog').close();
+  if (notice.kind==='milestone' && getPaper(notice.paperId)) { paperDetail(getPaper(notice.paperId)); return; }
   if (notice.paperId) sharedBus.dispatchEvent(new CustomEvent('open-paper',{detail:{paperId:notice.paperId,workspaceId:notice.workspaceId}}));
   else location.hash='#shared';
 }
@@ -294,6 +310,13 @@ function timeline(plans) {
     return `<button class="timeline-row" type="button" ${action('paper',paper.id)}><span>${esc(paper.title)}</span><span class="lane"><span class="bar" style="width:${width}%"><span style="width:${Number(paper.progress)}%"></span><i></i></span></span><span class="lane-note">${esc(plan.venue.name)} · ${esc(dayFmt.format(plan.target.ts))}</span></button>`;
   }).join(''):'<div class="timeline-empty">Add a candidate venue to a paper to see its target here.</div>'}</div></div></section>`;
 }
+function milestonePanel() {
+  const list=reminders();
+  if (!list.length) return '';
+  const late=list.filter(r=>r.state==='overdue').length;
+  const rows=list.slice(0,5).map(r=>`<button type="button" class="collab-paper-row milestone-row ${r.state}" ${action('paper',r.paper.id)}><span class="paper-glyph">${icon('calendar')}</span><span><strong>${esc(r.milestone.title)}</strong><small>${esc(r.paper.title||'Untitled paper')} · ${esc(r.key)}</small></span><span class="badge ${r.state==='overdue'?'overdue':'warm'}">${esc(reminderText(r))}</span></button>`).join('');
+  return `<section class="panel milestone-reminders">${panelTitle('Milestones needing attention',late?`${late} overdue, ${list.length-late} due within 3 days.`:`${list.length} due within 3 days.`,'')}${rows}${list.length>5?`<p class="muted">and ${list.length-5} more. Open a paper to see all its milestones.</p>`:''}</section>`;
+}
 function collaborationDashboard(){
   if(auth.status!=='authenticated'||!auth.user)return '';
   const notices=myNotices();
@@ -333,7 +356,7 @@ function dashboard() {
   return `<section class="hero"><div class="hero-content"><div class="eyebrow"><span></span> RESEARCH SUBMISSION PLANNER</div><h1>Plan your next<br>submission.</h1><p>Track software engineering deadlines and find the right venue for every paper.</p><div class="hero-actions">${nav('venues','Explore venues','btn primary')}${nav('calendar','View calendar','btn hero-secondary')}</div></div>
   <div class="hero-art" aria-hidden="true"><div class="orbital ring1"></div><div class="orbital ring2"></div><div class="orbital ring3"></div><div class="orbit-dot one"></div><div class="orbit-dot two"></div><div class="orbit-dot three"></div><div class="decor-card back"></div><div class="decor-card front"><span class="decor-icon">${icon('calendar')}</span><span class="decor-label">NEXT STARRED DEADLINE</span><strong>${esc(heroEvent?.venue.name || 'Your shortlist')}</strong><div class="decor-line"></div><span>${heroEvent?esc(dateOnly(heroEvent.key,{weekday:'short',month:'short',day:'numeric'}))+' · '+esc(labelEvent(heroEvent)):'Star a venue to get started'}</span></div><span class="art-cross">✦</span></div></section>
   <section class="metrics" aria-label="Workspace summary">${metric('calendar',near,'Upcoming deadlines','Submission dates in the next 30 days','green')}${metric('star',starred.length,'Starred venues','Your research shortlist','yellow')}${metric('papers',active,'Active papers','Tracked in this browser','purple')}</section>
-  ${collaborationDashboard()}\n  ${conflicts(plans)}<div class="dashboard-grid">
+  ${collaborationDashboard()}\n  ${milestonePanel()}${conflicts(plans)}<div class="dashboard-grid">
   <section class="panel deadlines">${panelTitle('Upcoming deadlines','Next dates from your starred venues.',nav('venues','View venues','text-btn'))}
   ${events.length?events.slice(0,4).map(venueRow).join(''):empty('star','No upcoming starred dates','Star venues in the tracker to follow their deadlines.')}</section>
   <section class="panel submissions">${panelTitle('Submission plan','Targets and progress for your papers.',nav('papers','View papers','text-btn'))}

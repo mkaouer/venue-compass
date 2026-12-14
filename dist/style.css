@@ -430,3 +430,6 @@ button.collab-stat{font:inherit;cursor:pointer}
 .shared-milestone-add input{width:auto;margin:0}
 .shared-milestone-add input[type=text]{flex:1 1 220px}
 .shared-milestone-add input[type=date]{flex:0 0 170px}
+.badge.overdue{background:var(--red-bg);color:var(--danger)}
+.milestone-reminders .milestone-row{grid-template-columns:auto minmax(0,1fr) auto}
+.milestone-reminders .milestone-row.overdue strong{color:var(--danger)}
