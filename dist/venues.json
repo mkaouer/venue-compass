@@ -3241,15 +3241,19 @@
   {
     "id": "sed-csee-t-2027",
     "name": "CSEE&T 2027",
-    "full": "Conference on Software Engineering Education and Training",
+    "full": "IEEE International Conference on Software Engineering Education and Training",
     "track": "Research",
     "kind": "Conference",
     "rank": "C",
-    "website": "",
+    "website": "https://cyprusconferences.org/csee-t2027/",
     "cfp": "https://cyprusconferences.org/csee-t2027/call-for-papers/",
     "location": "Limassol, Cyprus",
-    "event": "July 8-9, 2027",
-    "tags": [],
+    "event": "Jul 8–9, 2027",
+    "tags": [
+      "software engineering education",
+      "education",
+      "training"
+    ],
     "types": [
       "Full"
     ],
@@ -3260,19 +3264,32 @@
         "dates": {
           "abstract": {
             "date": "2027-02-19",
-            "zone": "AoE",
+            "zone": "",
             "time": ""
           },
           "paper": {
             "date": "2027-02-26",
-            "zone": "AoE",
+            "zone": "",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-04-19",
+            "zone": "",
+            "time": ""
+          },
+          "camera": {
+            "date": "2027-04-30",
+            "zone": "",
             "time": ""
           }
         },
         "id": "0"
       }
     ],
-    "notes": "Optional abstract deadline on February 19, 2027. Imported from SE Deadlines (se-deadlines.github.io); verify cutoff time and details with the CFP."
+    "notes": "ICORE2026 rank C. Abstract for Research/Industry is optional; all paper types are due Feb 26. Official site does not state a submission cutoff time/time zone; verify before submitting.",
+    "pages": 16,
+    "format": "Springer LNCS; research papers up to 16 pages including references",
+    "submission": "https://easychair.org/conferences/?conf=cseet2027"
   },
   {
     "id": "sed-scored-2026",
@@ -6488,5 +6505,111 @@
     "rounds": [],
     "rolling": true,
     "notes": "Rolling submissions. SCImago quartile and SJR are for 2025."
+  },
+  {
+    "id": "qrs27",
+    "name": "QRS 2027",
+    "full": "IEEE International Conference on Software Quality, Reliability, and Security",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "C",
+    "website": "https://qrs27.techconf.org/",
+    "cfp": "https://qrs27.techconf.org/track/regular",
+    "location": "Paris, France",
+    "event": "Jul 20–22, 2027",
+    "tags": [
+      "quality",
+      "reliability",
+      "security",
+      "testing",
+      "verification"
+    ],
+    "types": [
+      "Full",
+      "Short"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-04-06",
+            "zone": "",
+            "time": ""
+          },
+          "paper": {
+            "date": "2027-04-20",
+            "zone": "",
+            "time": ""
+          },
+          "notification": {
+            "date": "2027-05-30",
+            "zone": "",
+            "time": ""
+          },
+          "camera": {
+            "date": "2027-06-23",
+            "zone": "",
+            "time": ""
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 12,
+    "format": "QRS proceedings format; regular papers up to 12 pages",
+    "submission": "https://qrs27.techconf.org/track/regular",
+    "notes": "ICORE2026 rank C. Regular-paper abstract due Apr 6 and paper due Apr 20. Official site does not state a submission cutoff time/time zone; verify before submitting."
+  },
+  {
+    "id": "iticse27",
+    "name": "ITiCSE 2027",
+    "full": "ACM Conference on Innovation and Technology in Computer Science Education",
+    "track": "Research",
+    "kind": "Conference",
+    "rank": "B",
+    "website": "https://iticse.acm.org/2027/",
+    "cfp": "https://iticse.acm.org/2027/call-for-papers/",
+    "location": "Glasgow, Scotland, UK",
+    "event": "Jul 12–14, 2027",
+    "tags": [
+      "computing education",
+      "education",
+      "empirical",
+      "tools"
+    ],
+    "types": [
+      "Full"
+    ],
+    "rounds": [
+      {
+        "label": "Round 1",
+        "required": true,
+        "dates": {
+          "abstract": {
+            "date": "2027-01-11",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "paper": {
+            "date": "2027-01-18",
+            "zone": "AoE",
+            "time": "23:59:59"
+          },
+          "notification": {
+            "date": "2027-03-15",
+            "zone": "AoE",
+            "time": "23:59:59"
+          }
+        },
+        "id": "0"
+      }
+    ],
+    "pages": 6,
+    "format": "ACM two-column; 6 pages plus 1 page for references",
+    "review": "Dual-anonymous",
+    "submission": "https://easychair.org/conferences/?conf=iticse2027",
+    "notes": "ICORE2026 rank B. Mandatory abstract one week before the full paper. All submission deadlines are 23:59 AoE (UTC-12). Paper camera-ready date is not yet published."
   }
 ]
