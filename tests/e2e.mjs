@@ -21,7 +21,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 // Mock of the auth Worker: one current account, one cloud copy per account.
-const service = {collab: null, activity: {}, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: []};
+const service = {collab: null, activity: {}, user: null, cloud: {}, puts: [], repoFiles: [], logoutCalls: 0, patches: [], texRefs: [], activityGets: 0};
 const accounts = {1: {id: 1, login: 'account-a', name: 'Account A'}, 2: {id: 2, login: 'account-b', name: 'Account B'}};
 const signIn = id => { service.user = id ? accounts[id] : null; };
 async function mockWorker(page) {
@@ -46,7 +46,9 @@ async function mockWorker(page) {
     }
     if (path === '/collaboration') {
       const c = service.collab ||= {workspace: {id: 'w1', name: 'Shared', owner: accounts[1], members: [{...accounts[1], role: 'owner'}, {...accounts[2], role: 'collaborator', status: 'active'}]}, papers: [], invitations: []};
-      return reply(200, {workspaces: [{workspace: c.workspace, papers: c.papers}], invitations: c.invitations});
+      // Like the service: each paper carries a short summary of its newest activity.
+      const papers = c.papers.map(p => (service.activity[p.id]?.length ? {...p, recent_activity: service.activity[p.id].slice(0, 5)} : p));
+      return reply(200, {workspaces: [{workspace: c.workspace, papers}], invitations: c.invitations});
     }
     if (path === '/shared-papers' && req.method() === 'POST') {
       const {paper} = JSON.parse(req.postData());
@@ -92,6 +94,7 @@ async function mockWorker(page) {
         (service.activity[paperId] ||= []).unshift(item);
         return reply(201, {activity: item});
       }
+      service.activityGets++;
       return reply(200, {activity: service.activity[paperId] || []});
     }
     if (path.startsWith('/shared-papers/') && req.method() === 'PUT') { const {paper} = JSON.parse(req.postData()); service.collab.papers = service.collab.papers.map(x => x.id === paper.id ? paper : x); return reply(200, {paper}); }
@@ -372,6 +375,32 @@ try {
     assertClean(teamPage); await teamPage.context().close();
   });
 
+  await check('The service decides paper ownership: a very old paper still shows the owner their controls', async () => {
+    signIn(2);
+    service.collab = {
+      workspace: {id: 'w1', name: 'Shared', owner: accounts[2], members: [{...accounts[2], role: 'owner', status: 'active'}]},
+      papers: [
+        // No creator recorded at all: only the service knows the workspace owner owns it.
+        {id: 'old1', title: 'Very old paper', status: 'Writing', progress: 5, candidates: [], collaborator_ids: [], pending_collaborators: [], viewer_is_owner: true},
+        // The service says no, even though the local fields would suggest yes.
+        {id: 'old2', title: 'Not mine paper', status: 'Writing', progress: 5, candidates: [], collaborator_ids: [], pending_collaborators: [], created_by: 'account-b', created_by_id: 2, viewer_is_owner: false}
+      ],
+      invitations: []
+    };
+    const ownerPage = await newPage('shared/paper/old1');
+    await ownerPage.waitForSelector('#shared-page input[name=title]');
+    await ownerPage.click('#st-team');
+    expect(await ownerPage.locator('#shared-page button', {hasText: 'Invite collaborator'}).count() === 1, 'owner of a very old paper cannot invite');
+    expect(await ownerPage.locator('#shared-page button', {hasText: 'Delete'}).count() === 1, 'owner of a very old paper cannot delete');
+    assertClean(ownerPage); await ownerPage.context().close();
+    const otherPage = await newPage('shared/paper/old2');
+    await otherPage.waitForSelector('#shared-page input[name=title]');
+    await otherPage.click('#st-team');
+    expect(await otherPage.locator('#shared-page button', {hasText: 'Invite collaborator'}).count() === 0, 'a non-owner was shown the invite control');
+    expect(await otherPage.locator('#shared-page button', {hasText: 'Delete'}).count() === 0, 'a non-owner was shown Delete');
+    assertClean(otherPage); await otherPage.context().close();
+  });
+
   await check('Paper invitation is accepted for that paper', async () => {
     signIn(2);
     service.patches = [];
@@ -445,8 +474,13 @@ try {
       invitations: [{workspace_id:'w9',workspace_name:'Other lab',owner:accounts[1],invited_at:10}]
     };
     service.activity.follow1 = [{id:'act1',type:'comment',text:'Please review the latest draft.',user:accounts[1],created_at:20}];
+    service.activityGets = 0;
     const page = await newPage('dashboard');
     await page.waitForSelector('.collaboration-followup');
+    await page.waitForSelector('.collab-paper-row');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(600);
+    expect(service.activityGets === 0, 'refreshing collaboration data fetched the activity stream of ' + service.activityGets + ' paper(s)');
     const stats = await page.locator('.collab-stat strong').allTextContents();
     expect(stats.join(',') === '1,1,1', 'collaboration stats: ' + stats.join(','));
     expect(await page.innerText('#sidebar a[href="#shared"] .nav-count') === '1', 'pending invitation nav count missing');

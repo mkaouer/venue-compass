@@ -3,14 +3,14 @@ import {webcrypto as c} from 'node:crypto';
 const kv=new Map();let ops=0;
 const env={APP_URL:'https://mkaouer.github.io/venue-compass/',SESSION_SECRET:'s3',SESSIONS:{
  get:async k=>{ops++;return kv.get(k)??null},put:async(k,v)=>{ops++;kv.set(k,v)},delete:async k=>{ops++;kv.delete(k)},
- list:async({prefix='',limit=1000}={})=>{ops++;const all=[...kv.keys()].filter(k=>k.startsWith(prefix)).sort();return {keys:all.slice(0,limit).map(name=>({name})),list_complete:all.length<=limit}}}};
+ list:async({prefix='',limit=1000}={})=>{ops++;if(prefix.startsWith('workspace-activity:'))activityLists++;const all=[...kv.keys()].filter(k=>k.startsWith(prefix)).sort();return {keys:all.slice(0,limit).map(name=>({name})),list_complete:all.length<=limit}}}};
 const enc=new TextEncoder();const key=await c.subtle.importKey('raw',enc.encode('s3'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
 const U={own:{id:1,login:'own',name:'Own'},mem:{id:2,login:'mem',name:'Mem'},bob:{id:3,login:'bob',name:'Bob'},eve:{id:4,login:'eve',name:'Eve'}};
 const ck={};for(const [n,u] of Object.entries(U)){kv.set('session:'+n,JSON.stringify({user:u,access_token:'t',access_expires_at:null}));ck[n]='vc_session='+n+'.'+Buffer.from(await c.subtle.sign('HMAC',key,enc.encode(n))).toString('base64url');}
 globalThis.fetch=async u=>{const login=String(u).split('/users/')[1];const f=Object.values(U).find(x=>x.login===login);return f?new Response(JSON.stringify(f)):new Response('{}',{status:404})};
 const O='https://mkaouer.github.io';
 const call=async(who,m,p,body)=>{const r=await w.fetch(new Request('https://auth'+p,{method:m,headers:{Cookie:ck[who],Origin:O,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env);let j={};try{j=await r.json()}catch{}return [r.status,j]};
-let fails=0;const t=(name,ok,extra='')=>{console.log((ok?'  ok   ':'  FAIL ')+name+(ok?'':'  '+extra));if(!ok)fails++;};
+let fails=0;let activityLists=0;const t=(name,ok,extra='')=>{console.log((ok?'  ok   ':'  FAIL ')+name+(ok?'':'  '+extra));if(!ok)fails++;};
 const WS='owner-1';
 await call('own','GET','/collaboration');
 // make 'mem' an active legacy workspace member
@@ -47,6 +47,31 @@ const [,j46]=await call('mem','GET','/collaboration');t('mem does not see P in l
 // outsider eve: nothing leaks
 [s]=await call('eve','GET','/shared-papers/P/activity?workspace_id='+WS);t('outsider gets 403 for a real paper',s===403);
 const [s2]=await call('eve','GET','/shared-papers/nope/activity?workspace_id='+WS);t('outsider gets the same 403 for a missing paper (no existence leak)',s2===403);
+// Activity summary: /collaboration reports what is new without reading any activity stream
+{
+  await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'first'});
+  await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'x'.repeat(500)});
+  for(let i=0;i<8;i++)await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'c'+i});
+  const rec=JSON.parse(kv.get('workspace-paper:'+WS+':Q')).recent_activity;
+  t('a paper keeps only its newest five activity items',rec.length===5&&rec[0].text==='c7'&&rec[4].text==='c3',JSON.stringify(rec.map(x=>x.text)));
+  await call('own','POST','/shared-papers/Q/activity',{workspace_id:WS,text:'y'.repeat(500)});
+  t('summary text is shortened',JSON.parse(kv.get('workspace-paper:'+WS+':Q')).recent_activity[0].text.length===180);
+  const before=activityLists;
+  const [,lst]=await call('own','GET','/collaboration');
+  t('listing does not read any activity stream',activityLists===before);
+  const q=lst.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='Q');
+  t('listing carries the summary with who and when',q.recent_activity.length===5&&q.recent_activity[0].user.login==='own'&&q.recent_activity[0].created_at>0&&!('avatar_url' in q.recent_activity[0].user));
+  const [,forged]=await call('own','PUT','/shared-papers/Q',{workspace_id:WS,paper:{id:'Q',title:'Q',recent_activity:[{id:'fake',type:'comment',text:'forged'}]}});
+  t('a client cannot write the summary',!JSON.stringify(forged.paper.recent_activity).includes('forged'));
+  t('creating a paper starts its summary with the created entry',JSON.parse(kv.get('workspace-paper:'+WS+':P')).recent_activity.some(x=>x.type==='created'));
+  const [,outsider]=await call('eve','GET','/collaboration');
+  t('an outsider\'s listing contains no summaries of that workspace',!JSON.stringify(outsider).includes('"c7"'));
+  // Ownership flag for very old papers: workspace owner is the owner, a plain member is not
+  const [,ownList]=await call('own','GET','/collaboration');
+  const [,memList]=await call('mem','GET','/collaboration');
+  t('viewer_is_owner is true for the workspace owner on a paper with no recorded creator',ownList.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='N').viewer_is_owner===true);
+  t('viewer_is_owner is false for another member on that paper',memList.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='N').viewer_is_owner===false);
+}
 // (comment 3) remove bob: access and index gone
 [s]=await call('own','DELETE','/paper-collaborators/3?workspace_id='+WS+'&paper_id=P');t('owner removes bob',s===200);
 t('bob loses access',(await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS))[0]===403);

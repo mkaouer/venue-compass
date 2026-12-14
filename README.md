@@ -175,3 +175,10 @@ New shared papers use paper-scoped collaboration:
 For backward compatibility, shared papers created before paper-scoped access existed keep their legacy workspace access model until the owner first invites someone to them. At that moment the paper becomes paper-scoped, its recorded owner is kept (a paper that stored only a creator login keeps that person as owner), and the workspace members who could already work on it are kept as collaborators so nobody loses access. New papers are stored with `access_model: "paper"`. The Worker enforces paper-level access on reads, activity/comments, edits, invitations, collaborator removal, and deletion.
 
 This feature changes `cloudflare/worker.js`, so redeploy the Venue Compass Worker after merge.
+
+
+### How collaboration refreshes stay cheap
+
+`GET /collaboration` is the only request a refresh makes. Each shared paper carries a short summary of its newest five activity items (`recent_activity`: who, when, type and the first 180 characters of a comment), kept up to date whenever someone comments or saves. The bell and dashboard are built from that summary; a paper's full activity stream is fetched only when you open it, so cost no longer grows with the number of papers. Papers that have had no activity since this change show no notifications until their next comment or edit.
+
+The service also sends `viewer_is_owner` with every paper. The page trusts it for the owner-only controls (invite, remove, delete), because only the service knows the workspace-owner rule for very old papers that never recorded a creator.
