@@ -111,6 +111,11 @@ function current(){
   const size=g=>(g.workspace.members||[]).length;
   return [...groups].sort((a,b)=>size(b)-size(a)||mine(b)-mine(a))[0]||null;
 }
+// New papers and shared copies are always created in the signed-in user's own workspace, whichever workspace is on screen:
+// someone invited to a single paper is not a member of the owner's workspace and cannot create papers there.
+function ownGroup(){
+  return session?model.workspaces.find(g=>g.workspace&&g.workspace.owner&&g.workspace.owner.id===session.id)||null:null;
+}
 function allShared(){
   const g=current();
   return g?(g.papers||[]).map(p=>({paper:p,group:g})):[];
@@ -232,8 +237,8 @@ function renderRoute(){
   if(!r||!host)return;
   if(!loaded)return;
   if(session&&r[0]==='new'){
-    const group=current();
-    if(group){openPaperForm(null,group.workspace.id);return;}
+    const group=ownGroup();
+    if(group){selectedId=group.workspace.id;openPaperForm(null,group.workspace.id);return;}
   }
   if(session&&r[0]==='paper'&&r[1]){
     const id=decodeURIComponent(r[1]);
@@ -307,7 +312,7 @@ function renderHub(){
   const addPaper=el('a',{href:'#shared/new',class:'btn primary'},'New shared paper');
   actions.append(addPaper);
   const share=button('Share one of my papers');
-  share.addEventListener('click',()=>openSharePrivate(group.workspace.id));
+  share.addEventListener('click',()=>{const mine=ownGroup();if(mine)openSharePrivate(mine.workspace.id);else alert('Your own shared workspace is not ready yet. Reload and try again.');});
   actions.append(share);
 
   toolbar.append(actions);
@@ -391,6 +396,7 @@ function openSharePrivate(workspaceId){
     submit.disabled=true;
     try{
       await api('/shared-papers',{method:'POST',body:JSON.stringify({workspace_id:workspaceId,paper:copy})});
+      selectedId=workspaceId;
       await refreshAndOpen();
     }catch(err){alert(err.message);}
     finally{submit.disabled=false;}
