@@ -1,0 +1,196 @@
+name: Auto release after production validation
+
+on:
+  workflow_run:
+    workflows: ["Production smoke test"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: auto-release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Capture validated commit
+        id: validated
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout validated commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.validated.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Verify validated commit is still main
+        id: current
+        env:
+          SHA: ${{ steps.validated.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch origin main --tags --force
+          MAIN_SHA="$(git rev-parse origin/main)"
+          if [ "$MAIN_SHA" != "$SHA" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "main advanced from $SHA to $MAIN_SHA; a newer validation run will handle the release."
+            exit 0
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
+      - name: Find merged PR for this commit
+        if: steps.current.outputs.release == 'true'
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.validated.outputs.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          PR_JSON="$(gh api             -H "Accept: application/vnd.github+json"             "/repos/$REPO/commits/$SHA/pulls"             --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | sort_by(.merged_at) | last // empty')"
+
+          if [ -z "$PR_JSON" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "No merged PR targeting main is associated with $SHA; skipping automatic release."
+            exit 0
+          fi
+
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "number=$(jq -r '.number' <<<"$PR_JSON")" >> "$GITHUB_OUTPUT"
+          echo "title=$(jq -r '.title' <<<"$PR_JSON")" >> "$GITHUB_OUTPUT"
+          echo "labels=$(jq -r '[.labels[].name] | join(",")' <<<"$PR_JSON")" >> "$GITHUB_OUTPUT"
+
+      - name: Verify all release gates on the exact commit
+        if: steps.current.outputs.release == 'true' && steps.pr.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.validated.outputs.sha }}
+          REPO: ${{ github.repository }}
+          SMOKE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+
+          verify_workflow() {
+            local workflow_file="$1"
+            local expected_name="$2"
+            local event="$3"
+
+            conclusion="$(gh api               "/repos/$REPO/actions/workflows/$workflow_file/runs?head_sha=$SHA&event=$event&per_page=20"               --jq '.workflow_runs | map(select(.head_sha == "'"$SHA"'")) | sort_by(.created_at) | last | .conclusion // empty')"
+
+            if [ "$conclusion" != "success" ]; then
+              echo "::error::$expected_name did not succeed for $SHA (conclusion: ${conclusion:-missing})"
+              exit 1
+            fi
+
+            echo "$expected_name: success"
+          }
+
+          verify_workflow "lint.yml" "Lint" "push"
+          verify_workflow "checks.yml" "Checks" "push"
+          verify_workflow "e2e.yml" "E2E" "push"
+          verify_workflow "pages.yml" "GitHub Pages deployment" "push"
+
+          smoke_conclusion="$(gh api "/repos/$REPO/actions/runs/$SMOKE_RUN_ID" --jq '.conclusion')"
+          smoke_sha="$(gh api "/repos/$REPO/actions/runs/$SMOKE_RUN_ID" --jq '.head_sha')"
+
+          if [ "$smoke_conclusion" != "success" ] || [ "$smoke_sha" != "$SHA" ]; then
+            echo "::error::Production smoke test is not a successful run for exact commit $SHA."
+            exit 1
+          fi
+          echo "Production smoke test: success"
+
+      - name: Determine next semantic version
+        if: steps.current.outputs.release == 'true' && steps.pr.outputs.release == 'true'
+        id: version
+        env:
+          LABELS: ${{ steps.pr.outputs.labels }}
+        run: |
+          set -euo pipefail
+
+          if [[ ",$LABELS," == *",release:skip,"* ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "PR is labeled release:skip; no release will be created."
+            exit 0
+          fi
+
+          git fetch --tags --force
+          CURRENT_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -n 1)"
+
+          if [ -z "$CURRENT_TAG" ]; then
+            CURRENT_TAG="v0.0.0"
+          fi
+
+          VERSION="${CURRENT_TAG#v}"
+          IFS='.' read -r MAJOR MINOR PATCH <<<"$VERSION"
+
+          if [[ ",$LABELS," == *",release:major,"* ]]; then
+            MAJOR=$((MAJOR + 1))
+            MINOR=0
+            PATCH=0
+            BUMP="major"
+          elif [[ ",$LABELS," == *",release:minor,"* ]]; then
+            MINOR=$((MINOR + 1))
+            PATCH=0
+            BUMP="minor"
+          else
+            PATCH=$((PATCH + 1))
+            BUMP="patch"
+          fi
+
+          NEXT_TAG="v$MAJOR.$MINOR.$PATCH"
+
+          if git rev-parse "$NEXT_TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $NEXT_TAG already exists."
+            exit 1
+          fi
+
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "current_tag=$CURRENT_TAG" >> "$GITHUB_OUTPUT"
+          echo "next_tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
+          echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
+
+      - name: Create and push annotated tag
+        if: steps.current.outputs.release == 'true' && steps.pr.outputs.release == 'true' && steps.version.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.next_tag }}
+          SHA: ${{ steps.validated.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" "$SHA" -m "Venue Compass $TAG"
+          git push origin "$TAG"
+
+      - name: Create GitHub Release
+        if: steps.current.outputs.release == 'true' && steps.pr.outputs.release == 'true' && steps.version.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.next_tag }}
+          PREVIOUS_TAG: ${{ steps.version.outputs.current_tag }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+          SHA: ${{ steps.validated.outputs.sha }}
+        run: |
+          set -euo pipefail
+
+          NOTES="$(cat <<EOF
+          Automated release after PR #$PR_NUMBER: $PR_TITLE
+
+          Validated commit: `$SHA`
+
+          Release gates passed: Lint, Checks, E2E, GitHub Pages deployment, and Production smoke test.
+          EOF
+          )"
+
+          gh release create "$TAG"             --verify-tag             --title "Venue Compass $TAG"             --notes "$NOTES"             --generate-notes             --notes-start-tag "$PREVIOUS_TAG"
