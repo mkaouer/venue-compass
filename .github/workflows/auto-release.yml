@@ -1,5 +1,7 @@
 name: Auto release after production validation
 
+# Runs only after the automatic production smoke test that follows a GitHub Pages deployment of main.
+# Manually dispatched smoke runs (which can test any URL) never release.
 on:
   workflow_run:
     workflows: ["Production smoke test"]
@@ -16,8 +18,13 @@ concurrency:
 
 jobs:
   release:
-    if: github.event.workflow_run.conclusion == 'success'
+    # event == 'workflow_run' means the smoke run was started by the Pages deployment, not by hand.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'workflow_run' &&
+      github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
 
     steps:
       - name: Capture validated commit
@@ -34,7 +41,7 @@ jobs:
           ref: ${{ steps.validated.outputs.sha }}
           fetch-depth: 0
 
-      - name: Verify validated commit is still main
+      - name: Verify validated commit is still main and not already released
         id: current
         env:
           SHA: ${{ steps.validated.outputs.sha }}
@@ -45,6 +52,12 @@ jobs:
           if [ "$MAIN_SHA" != "$SHA" ]; then
             echo "release=false" >> "$GITHUB_OUTPUT"
             echo "main advanced from $SHA to $MAIN_SHA; a newer validation run will handle the release."
+            exit 0
+          fi
+          EXISTING="$(git tag --points-at "$SHA" --list 'v[0-9]*.[0-9]*.[0-9]*' | head -n 1)"
+          if [ -n "$EXISTING" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "$SHA is already released as $EXISTING; skipping."
             exit 0
           fi
           echo "release=true" >> "$GITHUB_OUTPUT"
@@ -58,7 +71,10 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          PR_JSON="$(gh api             -H "Accept: application/vnd.github+json"             "/repos/$REPO/commits/$SHA/pulls"             --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | sort_by(.merged_at) | last // empty')"
+          PR_JSON="$(gh api \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/$REPO/commits/$SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | sort_by(.merged_at) | last // empty')"
 
           if [ -z "$PR_JSON" ]; then
             echo "release=false" >> "$GITHUB_OUTPUT"
@@ -78,22 +94,42 @@ jobs:
           SHA: ${{ steps.validated.outputs.sha }}
           REPO: ${{ github.repository }}
           SMOKE_RUN_ID: ${{ github.event.workflow_run.id }}
+          GATE_TIMEOUT_SECONDS: "1500"
         run: |
           set -euo pipefail
 
+          # The gate workflows run independently on the same push, so one may still be running when the smoke test
+          # finishes. Wait for each to reach a final state instead of failing on an empty conclusion.
           verify_workflow() {
             local workflow_file="$1"
             local expected_name="$2"
             local event="$3"
+            local deadline=$((SECONDS + GATE_TIMEOUT_SECONDS))
+            local state status conclusion
 
-            conclusion="$(gh api               "/repos/$REPO/actions/workflows/$workflow_file/runs?head_sha=$SHA&event=$event&per_page=20"               --jq '.workflow_runs | map(select(.head_sha == "'"$SHA"'")) | sort_by(.created_at) | last | .conclusion // empty')"
+            while true; do
+              state="$(gh api \
+                "/repos/$REPO/actions/workflows/$workflow_file/runs?head_sha=$SHA&event=$event&per_page=20" \
+                --jq '.workflow_runs | map(select(.head_sha == "'"$SHA"'")) | sort_by(.created_at) | last | "\(.status // "missing") \(.conclusion // "")"')"
+              status="${state%% *}"
+              conclusion="${state#* }"
 
-            if [ "$conclusion" != "success" ]; then
-              echo "::error::$expected_name did not succeed for $SHA (conclusion: ${conclusion:-missing})"
-              exit 1
-            fi
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "success" ]; then
+                  echo "$expected_name: success"
+                  return 0
+                fi
+                echo "::error::$expected_name did not succeed for $SHA (conclusion: ${conclusion:-none})"
+                exit 1
+              fi
 
-            echo "$expected_name: success"
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::error::Timed out waiting for $expected_name on $SHA (last status: $status)"
+                exit 1
+              fi
+              echo "$expected_name is $status; waiting..."
+              sleep 30
+            done
           }
 
           verify_workflow "lint.yml" "Lint" "push"
@@ -161,19 +197,30 @@ jobs:
           echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
 
       - name: Create and push annotated tag
+        id: tag
         if: steps.current.outputs.release == 'true' && steps.pr.outputs.release == 'true' && steps.version.outputs.skip == 'false'
         env:
           TAG: ${{ steps.version.outputs.next_tag }}
           SHA: ${{ steps.validated.outputs.sha }}
         run: |
           set -euo pipefail
+          # The gates above can take minutes. Re-read main right before tagging and stop if it moved on, so an older
+          # commit is never released after a newer one has been merged.
+          git fetch origin main --force
+          MAIN_SHA="$(git rev-parse origin/main)"
+          if [ "$MAIN_SHA" != "$SHA" ]; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main advanced from $SHA to $MAIN_SHA while gates ran; not releasing the older commit."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" "$SHA" -m "Venue Compass $TAG"
           git push origin "$TAG"
+          echo "created=true" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release
-        if: steps.current.outputs.release == 'true' && steps.pr.outputs.release == 'true' && steps.version.outputs.skip == 'false'
+        if: steps.tag.outputs.created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.next_tag }}
@@ -184,13 +231,17 @@ jobs:
         run: |
           set -euo pipefail
 
-          NOTES="$(cat <<EOF
-          Automated release after PR #$PR_NUMBER: $PR_TITLE
+          # printf, not an unquoted heredoc: backticks in a heredoc would run $SHA as a command.
+          NOTES="$(printf 'Automated release after PR #%s: %s\n\nValidated commit: %s\n\nRelease gates passed: Lint, Checks, E2E, GitHub Pages deployment, and Production smoke test.\n' "$PR_NUMBER" "$PR_TITLE" "$SHA")"
 
-          Validated commit: `$SHA`
+          NOTES_START=()
+          if [ "$PREVIOUS_TAG" != "v0.0.0" ]; then
+            NOTES_START=(--notes-start-tag "$PREVIOUS_TAG")
+          fi
 
-          Release gates passed: Lint, Checks, E2E, GitHub Pages deployment, and Production smoke test.
-          EOF
-          )"
-
-          gh release create "$TAG"             --verify-tag             --title "Venue Compass $TAG"             --notes "$NOTES"             --generate-notes             --notes-start-tag "$PREVIOUS_TAG"
+          gh release create "$TAG" \
+            --verify-tag \
+            --title "Venue Compass $TAG" \
+            --notes "$NOTES" \
+            --generate-notes \
+            "${NOTES_START[@]}"
