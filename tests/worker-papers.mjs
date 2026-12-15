@@ -102,6 +102,13 @@ const [s2]=await call('eve','GET','/shared-papers/nope/activity?workspace_id='+W
   t('viewer_is_owner is true for the workspace owner on a paper with no recorded creator',ownList.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='N').viewer_is_owner===true);
   t('viewer_is_owner is false for another member on that paper',memList.workspaces.find(x=>x.workspace.id===WS).papers.find(x=>x.id==='N').viewer_is_owner===false);
 }
+// Submission checklist: only the five known items, only literal true counts
+{
+  const [,cl]=await call('own','PUT','/shared-papers/Q',{workspace_id:WS,paper:{id:'Q',title:'Q',checklist:{pages:'yes',anon:true,ethics:1,evil:true,artifact:true}}});
+  t('checklist keeps known items and counts only literal true',JSON.stringify(cl.paper.checklist)===JSON.stringify({pages:false,anon:true,abstract:false,artifact:true,ethics:false}),JSON.stringify(cl.paper.checklist));
+  const [,cn]=await call('own','POST','/shared-papers',{workspace_id:WS,paper:{id:'CL2',title:'No checklist sent'}});
+  t('a new paper starts with an empty checklist',Object.values(cn.paper.checklist).length===5&&Object.values(cn.paper.checklist).every(v=>v===false));
+}
 // (comment 3) remove bob: access and index gone
 [s]=await call('own','DELETE','/paper-collaborators/3?workspace_id='+WS+'&paper_id=P');t('owner removes bob',s===200);
 t('bob loses access',(await call('bob','GET','/shared-papers/P/activity?workspace_id='+WS))[0]===403);

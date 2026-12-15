@@ -273,3 +273,45 @@ export function reminderText(r) {
   if (r.state === 'overdue') { const n = -r.days; return n <= 0 ? 'Was due earlier today' : `${n} day${n === 1 ? '' : 's'} overdue`; }
   return r.days === 0 ? 'Due today' : r.days === 1 ? 'Due tomorrow' : `Due in ${r.days} days`;
 }
+
+// Pre-submission checklist. The five items are fixed so every paper reads the same; only done/not done is stored.
+export const CHECKLIST = [
+  {id: 'pages', label: 'Within the page limit'},
+  {id: 'anon', label: 'Anonymized for review'},
+  {id: 'abstract', label: 'Abstract registered'},
+  {id: 'artifact', label: 'Artifact or data link ready'},
+  {id: 'ethics', label: 'Ethics and disclosure statement'},
+];
+
+export function cleanChecklist(value) {
+  const source = value && typeof value === 'object' ? value : {};
+  return Object.fromEntries(CHECKLIST.map(item => [item.id, source[item.id] === true]));
+}
+
+// Items with a hint taken from the target venue's CFP data and from the paper itself. The hint never ticks a box.
+export function submissionChecklist(paper, plan) {
+  const saved = cleanChecklist(paper.checklist);
+  const venue = plan?.venue || null;
+  const pages = Number(paper.pages) || 0;
+  const limit = Number(venue?.pages) || 0;
+  const abstractDate = plan?.target?.round?.dates?.abstract?.date;
+  const review = String(venue?.review || '').trim();
+  const hints = {
+    pages: limit ? (pages ? `${pages} of ${limit} main-text pages` : `Limit: ${limit} main-text pages`) : (venue ? 'Check the page limit in the CFP' : ''),
+    anon: /double|anonym/i.test(review) ? 'Double-blind review: remove author names and identifying links' : (review ? `Review: ${review.slice(0, 80)}` : (venue ? 'Check the CFP for anonymization rules' : '')),
+    abstract: abstractDate ? `Abstract due ${abstractDate}` : (venue ? 'No separate abstract deadline listed' : ''),
+    artifact: paper.github || paper.data ? 'Link on file in this paper' : 'No GitHub or data link on this paper yet',
+    ethics: venue ? 'Check the CFP for ethics, data-availability or AI-use statements' : '',
+  };
+  return CHECKLIST.map(item => ({
+    ...item,
+    done: saved[item.id],
+    hint: hints[item.id],
+    warn: item.id === 'pages' && limit > 0 && pages > limit,
+  }));
+}
+
+export function checklistProgress(paper) {
+  const saved = cleanChecklist(paper.checklist);
+  return {done: CHECKLIST.filter(item => saved[item.id]).length, total: CHECKLIST.length};
+}

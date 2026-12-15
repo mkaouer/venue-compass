@@ -433,3 +433,11 @@ button.collab-stat{font:inherit;cursor:pointer}
 .badge.overdue{background:var(--red-bg);color:var(--danger)}
 .milestone-reminders .milestone-row{grid-template-columns:auto minmax(0,1fr) auto}
 .milestone-reminders .milestone-row.overdue strong{color:var(--danger)}
+
+.submission-checklist{display:grid;gap:6px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.checklist-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.checklist-item{display:flex;align-items:flex-start;gap:8px}
+.checklist-item span{display:grid;gap:2px}
+.checklist-item small{color:var(--muted)}
+.checklist-item.warn small,.checklist-item small.warn{color:var(--danger)}
+.shared-checklist{display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
