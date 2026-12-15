@@ -1,4 +1,4 @@
-import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
+import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,submissionChecklist,checklistProgress,cleanChecklist,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
 import {AUTH_URL} from './config.mjs';
 import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
 import {sharedPapers,sharedNotices,bus as sharedBus} from './store.mjs';
@@ -294,9 +294,18 @@ function conflicts(plans) {
     return `<div class="conflict">${icon('warning')}<span><strong>${same?'Shared deadline date':'Deadlines in the same week'}.</strong> ${esc(items.map(p=>p.paper.title).join(', '))} · Week of ${dateOnly(week,{month:'short',day:'numeric'})}</span></div>`;
   }).join('');
 }
+function checklistBadge(paper) {
+  const {done,total}=checklistProgress(paper);
+  return `<span class="badge ${done===total?'success':''}" title="Submission checklist">Checklist ${done}/${total}</span>`;
+}
+function checklistSection(p,plan) {
+  const {done,total}=checklistProgress(p);
+  const rows=submissionChecklist(p,plan).map(i=>`<label class="check checklist-item${i.warn?' warn':''}"><input type="checkbox" data-checklist-item="${esc(i.id)}" data-paper="${esc(p.id)}" ${i.done?'checked':''}> <span><strong>${esc(i.label)}</strong>${i.hint?`<small>${esc(i.hint)}</small>`:''}</span></label>`).join('');
+  return `<div class="submission-checklist"><div class="checklist-head"><strong>Submission checklist</strong>${checklistBadge(p)}</div>${rows}${done===total?'<p class="muted">Everything is ticked. Log the submission once it is sent.</p>':''}</div>`;
+}
 function paperRow({paper,plan}) {
   const risk = paperRisk(paper,plan?.target,now());
-  return `<button type="button" class="plan-row" ${action('paper',paper.id)}><span class="paper-glyph">${icon('papers')}</span><span class="deadline-name"><strong>${esc(paper.title)}</strong><small>${esc(plan?.venue.name || paper.status)}${plan?.target?' · '+esc(labelEvent(plan.target)):plan?.venue.rolling?' · Rolling submissions':''}</small><span class="progress"><span style="width:${Number(paper.progress)}%"></span></span></span><span class="plan-state">${paper.shared?badge('Shared'):''}${counter(plan?.target,true)}${risk?badge(risk,risk==='On track'?'success':'warm'):badge(paper.status)}</span></button>`;
+  return `<button type="button" class="plan-row" ${action('paper',paper.id)}><span class="paper-glyph">${icon('papers')}</span><span class="deadline-name"><strong>${esc(paper.title)}</strong><small>${esc(plan?.venue.name || paper.status)}${plan?.target?' · '+esc(labelEvent(plan.target)):plan?.venue.rolling?' · Rolling submissions':''}</small><span class="progress"><span style="width:${Number(paper.progress)}%"></span></span></span><span class="plan-state">${paper.shared?badge('Shared'):''}${plan?.target?checklistBadge(paper):''}${counter(plan?.target,true)}${risk?badge(risk,risk==='On track'?'success':'warm'):badge(paper.status)}</span></button>`;
 }
 function timeline(plans) {
   const lanes = plans.filter(p=>p.plan?.target);
@@ -655,6 +664,7 @@ function paperDetail(p) {
   ${p.notes?`<p class="detail-notes">${esc(p.notes)}</p>`:''}
   <section class="detail-section"><h3>${p.status==='Rejected'?'Rejection fallback':'Next target'}</h3>
   ${plan?`<div class="event-detail"><div><strong>${esc(labelVenue(plan.venue))}</strong><small>${plan.rank===1?'First choice':`Backup ${plan.rank-1}`} · ${plan.target?esc(eventDate(plan.target)):'Rolling submissions'}</small>${plan.target?`<small>${esc(labelEvent(plan.target))} · ${esc(plan.target.round.label)}</small>`:''}</div><div>${counter(plan.target)}${risk?badge(risk,risk==='On track'?'success':'warm'):''}</div></div>`: `<p class="muted">${['Submitted','Under review','Major revision','Minor revision','Accepted'].includes(p.status)?'Paper is past the planning stage.':'No eligible candidate deadline is open.'}</p>`}
+  ${plan?.target&&!['Accepted','Rejected'].includes(p.status)?checklistSection(p,plan):''}
   ${p.status==='Rejected' && !p.history.some(h=>h.outcome==='Rejected')?'<p class="muted">Log the rejected venue to exclude it from the fallback.</p>':''}
   ${p.candidates.length?`<ol class="candidates-display">${p.candidates.map(c=>{
     const v=get(c.venue);
@@ -943,6 +953,13 @@ document.addEventListener('change',e=>{
     const r=input.closest('[data-candidate]');
     r.querySelector('[name="candidate-round"]').innerHTML=roundOptions(get(input.value),'');
     r.querySelector('[name="abstract-done"]').checked=false;
+  }
+  if (input.matches('[data-checklist-item]')) {
+    const p=getPaper(input.dataset.paper);
+    if (!p) return;
+    savePaper({...p,checklist:{...cleanChecklist(p.checklist),[input.dataset.checklistItem]:input.checked}},input.checked?'Checklist item ticked.':'Checklist item cleared.');
+    // savePaper reopens nothing, so show the updated paper (its progress count) again.
+    paperDetail(getPaper(p.id));
   }
   if (input.matches('[data-milestone-index]')) {
     const p=getPaper(input.dataset.paper);

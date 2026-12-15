@@ -1,4 +1,4 @@
-import {STAGES,paperPlan,backwardPlan,milestoneId} from './model.mjs';
+import {STAGES,paperPlan,backwardPlan,milestoneId,submissionChecklist,checklistProgress,cleanChecklist} from './model.mjs';
 import {setSharedPapers,setSharedNotices,bus} from './store.mjs';
 import {AUTH_URL} from './config.mjs';
 const AUTH=AUTH_URL;
@@ -213,6 +213,7 @@ function paperCard(item){
   card.append(el('p',{class:'shared-ownership'},owner+(assigned.length?' · Collaborators: '+assigned.map(m=>'@'+m.login).join(', '):' · No paper collaborators yet')));
   const plan=paperPlan({...p,history:p.history||[],candidates:p.candidates||[]},venues,Date.now());
   if(plan)card.append(el('p',{class:'shared-target'},'Target: '+plan.venue.name+(plan.target?' · '+plan.target.item.date:' · rolling')));
+  if(plan?.target){const c=checklistProgress(p);card.append(el('p',{class:'shared-ownership'},'Submission checklist: '+c.done+' of '+c.total+' ready'));}
   const open=(p.milestones||[]).filter(m=>!m.done).length;
   if((p.milestones||[]).length)card.append(el('p',{class:'shared-ownership'},open+' of '+p.milestones.length+' milestones open'));
   if(p.notes)card.append(el('p',{class:'detail-notes'},p.notes));
@@ -543,7 +544,22 @@ function openPaperForm(existing,workspaceId){
   const panel=(id,...children)=>{const d=el('div',{class:'shared-tab-panel shared-form-grid',role:'tabpanel',id:'sp-'+id,'aria-labelledby':'st-'+id,tabindex:'0'});d.append(...children);return d;};
   const detailsPanel=panel('details',title.label,authors.label,statusLabel,progress.label,overleaf.label,notes);
   const teamPanel=panel('team',collaboratorLabel);
-  const venuesPanel=panel('venues',candidateLabel);
+  const checklist=cleanChecklist(p.checklist);
+  const checklistBox=el('fieldset',{class:'wide shared-checklist'});
+  checklistBox.append(el('legend',{},'Submission checklist'));
+  const drawChecklist=()=>{
+    checklistBox.querySelectorAll('.checklist-item').forEach(n=>n.remove());
+    const target=paperPlan({...p,history:p.history||[],candidates:pickedCandidates()},venues,Date.now());
+    for(const item of submissionChecklist({...p,checklist},target)){
+      const box=el('input',{type:'checkbox'});box.checked=item.done;
+      box.addEventListener('change',()=>{checklist[item.id]=box.checked;});
+      const text=el('span',{},'');text.append(el('strong',{},item.label));if(item.hint)text.append(el('small',{class:item.warn?'warn':''},item.hint));
+      const row=el('label',{class:'check checklist-item'+(item.warn?' warn':'')});row.append(box,text);checklistBox.append(row);
+    }
+  };
+  drawChecklist();
+  candidate.addEventListener('change',drawChecklist);
+  const venuesPanel=panel('venues',candidateLabel,checklistBox);
   const milestonesPanel=panel('milestones',milestoneBox);
   const tabs=[
     {id:'details',label:'Details',panel:detailsPanel},
@@ -556,7 +572,7 @@ function openPaperForm(existing,workspaceId){
     e.preventDefault();
     const selected=pickedCandidates();
     const collaborator_ids=p.collaborator_ids||[];
-    const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),collaborator_ids,candidates:selected,milestones};
+    const paper={...p,id:p.id||crypto.randomUUID(),title:title.input.value.trim(),authors:authors.input.value.trim(),status:status.value,progress:Number(progress.input.value)||0,overleaf:overleaf.input.value.trim(),notes:ta.value.trim(),collaborator_ids,candidates:selected,milestones,checklist:{...checklist}};
     if(!paper.title)return;
     submit.disabled=true;
     try{

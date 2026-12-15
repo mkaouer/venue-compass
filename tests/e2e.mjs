@@ -711,6 +711,73 @@ try {
     assertClean(page); await page.context().close();
   });
 
+  await check('Submission checklist: hints from the target venue, ticks persist, progress shows next to the countdown', async () => {
+    signIn(1);
+    service.collab = null;
+    // A catalog venue with a page limit and a round that has not closed yet (the catalog changes, so pick it at run time).
+    const catalog = JSON.parse(await readFile(join(dist, 'venues.json'), 'utf8'));
+    const today = new Date().toISOString().slice(0, 10);
+    const venue = catalog.find(v => v.pages && v.rounds.some(r => Object.values(r.dates).some(d => d?.date > today)));
+    expect(venue, 'no catalog venue with a page limit and an open round');
+    const page = await newPage();
+    await page.evaluate(({id, pages}) => {
+      location.hash = '#dashboard';
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      s.papers = [{id: 'cl1', title: 'Checklist paper', description: '', authors: '', tags: [], type: 'Full', status: 'Writing', notes: '', progress: 40, pages: pages + 2, github: '',
+        data: '', milestones: [], candidates: [{venue: id, round: '', abstractDone: false}], history: []}];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    }, {id: venue.id, pages: venue.pages});
+    await page.reload();
+    await page.waitForSelector('.plan-row');
+    expect((await page.innerText('.plan-row')).includes('Checklist 0/5'), 'dashboard row should show Checklist 0/5: ' + await page.innerText('.plan-row'));
+    await page.click('.plan-row');
+    await page.waitForSelector('.submission-checklist');
+    const text = await page.innerText('.submission-checklist');
+    expect(text.includes(`${venue.pages + 2} of ${venue.pages} main-text pages`), 'page-limit hint missing: ' + text);
+    expect(await page.locator('.submission-checklist .checklist-item.warn').count() === 1, 'an over-limit paper should be flagged');
+    expect(text.includes('No GitHub or data link on this paper yet'), 'artifact hint missing');
+    expect(await page.locator('.submission-checklist input:checked').count() === 0, 'nothing should start ticked');
+    await page.check('.submission-checklist [data-checklist-item=pages]');
+    await page.waitForSelector('.submission-checklist input:checked');
+    await page.check('.submission-checklist [data-checklist-item=ethics]');
+    await page.waitForFunction(() => document.querySelectorAll('.submission-checklist input:checked').length === 2);
+    expect((await page.innerText('.submission-checklist .checklist-head')).includes('2/5'), 'progress badge should read 2/5');
+    await page.reload();
+    await page.waitForSelector('.plan-row');
+    expect((await page.innerText('.plan-row')).includes('Checklist 2/5'), 'ticks were lost on reload');
+    // A finished paper no longer shows the checklist
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1'));
+      s.papers[0].status = 'Accepted';
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    });
+    await page.reload();
+    await page.click('[data-action=paper]');
+    await page.waitForSelector('#dialog');
+    expect(await page.locator('.submission-checklist').count() === 0, 'an accepted paper should not show the checklist');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Shared paper form saves the submission checklist with the paper', async () => {
+    signIn(1);
+    service.collab = {
+      workspace: {id: 'w1', name: 'Shared', owner: accounts[1], members: [{...accounts[1], role: 'owner', status: 'active'}]},
+      papers: [{id: 'clshared', title: 'Shared checklist paper', status: 'Writing', progress: 10, candidates: [], collaborator_ids: [], pending_collaborators: [], created_by: 'account-a', created_by_id: 1, access_model: 'paper', checklist: {anon: true}}],
+      invitations: []
+    };
+    const page = await newPage('shared/paper/clshared');
+    await page.waitForSelector('#shared-page input[name=title]');
+    await page.click('#st-venues');
+    expect(await page.locator('#shared-page .shared-checklist input:checked').count() === 1, 'saved tick should show');
+    await page.locator('#shared-page .shared-checklist .checklist-item').nth(4).locator('input').check();
+    await page.evaluate(() => document.querySelector('#shared-page form').requestSubmit());
+    await page.waitForFunction(() => true);
+    await page.waitForTimeout(400);
+    const saved = service.collab.papers[0].checklist;
+    expect(saved && saved.anon === true && saved.ethics === true && saved.pages === false, 'saved checklist: ' + JSON.stringify(saved));
+    assertClean(page); await page.context().close();
+  });
+
 } finally {
   await browser.close();
   server.close();

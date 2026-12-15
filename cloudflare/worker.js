@@ -651,6 +651,11 @@ function cleanMilestones(list){
     };
   }).filter(m=>m.title).slice(0,MILESTONE_LIMIT);
 }
+const CHECKLIST_IDS=['pages','anon','abstract','artifact','ethics'];
+function cleanChecklist(value){
+  const source=value&&typeof value==='object'?value:{};
+  return Object.fromEntries(CHECKLIST_IDS.map(id=>[id,source[id]===true]));
+}
 function normalizePaper(input){
   const p=input&&typeof input==='object'?input:{};
   const out={
@@ -669,6 +674,7 @@ function normalizePaper(input){
     data:String(p.data||''),
     notes:String(p.notes||''),
     milestones:cleanMilestones(p.milestones),
+    checklist:cleanChecklist(p.checklist),
     candidates:Array.isArray(p.candidates)?p.candidates:[],
     history:Array.isArray(p.history)?p.history:[]
   };

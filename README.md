@@ -194,3 +194,9 @@ The service also sends `viewer_is_owner` with every paper. The page trusts it fo
 Shared-paper milestones carry a persistent `id`. New manual and backward-planned milestones get UUIDs, and the Worker preserves and validates them on save. Older milestones without an ID use a deterministic legacy ID in the editor and receive a persisted ID the next time the paper is saved.
 
 iCal milestone UIDs are based on the milestone ID rather than array position or due date. Changing a milestone date, deleting an earlier milestone, or reordering milestones therefore updates the same calendar event instead of creating a duplicate.
+
+### Submission checklist
+
+Each paper with an open target deadline has a five-item checklist: within the page limit, anonymized for review, abstract registered, artifact or data link ready, and ethics and disclosure statement. It appears in the paper's **Next target** section under the countdown, and as a `Checklist 2/5` badge next to the countdown on the dashboard rows. For shared papers it is in the **Venues** tab of the paper page, and the card shows the count.
+
+Each item carries a hint from the target venue's CFP data (page limit against your page estimate, double-blind review, abstract due date) and from the paper (whether a GitHub or data link is on file). Hints only inform: you tick the boxes yourself. The checklist is hidden once a paper is Accepted or Rejected. Private papers keep it in your browser (and in cloud sync when that is on); for shared papers the Worker stores only the five known items as true or false. Shared papers work before the Worker is redeployed; the redeploy adds the server-side sanitizing.
