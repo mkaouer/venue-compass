@@ -200,3 +200,13 @@ iCal milestone UIDs are based on the milestone ID rather than array position or 
 Each paper with an open target deadline has a five-item checklist: within the page limit, anonymized for review, abstract registered, artifact or data link ready, and ethics and disclosure statement. It appears in the paper's **Next target** section under the countdown, and as a `Checklist 2/5` badge next to the countdown on the dashboard rows. For shared papers it is in the **Venues** tab of the paper page, and the card shows the count.
 
 Each item carries a hint from the target venue's CFP data (page limit against your page estimate, double-blind review, abstract due date) and from the paper (whether a GitHub or data link is on file). Hints only inform: you tick the boxes yourself. The checklist is hidden once a paper is Accepted or Rejected. Private papers keep it in your browser (and in cloud sync when that is on); for shared papers the Worker stores only the five known items as true or false. Shared papers work before the Worker is redeployed; the redeploy adds the server-side sanitizing.
+
+### Deadline-change alerts
+
+Each time the site loads, Venue Compass compares the catalog's paper and abstract deadlines with the ones this browser saw last time. If a deadline moved, a round was added, or a round disappeared for a venue that one of your live papers targets (as a ranked candidate, for that round or any round), you get:
+
+- a **Deadlines that changed** panel on the Overview, saying what moved, by how many days, and which papers are affected;
+- a **Deadline changed** badge on those papers' rows and a banner in the paper's detail;
+- an entry in the notification bell when you are signed in.
+
+Each alert can be dismissed and stays dismissed. Alerts expire after 45 days, ignore papers that are Accepted or Rejected, and ignore venues you have edited locally (your own entry wins over the catalog). The last-seen deadlines live in this browser only (`venue-compass.deadline-watch.v1`): they are not part of backups or cloud sync, and the first visit on a new browser only records a baseline, so nothing is flagged until the catalog next changes. No Worker change is involved.

@@ -1,4 +1,4 @@
-import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,submissionChecklist,checklistProgress,cleanChecklist,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
+import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,submissionChecklist,checklistProgress,cleanChecklist,deadlineSnapshot,diffDeadlines,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
 import {AUTH_URL} from './config.mjs';
 import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
 import {sharedPapers,sharedNotices,bus as sharedBus} from './store.mjs';
@@ -118,6 +118,65 @@ function seenNotices() {
   try { const list=JSON.parse(localStorage.getItem(seenKey())); return new Set(Array.isArray(list)?list:[]); }
   catch { return new Set(); }
 }
+// Deadline watch. The last catalog deadlines this browser saw are kept apart from the private data (not exported, not synced);
+// on each visit the new catalog is compared with them, and moved deadlines of venues a paper targets are surfaced.
+const watchKey = 'venue-compass.deadline-watch.v1';
+const WATCH_KEEP_DAYS = 45, WATCH_MAX = 200;
+let watch = {snapshot:null,changes:[],dismissed:[]};
+function loadWatch() {
+  try {
+    const value=JSON.parse(localStorage.getItem(watchKey));
+    if (value && typeof value==='object' && value.snapshot && typeof value.snapshot==='object') watch={snapshot:value.snapshot,changes:Array.isArray(value.changes)?value.changes:[],dismissed:Array.isArray(value.dismissed)?value.dismissed:[]};
+  } catch {}
+}
+function saveWatch() { try { localStorage.setItem(watchKey,JSON.stringify(watch)); } catch {} }
+function updateWatch() {
+  if (catalogError || !seed.length) return;
+  const next=deadlineSnapshot(seed);
+  if (!watch.snapshot) { watch={...watch,snapshot:next}; saveWatch(); return; }   // first visit: nothing to compare with
+  const known=new Set(watch.changes.map(c=>c.id));
+  const fresh=diffDeadlines(watch.snapshot,next).filter(c=>!known.has(c.id)).map(c=>({...c,detected:now()}));
+  const cutoff=now()-WATCH_KEEP_DAYS*DAY;
+  const changes=[...fresh,...watch.changes].filter(c=>c.detected>=cutoff).slice(0,WATCH_MAX);
+  watch={snapshot:next,changes,dismissed:watch.dismissed.filter(id=>changes.some(c=>c.id===id))};
+  saveWatch();
+}
+const finished = p => ['Accepted','Rejected'].includes(p.status);
+// Changes that matter now: a live paper targets that venue (and round), the venue is not edited locally, and the date is not long past.
+function deadlineAlerts() {
+  const today=localKey(now());
+  const papers=allPapers().filter(p=>!finished(p));
+  return watch.changes.filter(c=>!watch.dismissed.includes(c.id)&&!state.overrides[c.venue]&&[c.from?.date,c.to?.date].some(d=>d&&d>=today)).map(change=>({
+    change,
+    papers:papers.filter(p=>(p.candidates||[]).some(x=>x.venue===change.venue&&(!x.round||String(x.round)===String(change.round)))),
+  })).filter(x=>x.papers.length).sort((x,y)=>y.change.detected-x.change.detected);
+}
+const deadlineStamp_ = d => d ? `${dateOnly(d.date)}${d.time?' '+d.time.slice(0,5):''}${d.zone?' '+d.zone:''}` : '';
+function deadlineChangeText(c) {
+  const name=c.field==='abstract'?'Abstract':'Paper';
+  if (c.kind==='added') return `New ${name.toLowerCase()} deadline: ${deadlineStamp_(c.to)}`;
+  if (c.kind==='removed') return `${name} deadline ${deadlineStamp_(c.from)} is no longer listed`;
+  const n=Math.abs(c.days);
+  return `${name} deadline moved from ${deadlineStamp_(c.from)} to ${deadlineStamp_(c.to)}${n?` (${n} day${n===1?'':'s'} ${c.days>0?'later':'earlier'})`:' (time changed)'}`;
+}
+const deadlineTitle = c => `${c.name}${c.label&&c.label!=='Round 1'?' · '+c.label:''}`;
+function deadlinePanel() {
+  const list=deadlineAlerts();
+  if (!list.length) return '';
+  const rows=list.slice(0,5).map(({change,papers})=>`<div class="collab-paper-row deadline-row-change"><span class="paper-glyph">${icon('warning')}</span><span><strong>${esc(deadlineTitle(change))}</strong><small>${esc(deadlineChangeText(change))}</small><small>Affects: ${esc(papers.map(p=>p.title||'Untitled paper').join(', '))}</small></span><span class="row-actions">${mark('paper','Open paper','text-btn',action('paper',papers[0].id))}${mark('','Dismiss','text-btn',action('dismiss-deadline',change.id))}</span></div>`).join('');
+  return `<section class="panel deadline-changes">${panelTitle('Deadlines that changed',`${list.length} deadline${list.length===1?'':'s'} moved for a venue your papers target. Check the plan before you rely on the old date.`,'')}${rows}${list.length>5?`<p class="muted">and ${list.length-5} more.</p>`:''}</section>`;
+}
+function deadlineNotices() {
+  return deadlineAlerts().map(({change,papers})=>({
+    id:`deadline:${change.id}`,
+    kind:'deadline',
+    title:`${deadlineTitle(change)}: deadline changed`,
+    detail:deadlineChangeText(change),
+    paperId:papers[0].id,
+    workspaceId:papers[0].workspace_id,
+    createdAt:change.detected,
+  }));
+}
 // Milestones that are late or due within three days, for private and shared papers alike. Computed in this browser only.
 const allPapers = () => [...state.papers,...sharedPapers()];
 const reminders = () => milestoneReminders(allPapers(),now());
@@ -135,7 +194,7 @@ function reminderNotices() {
 function myNotices() {
   const {userId,items}=sharedNotices();
   if (auth.status!=='authenticated' || !auth.user) return [];
-  return [...reminderNotices(),...(auth.user.id===userId?items:[])];
+  return [...deadlineNotices(),...reminderNotices(),...(auth.user.id===userId?items:[])];
 }
 function bellControl() {
   if (auth.status!=='authenticated' || !auth.user) return '';
@@ -179,7 +238,7 @@ function openNotice(id) {
   const notice=myNotices().find(n=>n.id===id);
   if (!notice) return;
   $('#dialog').close();
-  if (notice.kind==='milestone' && getPaper(notice.paperId)) { paperDetail(getPaper(notice.paperId)); return; }
+  if (['milestone','deadline'].includes(notice.kind) && getPaper(notice.paperId)) { paperDetail(getPaper(notice.paperId)); return; }
   if (notice.paperId) sharedBus.dispatchEvent(new CustomEvent('open-paper',{detail:{paperId:notice.paperId,workspaceId:notice.workspaceId}}));
   else location.hash='#shared';
 }
@@ -305,7 +364,7 @@ function checklistSection(p,plan) {
 }
 function paperRow({paper,plan}) {
   const risk = paperRisk(paper,plan?.target,now());
-  return `<button type="button" class="plan-row" ${action('paper',paper.id)}><span class="paper-glyph">${icon('papers')}</span><span class="deadline-name"><strong>${esc(paper.title)}</strong><small>${esc(plan?.venue.name || paper.status)}${plan?.target?' · '+esc(labelEvent(plan.target)):plan?.venue.rolling?' · Rolling submissions':''}</small><span class="progress"><span style="width:${Number(paper.progress)}%"></span></span></span><span class="plan-state">${paper.shared?badge('Shared'):''}${plan?.target?checklistBadge(paper):''}${counter(plan?.target,true)}${risk?badge(risk,risk==='On track'?'success':'warm'):badge(paper.status)}</span></button>`;
+  return `<button type="button" class="plan-row" ${action('paper',paper.id)}><span class="paper-glyph">${icon('papers')}</span><span class="deadline-name"><strong>${esc(paper.title)}</strong><small>${esc(plan?.venue.name || paper.status)}${plan?.target?' · '+esc(labelEvent(plan.target)):plan?.venue.rolling?' · Rolling submissions':''}</small><span class="progress"><span style="width:${Number(paper.progress)}%"></span></span></span><span class="plan-state">${paper.shared?badge('Shared'):''}${deadlineAlerts().some(x=>x.papers.some(p=>p.id===paper.id))?badge('Deadline changed','warm'):''}${plan?.target?checklistBadge(paper):''}${counter(plan?.target,true)}${risk?badge(risk,risk==='On track'?'success':'warm'):badge(paper.status)}</span></button>`;
 }
 function timeline(plans) {
   const lanes = plans.filter(p=>p.plan?.target);
@@ -365,7 +424,7 @@ function dashboard() {
   return `<section class="hero"><div class="hero-content"><div class="eyebrow"><span></span> RESEARCH SUBMISSION PLANNER</div><h1>Plan your next<br>submission.</h1><p>Track software engineering deadlines and find the right venue for every paper.</p><div class="hero-actions">${nav('venues','Explore venues','btn primary')}${nav('calendar','View calendar','btn hero-secondary')}</div></div>
   <div class="hero-art" aria-hidden="true"><div class="orbital ring1"></div><div class="orbital ring2"></div><div class="orbital ring3"></div><div class="orbit-dot one"></div><div class="orbit-dot two"></div><div class="orbit-dot three"></div><div class="decor-card back"></div><div class="decor-card front"><span class="decor-icon">${icon('calendar')}</span><span class="decor-label">NEXT STARRED DEADLINE</span><strong>${esc(heroEvent?.venue.name || 'Your shortlist')}</strong><div class="decor-line"></div><span>${heroEvent?esc(dateOnly(heroEvent.key,{weekday:'short',month:'short',day:'numeric'}))+' · '+esc(labelEvent(heroEvent)):'Star a venue to get started'}</span></div><span class="art-cross">✦</span></div></section>
   <section class="metrics" aria-label="Workspace summary">${metric('calendar',near,'Upcoming deadlines','Submission dates in the next 30 days','green')}${metric('star',starred.length,'Starred venues','Your research shortlist','yellow')}${metric('papers',active,'Active papers','Tracked in this browser','purple')}</section>
-  ${collaborationDashboard()}\n  ${milestonePanel()}${conflicts(plans)}<div class="dashboard-grid">
+  ${collaborationDashboard()}\n  ${deadlinePanel()}${milestonePanel()}${conflicts(plans)}<div class="dashboard-grid">
   <section class="panel deadlines">${panelTitle('Upcoming deadlines','Next dates from your starred venues.',nav('venues','View venues','text-btn'))}
   ${events.length?events.slice(0,4).map(venueRow).join(''):empty('star','No upcoming starred dates','Star venues in the tracker to follow their deadlines.')}</section>
   <section class="panel submissions">${panelTitle('Submission plan','Targets and progress for your papers.',nav('papers','View papers','text-btn'))}
@@ -664,7 +723,8 @@ function paperDetail(p) {
   ${p.notes?`<p class="detail-notes">${esc(p.notes)}</p>`:''}
   <section class="detail-section"><h3>${p.status==='Rejected'?'Rejection fallback':'Next target'}</h3>
   ${plan?`<div class="event-detail"><div><strong>${esc(labelVenue(plan.venue))}</strong><small>${plan.rank===1?'First choice':`Backup ${plan.rank-1}`} · ${plan.target?esc(eventDate(plan.target)):'Rolling submissions'}</small>${plan.target?`<small>${esc(labelEvent(plan.target))} · ${esc(plan.target.round.label)}</small>`:''}</div><div>${counter(plan.target)}${risk?badge(risk,risk==='On track'?'success':'warm'):''}</div></div>`: `<p class="muted">${['Submitted','Under review','Major revision','Minor revision','Accepted'].includes(p.status)?'Paper is past the planning stage.':'No eligible candidate deadline is open.'}</p>`}
-  ${plan?.target&&!['Accepted','Rejected'].includes(p.status)?checklistSection(p,plan):''}
+  ${deadlineAlerts().filter(x=>x.papers.some(q=>q.id===p.id)).map(({change})=>`<div class="conflict deadline-banner">${icon('warning')}<span><strong>${esc(deadlineTitle(change))}: deadline changed.</strong> ${esc(deadlineChangeText(change))} ${mark('','Dismiss','text-btn',action('dismiss-deadline',change.id)+' data-paper="'+esc(p.id)+'"')}</span></div>`).join('')}
+  ${plan?.target&&!finished(p)?checklistSection(p,plan):''}
   ${p.status==='Rejected' && !p.history.some(h=>h.outcome==='Rejected')?'<p class="muted">Log the rejected venue to exclude it from the fallback.</p>':''}
   ${p.candidates.length?`<ol class="candidates-display">${p.candidates.map(c=>{
     const v=get(c.venue);
@@ -900,6 +960,13 @@ document.addEventListener('click',event=>{
     case 'new-paper': paperForm(); break;
     case 'import-overleaf': overleafImportForm(); break;
     case 'paper': if (paper) paperDetail(paper); else if (id) sharedBus.dispatchEvent(new CustomEvent('open-paper',{detail:{paperId:id,workspaceId:sharedPapers().find(x=>x.id===id)?.workspace_id}})); break;
+    case 'dismiss-deadline': {
+      if (!watch.dismissed.includes(id)) { watch={...watch,dismissed:[...watch.dismissed,id]}; saveWatch(); }
+      const open=getPaper(button.dataset.paper);
+      render();
+      if ($('#dialog').open && open) paperDetail(open);
+      break;
+    }
     case 'edit-paper': if (paper) paperForm(paper); break;
     case 'rank-paper': if (paper) candidateForm(paper); break;
     case 'log-paper': if (paper) historyForm(paper); break;
@@ -1100,6 +1167,8 @@ await Promise.all([
   } catch { catalogError=true; }})(),
   loadAuth({silent:true})
 ]);
+loadWatch();
+updateWatch();
 ready=true;
 render();
 void syncNow();
