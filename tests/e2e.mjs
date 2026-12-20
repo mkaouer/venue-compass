@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {paperRisk, CHECKLIST} from '../dist/model.mjs';
 import {launch, runner, expect, click, openImportDialog, submitDialogForm, fieldValues, WORKER} from './lib.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -776,6 +777,21 @@ try {
     const saved = service.collab.papers[0].checklist;
     expect(saved && saved.anon === true && saved.ethics === true && saved.pages === false, 'saved checklist: ' + JSON.stringify(saved));
     assertClean(page); await page.context().close();
+  });
+
+  await check('Risk badge: open checklist items matter within 7 days, but never outrank real risks', async () => {
+    const day = 86400000, at = Date.now();
+    const event = days => ({ts: at + days * day, item: {time: '23:59:59'}});
+    const paper = (extra = {}) => ({status: 'Ready to submit', progress: 100, milestones: [], ...extra});
+    const full = Object.fromEntries(CHECKLIST.map(i => [i.id, true]));
+    expect(paperRisk(paper(), event(30), at) === 'On track', 'a distant deadline stays On track');
+    expect(paperRisk(paper(), event(6), at) === 'Checklist open', 'open items within 7 days: ' + paperRisk(paper(), event(6), at));
+    expect(paperRisk(paper({checklist: {...full, ethics: false}}), event(3), at) === 'Checklist open', 'one open item is enough');
+    expect(paperRisk(paper({checklist: full}), event(3), at) === 'On track', 'a complete checklist stays On track');
+    expect(paperRisk(paper(), event(8), at) === 'On track', 'eight days out is still early');
+    expect(paperRisk(paper({status: 'Writing', progress: 40}), event(5), at) === 'At risk', 'At risk outranks the checklist');
+    expect(paperRisk(paper({milestones: [{title: 'x', date: '2000-01-01', done: false}]}), event(5), at) === 'Milestone overdue', 'an overdue milestone outranks the checklist');
+    expect(paperRisk(paper(), null, at) === '', 'no target, no risk');
   });
 
 } finally {
