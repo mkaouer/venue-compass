@@ -315,3 +315,38 @@ export function checklistProgress(paper) {
   const saved = cleanChecklist(paper.checklist);
   return {done: CHECKLIST.filter(item => saved[item.id]).length, total: CHECKLIST.length};
 }
+
+// Deadline watch: remember the catalog's paper and abstract deadlines, and report what moved since the last visit.
+const WATCHED_FIELDS = ['paper', 'abstract'];
+export function deadlineSnapshot(venues) {
+  const out = {};
+  for (const venue of venues || []) {
+    for (const [index, round] of (venue.rounds || []).entries()) {
+      for (const field of WATCHED_FIELDS) {
+        const d = round.dates?.[field];
+        if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(String(d.date || ''))) continue;
+        const roundId = String(round.id ?? index);
+        out[`${venue.id}|${roundId}|${field}`] = {venue: venue.id, name: venue.name || venue.id, round: roundId, label: round.label || '', field, date: d.date, time: d.time || '', zone: d.zone || ''};
+      }
+    }
+  }
+  return out;
+}
+
+const dayNumber = date => Date.UTC(...date.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) / DAY;
+const sameDeadline = (a, b) => a.date === b.date && a.time === b.time && a.zone === b.zone;
+
+// Compare two snapshots. A change has a stable id, so seeing the same difference twice never raises it twice.
+export function diffDeadlines(prev, next) {
+  const changes = [];
+  const pick = e => (e ? {date: e.date, time: e.time, zone: e.zone} : null);
+  for (const key of new Set([...Object.keys(prev), ...Object.keys(next)])) {
+    const a = prev[key], b = next[key];
+    if (a && b && sameDeadline(a, b)) continue;
+    const base = b || a;
+    const kind = !a ? 'added' : !b ? 'removed' : 'moved';
+    const id = `${key}|${a ? `${a.date} ${a.time} ${a.zone}` : '-'}>${b ? `${b.date} ${b.time} ${b.zone}` : '-'}`;
+    changes.push({id, venue: base.venue, name: base.name, round: base.round, label: base.label, field: base.field, kind, from: pick(a), to: pick(b), days: a && b ? Math.round(dayNumber(b.date) - dayNumber(a.date)) : 0});
+  }
+  return changes;
+}
