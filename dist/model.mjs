@@ -315,3 +315,31 @@ export function checklistProgress(paper) {
   const saved = cleanChecklist(paper.checklist);
   return {done: CHECKLIST.filter(item => saved[item.id]).length, total: CHECKLIST.length};
 }
+
+// "In 3 weeks", "tomorrow": how far a deadline is, in the words people use.
+export function inText(days) {
+  if (days < 1) return 'today';
+  if (days < 2) return 'tomorrow';
+  if (days < 14) return `in ${Math.floor(days)} days`;
+  if (days < 60) return `in ${Math.round(days / 7)} weeks`;
+  return `in ${Math.round(days / 30)} months`;
+}
+
+// Venues worth considering for papers still in the planning stages: they share a research tag with the paper, accept its type
+// and page count, are not already a candidate or a past rejection (matches() takes care of those), and close soon enough to matter.
+export function venueSuggestions(papers, venues, now, {dismissed = [], windowDays = 60, perPaper = 2, total = 5} = {}) {
+  const skip = new Set(dismissed);
+  const out = [];
+  for (const paper of papers) {
+    if (paper.shared || ['Submitted', 'Under review', 'Major revision', 'Minor revision', 'Accepted'].includes(paper.status)) continue;
+    let taken = 0;
+    for (const match of matches(paper, venues, now)) {
+      if (taken >= perPaper) break;
+      const days = match.target ? (match.target.ts - now) / DAY : Infinity;
+      if (!match.shared.length || !match.target || days < 0 || days > windowDays || skip.has(`${paper.id}|${match.venue.id}`)) continue;
+      out.push({paper, venue: match.venue, target: match.target, shared: match.shared, days, tight: paperRisk(paper, match.target, now) === 'At risk'});
+      taken++;
+    }
+  }
+  return out.sort((a, b) => b.shared.length - a.shared.length || a.target.ts - b.target.ts).slice(0, total);
+}
