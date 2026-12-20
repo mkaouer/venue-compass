@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {venueSuggestions, inText} from '../dist/model.mjs';
 import {launch, runner, expect, click, openImportDialog, submitDialogForm, fieldValues, WORKER} from './lib.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -775,6 +776,61 @@ try {
     await page.waitForTimeout(400);
     const saved = service.collab.papers[0].checklist;
     expect(saved && saved.anon === true && saved.ethics === true && saved.pages === false, 'saved checklist: ' + JSON.stringify(saved));
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Venue suggestions: the digest picks fitting venues with soon deadlines, and can add or dismiss them', async () => {
+    // Pure rules first.
+    const at = Date.now(), day = 86400000;
+    const fake = (id, tags, days, extra = {}) => ({id, name: id.toUpperCase(), tags, types: ['Full'], rank: 'A', rounds: [{id: '0', label: 'Round 1', required: false, dates: {paper: {date: new Date(at + days * day).toISOString().slice(0, 10), time: '23:59:59', zone: 'AoE'}}}], ...extra});
+    const paper = (extra = {}) => ({id: 'p', title: 'P', status: 'Writing', type: 'Full', progress: 20, tags: ['testing'], candidates: [], history: [], milestones: [], pages: null, ...extra});
+    const venues = [fake('near', ['testing'], 5), fake('mid', ['testing'], 21), fake('far', ['testing'], 120), fake('offtopic', ['other'], 10), fake('small', ['testing'], 15, {pages: 6}), fake('third', ['Testing'], 30)];
+    const ids = list => list.map(x => x.venue.id).join();
+    const got = venueSuggestions([paper()], venues, at);
+    expect(ids(got) === 'near,small', 'soonest two within two months, capped at 2 per paper: ' + ids(got));
+    expect(got[0].tight === true && got[1].tight === false, 'a 5-day deadline for a 20% paper is tight, 15 days is not');
+    expect(ids(venueSuggestions([paper({pages: 9})], venues, at)) === 'near,mid', 'a page estimate over the limit excludes that venue');
+    expect(ids(venueSuggestions([paper()], venues, at, {dismissed: ['p|near']})) === 'small,mid', 'dismissed suggestions are skipped and the next one steps in');
+    expect(ids(venueSuggestions([paper({candidates: [{venue: 'near', round: '', abstractDone: false}]})], venues, at)) === 'small,mid', 'existing candidates are not suggested');
+    expect(venueSuggestions([paper({status: 'Under review'})], venues, at).length === 0, 'papers already out for review get none');
+    expect(venueSuggestions([paper({tags: []})], venues, at).length === 0, 'no shared topic, no suggestion');
+    expect([inText(0.4), inText(1.5), inText(5), inText(21), inText(90)].join('|') === 'today|tomorrow|in 5 days|in 3 weeks|in 3 months', 'wording');
+
+    signIn(1);
+    service.collab = null;
+    const page = await newPage();
+    const venue = (id, name, days) => {
+      const v = fake(id, ['zzz-topic'], days, {full: name, track: 'Main', kind: 'Conference', rank: 'A', location: '', event: '', colocation: '', notes: '', cfp: '', website: '', submission: ''});
+      v.name = name; return v;
+    };
+    const seedPage = async () => page.evaluate(({near, far, paperBase}) => {
+      localStorage.removeItem('venue-compass.suggestions-dismissed.v1');
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      s.overrides = {[near.id]: near, [far.id]: far};
+      s.papers = [
+        {...paperBase, id: 'sg1', title: 'Fits the topic', tags: ['zzz-topic'], status: 'Writing', progress: 30},
+        {...paperBase, id: 'sg2', title: 'Unrelated paper', tags: ['elsewhere'], status: 'Writing', progress: 30}
+      ];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+      location.hash = '#dashboard';
+    }, {near: venue('sgnear', 'NEARCONF', 21), far: venue('sgfar', 'FARCONF', 150), paperBase: {description: '', authors: '', type: 'Full', notes: '', pages: null, github: '', data: '', milestones: [], candidates: [], history: []}});
+    await seedPage();
+    await page.reload();
+    await page.waitForSelector('.venue-suggestions');
+    const text = await page.innerText('.venue-suggestions');
+    expect(text.includes('NEARCONF') && /in 3 weeks/.test(text) && text.includes('Fits the topic'), 'suggestion text: ' + text);
+    expect(!text.includes('FARCONF') && !text.includes('Unrelated paper'), 'far venue or unrelated paper leaked in: ' + text);
+    await page.click('.venue-suggestions [data-action=add-backup]');
+    await page.waitForSelector('.venue-suggestions', {state: 'detached'});
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('venue-compass.v1')).papers.find(p => p.id === 'sg1').candidates.some(c => c.venue === 'sgnear')), 'the venue should now be a backup of the paper');
+    await seedPage();
+    await page.reload();
+    await page.waitForSelector('.venue-suggestions');
+    await page.click('.venue-suggestions [data-action=dismiss-suggestion]');
+    await page.waitForSelector('.venue-suggestions', {state: 'detached'});
+    await page.reload();
+    await page.waitForSelector('.plan-row');
+    expect(await page.locator('.venue-suggestions').count() === 0, 'a dismissed suggestion came back');
     assertClean(page); await page.context().close();
   });
 

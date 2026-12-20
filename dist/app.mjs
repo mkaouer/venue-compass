@@ -1,4 +1,4 @@
-import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,submissionChecklist,checklistProgress,cleanChecklist,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
+import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,venueSuggestions,inText,submissionChecklist,checklistProgress,cleanChecklist,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
 import {AUTH_URL} from './config.mjs';
 import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
 import {sharedPapers,sharedNotices,bus as sharedBus} from './store.mjs';
@@ -117,6 +117,20 @@ const seenKey = () => `venue-compass.notices-seen.${auth.user.id}`;
 function seenNotices() {
   try { const list=JSON.parse(localStorage.getItem(seenKey())); return new Set(Array.isArray(list)?list:[]); }
   catch { return new Set(); }
+}
+// Suggestions the user waved away are remembered in this browser only.
+const dismissKey = 'venue-compass.suggestions-dismissed.v1';
+function dismissedSuggestions() {
+  try { const list=JSON.parse(localStorage.getItem(dismissKey)); return Array.isArray(list)?list.filter(x=>typeof x==='string'):[]; } catch { return []; }
+}
+function dismissSuggestion(key) {
+  try { localStorage.setItem(dismissKey,JSON.stringify([key,...dismissedSuggestions().filter(x=>x!==key)].slice(0,300))); } catch {}
+}
+function suggestionPanel() {
+  const list=venueSuggestions(state.papers,db(),now(),{dismissed:dismissedSuggestions()});
+  if (!list.length) return '';
+  const rows=list.map(s=>`<div class="suggestion-row"><span class="paper-glyph">${icon('target')}</span><span class="suggestion-main"><strong>${esc(labelVenue(s.venue))}</strong><small>Good fit for ${esc(s.paper.title)} · shared topic${s.shared.length===1?'':'s'}: ${esc(s.shared.slice(0,3).join(', '))}</small><small>${esc(labelEvent(s.target))} ${esc(inText(s.days))} · ${esc(eventDate(s.target))}${s.venue.pages?` · ${s.venue.pages} main-text pages`:''} · CORE ${esc(s.venue.rank)}</small></span><span class="suggestion-state">${s.tight?badge('Tight for this paper','warm'):badge(inText(s.days))}</span><span class="row-actions">${mark('plus','Add as backup','text-btn',action('add-backup',s.paper.id)+' data-venue="'+esc(s.venue.id)+'"')}${mark('','Details','text-btn',action('venue',s.venue.id))}${mark('','Not interested','text-btn',action('dismiss-suggestion',s.paper.id+'|'+s.venue.id))}</span></div>`).join('');
+  return `<section class="panel venue-suggestions">${panelTitle('Venues that fit your papers','Matching research topics, paper type and page count, with a deadline in the next two months.','')}${rows}</section>`;
 }
 // Milestones that are late or due within three days, for private and shared papers alike. Computed in this browser only.
 const allPapers = () => [...state.papers,...sharedPapers()];
@@ -369,7 +383,7 @@ function dashboard() {
   <section class="panel deadlines">${panelTitle('Upcoming deadlines','Next dates from your starred venues.',nav('venues','View venues','text-btn'))}
   ${events.length?events.slice(0,4).map(venueRow).join(''):empty('star','No upcoming starred dates','Star venues in the tracker to follow their deadlines.')}</section>
   <section class="panel submissions">${panelTitle('Submission plan','Targets and progress for your papers.',nav('papers','View papers','text-btn'))}
-  ${plans.length?plans.slice(0,4).map(paperRow).join(''):empty('papers','No papers yet','Import a paper from Overleaf and give it a first-choice venue and backups.',`<div class="button-row centered">${mark('down','Import paper','btn primary',action('import-overleaf'))}${mark('','Try a sample','text-btn',action('sample'))}</div>`)}</section></div>${timeline(plans)}`;
+  ${plans.length?plans.slice(0,4).map(paperRow).join(''):empty('papers','No papers yet','Import a paper from Overleaf and give it a first-choice venue and backups.',`<div class="button-row centered">${mark('down','Import paper','btn primary',action('import-overleaf'))}${mark('','Try a sample','text-btn',action('sample'))}</div>`)}</section></div>${suggestionPanel()}${timeline(plans)}`;
 }
 function pageHead(kicker,title,desc,buttons='') {
   return `<div class="page-head"><div><div class="eyebrow"><span></span> ${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(desc)}</p></div><div class="button-row">${buttons}</div></div>`;
@@ -900,6 +914,7 @@ document.addEventListener('click',event=>{
     case 'new-paper': paperForm(); break;
     case 'import-overleaf': overleafImportForm(); break;
     case 'paper': if (paper) paperDetail(paper); else if (id) sharedBus.dispatchEvent(new CustomEvent('open-paper',{detail:{paperId:id,workspaceId:sharedPapers().find(x=>x.id===id)?.workspace_id}})); break;
+    case 'dismiss-suggestion': dismissSuggestion(id); render(); break;
     case 'edit-paper': if (paper) paperForm(paper); break;
     case 'rank-paper': if (paper) candidateForm(paper); break;
     case 'log-paper': if (paper) historyForm(paper); break;
