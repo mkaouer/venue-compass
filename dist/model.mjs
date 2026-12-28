@@ -102,12 +102,16 @@ export function matches(paper, venues, now) {
   });
 }
 
+export const CHECKLIST_WARN_DAYS = 7;
+
 export function paperRisk(paper, event, now) {
   if (!event) return '';
   const days = (event.ts - now) / DAY;
   const early = STAGES.indexOf(paper.status) < STAGES.indexOf('Ready to submit') || paper.status === 'Rejected';
   if (days < 14 && early && (paper.progress < 90 || paper.status !== 'Internal review')) return 'At risk';
   if (paper.milestones.some(m => !m.done && m.date && m.date < localKey(now))) return 'Milestone overdue';
+  // Close to the deadline, unticked checklist items are the likeliest thing to be forgotten.
+  if (days <= CHECKLIST_WARN_DAYS) { const {done, total} = checklistProgress(paper); if (done < total) return 'Checklist open'; }
   return event.item.time ? 'On track' : 'Check cutoff';
 }
 
