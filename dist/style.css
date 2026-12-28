@@ -441,6 +441,9 @@ button.collab-stat{font:inherit;cursor:pointer}
 .checklist-item small{color:var(--muted)}
 .checklist-item.warn small,.checklist-item small.warn{color:var(--danger)}
 .shared-checklist{display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.deadline-changes .deadline-row-change{grid-template-columns:auto minmax(0,1fr) auto}
+.deadline-changes .row-actions{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.deadline-banner{margin:8px 0}
 
 .venue-suggestions .suggestion-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .venue-suggestions .suggestion-row:first-of-type{border-top:0}

@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {paperRisk, CHECKLIST, venueSuggestions, inText} from '../dist/model.mjs';
+import {paperRisk, CHECKLIST, deadlineSnapshot, venueSuggestions, inText} from '../dist/model.mjs';
 import {launch, runner, expect, click, openImportDialog, submitDialogForm, fieldValues, WORKER} from './lib.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -792,6 +792,79 @@ try {
     expect(paperRisk(paper({status: 'Writing', progress: 40}), event(5), at) === 'At risk', 'At risk outranks the checklist');
     expect(paperRisk(paper({milestones: [{title: 'x', date: '2000-01-01', done: false}]}), event(5), at) === 'Milestone overdue', 'an overdue milestone outranks the checklist');
     expect(paperRisk(paper(), null, at) === '', 'no target, no risk');
+  });
+
+  await check('A moved catalog deadline is flagged for papers that target the venue, in the bell, and can be dismissed', async () => {
+    signIn(1);
+    service.collab = null;
+    const catalog = JSON.parse(await readFile(join(dist, 'venues.json'), 'utf8'));
+    const today = new Date().toISOString().slice(0, 10);
+    const venue = catalog.find(v => v.rounds.some(r => r.dates.paper?.date > today));
+    expect(venue, 'no catalog venue with an open paper deadline');
+    const roundIndex = venue.rounds.findIndex(r => r.dates.paper?.date > today);
+    const round = venue.rounds[roundIndex];
+    // What this browser saw last time: the same catalog, with that deadline a week earlier.
+    const before = deadlineSnapshot(catalog);
+    const key = `${venue.id}|${round.id ?? roundIndex}|paper`;
+    const moved = new Date(round.dates.paper.date + 'T00:00:00Z'); moved.setUTCDate(moved.getUTCDate() - 7);
+    before[key] = {...before[key], date: moved.toISOString().slice(0, 10)};
+    const paperBase = {description: '', authors: '', tags: [], type: 'Full', notes: '', progress: 10, pages: null, github: '', data: '', milestones: [], history: []};
+    const seedPage = async (page, withSnapshot) => page.evaluate(({id, before, withSnapshot, paperBase}) => {
+      localStorage.removeItem('venue-compass.deadline-watch.v1');
+      if (withSnapshot) localStorage.setItem('venue-compass.deadline-watch.v1', JSON.stringify({snapshot: before, changes: [], dismissed: []}));
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      s.papers = [
+        {...paperBase, id: 'dc1', title: 'Targets the moved venue', status: 'Writing', candidates: [{venue: id, round: '', abstractDone: false}]},
+        {...paperBase, id: 'dc2', title: 'Targets nothing relevant', status: 'Writing', candidates: []}
+      ];
+      s.overrides = {};
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+      location.hash = '#dashboard';
+    }, {id: venue.id, before, withSnapshot, paperBase});
+
+    // First visit: no earlier snapshot, so nothing is flagged, and a baseline is stored for next time.
+    const page = await newPage();
+    await seedPage(page, false);
+    await page.reload();
+    await page.waitForSelector('.plan-row');
+    expect(await page.locator('.deadline-changes').count() === 0, 'a first visit must not raise alerts');
+    expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('venue-compass.deadline-watch.v1')).snapshot).length > 10), 'baseline snapshot was not stored');
+
+    // Later visit: the deadline moved.
+    await seedPage(page, true);
+    await page.reload();
+    await page.waitForSelector('.deadline-changes');
+    const panel = await page.innerText('.deadline-changes');
+    expect(/7 days later/.test(panel) && panel.includes('Targets the moved venue') && !panel.includes('Targets nothing relevant'), 'panel text: ' + panel);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.plan-row')].map(r => r.textContent));
+    expect(rows.filter(r => r.includes('Deadline changed')).length === 1 && rows.find(r => r.includes('Targets the moved venue'))?.includes('Deadline changed'), 'only the targeting paper should carry the badge');
+    expect(/\b1\b/.test(await page.innerText('.notice-count')), 'the bell should count the alert');
+    await click(page, '[data-action=notifications]');
+    expect((await page.innerText('#dialog .notice-list')).includes('deadline changed'), 'bell list is missing the alert');
+    await page.keyboard.press('Escape');
+    await page.click('.deadline-changes [data-action=paper]');
+    await page.waitForSelector('.deadline-banner');
+    await page.click('.deadline-banner [data-action=dismiss-deadline]');
+    await page.waitForSelector('#dialog:not(.deadline-banner)');
+    expect(await page.locator('.deadline-banner').count() === 0, 'banner should go after dismissing');
+    await page.keyboard.press('Escape');
+    expect(await page.locator('.deadline-changes').count() === 0, 'panel should go after dismissing');
+    await page.reload();
+    await page.waitForSelector('.plan-row');
+    expect(await page.locator('.deadline-changes').count() === 0, 'a dismissed alert came back after reload');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('venue-compass.deadline-watch.v1')).dismissed.length === 1), 'dismissal was not stored');
+
+    // A locally edited venue is the user's own data: catalog moves do not alert.
+    await seedPage(page, true);
+    await page.evaluate(({id}) => {
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1'));
+      s.overrides = {[id]: {id, name: 'Mine', full: 'Mine', track: 'Main', kind: 'Conference', rank: 'A', tags: [], types: ['Full'], rounds: []}};
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    }, {id: venue.id});
+    await page.reload();
+    await page.waitForSelector('.plan-row');
+    expect(await page.locator('.deadline-changes').count() === 0, 'a locally edited venue must not alert');
+    assertClean(page); await page.context().close();
   });
 
   await check('Venue suggestions: the digest picks fitting venues with soon deadlines, and can add or dismiss them', async () => {
