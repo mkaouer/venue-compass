@@ -210,3 +210,14 @@ Each time the site loads, Venue Compass compares the catalog's paper and abstrac
 - an entry in the notification bell when you are signed in.
 
 Each alert can be dismissed and stays dismissed. Alerts expire after 45 days, ignore papers that are Accepted or Rejected, and ignore venues you have edited locally (your own entry wins over the catalog). The last-seen deadlines live in this browser only (`venue-compass.deadline-watch.v1`): they are not part of backups or cloud sync, and the first visit on a new browser only records a baseline, so nothing is flagged until the catalog next changes. No Worker change is involved.
+
+### Venue suggestions
+
+The Overview shows **Venues that fit your papers**: up to five venues, at most two per paper, that
+
+- share at least one research tag with the paper,
+- accept its paper type and its page estimate,
+- are not already one of its candidates and are not a venue that rejected it,
+- and close their next paper (or required abstract) deadline within the next two months.
+
+Each row says which topics matched and how far away the deadline is ("in 3 weeks"), and is marked **Tight for this paper** when the paper's status and progress would make it *At risk* by that date. **Add as backup** appends the venue to the paper's candidates (next open round); **Not interested** hides that venue for that paper, remembered in this browser only. Papers that are already submitted, under review, in revision or accepted get no suggestions, and neither do shared papers. Front-end only.
