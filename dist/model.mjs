@@ -200,12 +200,12 @@ function paperVEvent(e, now) {
 export function buildICS(events,now=Date.now()) {
   const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Venue Compass//Submission deadlines//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Venue Compass deadlines','REFRESH-INTERVAL;VALUE=DURATION:P1D','X-PUBLISHED-TTL:PT24H'];
   for (const e of events) {
-    if (e.paper) { lines.push(...paperVEvent(e, now)); continue; }
+    if (e.paper) { lines.push(...(e.kind === 'checklist' ? checklistVEvent(e, now) : paperVEvent(e, now))); continue; }
     const uid = encodeURIComponent(`${e.venue.id}-${e.round.id ?? e.roundIndex}-${e.kind}`);
     lines.push('BEGIN:VEVENT',`UID:${uid}@venue-compass`,`DTSTAMP:${stampICS(now)}`);
     if (e.item.time) lines.push(`DTSTART:${stampICS(e.ts)}`,`DTEND:${stampICS(e.ts+60000)}`);
     else lines.push(`DTSTART;VALUE=DATE:${e.item.date.replaceAll('-','')}`);
-    lines.push(`SUMMARY:${icsText(titleEvent(e))}`,`DESCRIPTION:${icsText([e.round.label,e.item.time ? `${e.item.date} ${e.item.time} ${e.item.zone}` : 'Cutoff time unconfirmed; verify with the CFP.',e.venue.cfp].filter(Boolean).join('\n'))}`);
+    lines.push(`SUMMARY:${icsText((e.change ? '[Moved] ' : '') + titleEvent(e))}`,...(e.change ? [`SEQUENCE:${e.change.sequence}`, `LAST-MODIFIED:${stampICS(e.change.detected)}`] : []),`DESCRIPTION:${icsText([e.change ? e.change.note : '', e.round.label,e.item.time ? `${e.item.date} ${e.item.time} ${e.item.zone}` : 'Cutoff time unconfirmed; verify with the CFP.',e.venue.cfp].filter(Boolean).join('\n'))}`);
     if (['abstract','paper'].includes(e.kind)) for (const [trigger,when] of [['-P7D','in 7 days'],['-P1D','tomorrow']]) lines.push('BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsText(titleEvent(e)+' is due '+when)}`,`TRIGGER:${trigger}`,'END:VALARM');
     lines.push('END:VEVENT');
   }
@@ -377,4 +377,63 @@ export function venueSuggestions(papers, venues, now, {dismissed = [], windowDay
     }
   }
   return out.sort((a, b) => b.shared.length - a.shared.length || a.target.ts - b.target.ts).slice(0, total);
+}
+
+// --- Calendar alerts -------------------------------------------------------------------------------------------------
+
+// A one-line account of a moved deadline, used in the calendar entry that carries the new date.
+export function moveNote(change, fmt = d => `${d.date}${d.time ? ' ' + d.time.slice(0, 5) : ''}${d.zone ? ' ' + d.zone : ''}`) {
+  if (change.kind === 'added') return `New deadline: ${fmt(change.to)}.`;
+  if (change.kind === 'removed') return `No longer listed (was ${fmt(change.from)}).`;
+  const n = Math.abs(change.days);
+  return `Deadline moved from ${fmt(change.from)} to ${fmt(change.to)}${n ? ` (${n} day${n === 1 ? '' : 's'} ${change.days > 0 ? 'later' : 'earlier'})` : ''}. Re-importing this file updates the entry.`;
+}
+
+// Which watched changes apply to which calendar entry: by venue, round and kind (paper or abstract). The newest wins.
+// `sequence` counts the changes seen for that entry so a calendar app treats the re-imported event as an update.
+export function changeIndex(changes) {
+  const out = new Map();
+  for (const c of [...changes].sort((a, b) => a.detected - b.detected)) {
+    const key = `${c.venue}|${c.round}|${c.field}`;
+    out.set(key, {...c, sequence: (out.get(key)?.sequence || 0) + 1});
+  }
+  return out;
+}
+
+export function annotateMoved(events, changes) {
+  const index = changeIndex(changes);
+  return events.map(e => {
+    const change = e.paper ? null : index.get(`${e.venue.id}|${e.round.id ?? e.roundIndex}|${e.kind}`);
+    return change && change.kind !== 'removed' ? {...e, change: {sequence: change.sequence, detected: change.detected, note: moveNote(change)}} : e;
+  });
+}
+
+// Reminders to look at the submission checklist 3 days and 1 day before a paper's target deadline, for papers that still have
+// open items. A calendar file is a snapshot: the list of open items is the one at export time.
+export function checklistReminders(papers, venues, now = Date.now(), leads = [3, 1]) {
+  const out = [];
+  for (const paper of papers) {
+    if (['Accepted', 'Rejected'].includes(paper.status)) continue;
+    const plan = paperPlan({...paper, history: paper.history || [], candidates: paper.candidates || []}, venues, now);
+    if (!plan?.target) continue;
+    const open = submissionChecklist(paper, plan).filter(i => !i.done).map(i => i.label);
+    if (!open.length) continue;
+    for (const lead of leads) {
+      const ts = plan.target.ts - lead * DAY;
+      const key = localKey(ts);
+      if (key < localKey(now)) continue;
+      out.push({kind: 'checklist', paper, venue: plan.venue, target: plan.target, lead, open, ts, key, done: false});
+    }
+  }
+  return out.sort((a, b) => a.ts - b.ts);
+}
+
+function checklistVEvent(e, now) {
+  const when = e.lead === 1 ? 'tomorrow' : `in ${e.lead} days`;
+  const name = e.venue.name || e.venue.id;
+  const lines = ['BEGIN:VEVENT', `UID:${encodeURIComponent(`checklist-${e.paper.id}-${e.venue.id}-${e.target.key}-${e.lead}d`)}@venue-compass`, `DTSTAMP:${stampICS(now)}`, `DTSTART;VALUE=DATE:${e.key.replaceAll('-', '')}`];
+  lines.push(`SUMMARY:${icsText(`Submission checklist: ${e.paper.title || 'Untitled paper'} (${name} due ${when})`)}`);
+  const detail = [`${e.paper.title || 'Untitled paper'} for ${name}, due ${when}.`, `${e.open.length} checklist item${e.open.length === 1 ? ' was' : 's were'} still open when this file was exported:`, ...e.open.map(x => '- ' + x), 'Tick items in Venue Compass and export again to refresh this list.'];
+  lines.push(`DESCRIPTION:${icsText(detail.join('\n'))}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`Check your submission checklist: ${name} deadline ${when}`)}`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT');
+  return lines;
 }

@@ -1,4 +1,4 @@
-import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,venueSuggestions,inText,submissionChecklist,checklistProgress,cleanChecklist,deadlineSnapshot,diffDeadlines,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
+import {DAY,KINDS,RANKS,TYPES,STAGES,OUTCOMES,DATE_NAMES,localKey,deadlineStamp,allEvents,targets,paperPlan,paperRisk,matches,backwardPlan,weekKey,buildICS,paperEvents,milestoneReminders,reminderText,venueSuggestions,inText,annotateMoved,checklistReminders,submissionChecklist,checklistProgress,cleanChecklist,deadlineSnapshot,diffDeadlines,titlePaperEvent,stampICS,titleEvent} from './model.mjs';
 import {AUTH_URL} from './config.mjs';
 import {overleafProjectUrl,readOverleafSource,bestMetadata,githubRepo} from './overleaf.mjs';
 import {sharedPapers,sharedNotices,bus as sharedBus} from './store.mjs';
@@ -765,13 +765,18 @@ function download(filename,content,mime) {
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const includeSharedInExport = () => Boolean($('#dialog input[name=include-shared]')?.checked);
-function exportCalendar(venues,filename,onlyVisible=false,includeShared=false) {
+const includeRemindersInExport = () => Boolean($('#dialog input[name=include-reminders]')?.checked);
+function exportCalendar(venues,filename,onlyVisible=false,includeShared=false,includeReminders=false) {
   // Finished milestones are left out of a calendar file; they would only be noise.
   const mine=includeShared?paperEvents(sharedPapers(),db(),now()).filter(e=>!e.done&&(!onlyVisible||filters.past||e.ts>now())):[];
-  const events=[...venues.flatMap(allEvents).filter(e=>!onlyVisible||filters.past||e.ts>now()),...mine];
+  // Catalog entries whose date moved say so (and carry a higher SEQUENCE, so re-importing updates them). Venues edited locally are the user's own.
+  const catalog=annotateMoved(venues.flatMap(allEvents).filter(e=>!onlyVisible||filters.past||e.ts>now()),watch.changes.filter(c=>!state.overrides[c.venue]));
+  // Checklist reminders carry paper titles into the calendar, so they are only added when asked for.
+  const reminders=includeReminders?checklistReminders(allPapers(),db(),now()):[];
+  const events=[...catalog,...mine,...reminders];
   if (!events.length) return toast('There are no dates to export.');
   download(filename,buildICS(events),'text/calendar;charset=utf-8');
-  toast(`Exported ${events.length} calendar entries.`);
+  toast(`Exported ${events.length} calendar entries${reminders.length?` (${reminders.length} checklist reminders)`:''}.`);
 }
 function settings() {
   modal('Data & settings',`<div class="settings-options">
@@ -956,11 +961,11 @@ document.addEventListener('click',event=>{
     }
     case 'export-ics': {
       const feed=new URL('./venue-compass-deadlines.ics',document.baseURI.split('#')[0]).href;
-      modal('Export iCal',`<p>Download a calendar file for Google Calendar, Outlook, or Apple Calendar.</p>${sharedPapers().length?'<label class="check"><input type="checkbox" name="include-shared" checked> <span>Include my shared papers\u2019 targets and unfinished milestones</span></label>':''}<div class="button-row">${mark('down','All deadlines','btn primary',action('ics-all'))}${mark('down','Current filters','btn',action('ics-filtered'))}</div><p class="muted">The filtered export follows your filters across all months. Dates with unconfirmed times are all-day entries. Abstract and submission deadlines include alerts 7 days and 1 day before.</p><h3>Subscribe instead</h3><p>A calendar feed of every venue in the catalog updates automatically when the catalog changes. It does not include your papers, shared papers or stars. In Google Calendar choose <strong>Other calendars → From URL</strong> and paste:</p><p><code>${esc(feed)}</code></p><div class="button-row"><a class="btn" href="${esc(feed.replace(/^https?:/,'webcal:'))}">Open in calendar app</a></div>`);
+      modal('Export iCal',`<p>Download a calendar file for Google Calendar, Outlook, or Apple Calendar.</p>${state.papers.length||sharedPapers().length?'<label class="check"><input type="checkbox" name="include-reminders"> <span>Add checklist reminders for my papers (3 days and 1 day before each target deadline, only for papers with open items). This puts paper titles in your calendar.</span></label>':''}${sharedPapers().length?'<label class="check"><input type="checkbox" name="include-shared" checked> <span>Include my shared papers\u2019 targets and unfinished milestones</span></label>':''}<div class="button-row">${mark('down','All deadlines','btn primary',action('ics-all'))}${mark('down','Current filters','btn',action('ics-filtered'))}</div><p class="muted">The filtered export follows your filters across all months. Dates with unconfirmed times are all-day entries. Abstract and submission deadlines include alerts 7 days and 1 day before.</p><h3>Subscribe instead</h3><p>A calendar feed of every venue in the catalog updates automatically when the catalog changes. It does not include your papers, shared papers or stars. In Google Calendar choose <strong>Other calendars → From URL</strong> and paste:</p><p><code>${esc(feed)}</code></p><div class="button-row"><a class="btn" href="${esc(feed.replace(/^https?:/,'webcal:'))}">Open in calendar app</a></div>`);
       break;
     }
-    case 'ics-all': exportCalendar(db(),'venue-compass-all.ics',false,includeSharedInExport()); break;
-    case 'ics-filtered': exportCalendar(selectedVenues(),'venue-compass-filtered.ics',true,includeSharedInExport()); break;
+    case 'ics-all': exportCalendar(db(),'venue-compass-all.ics',false,includeSharedInExport(),includeRemindersInExport()); break;
+    case 'ics-filtered': exportCalendar(selectedVenues(),'venue-compass-filtered.ics',true,includeSharedInExport(),includeRemindersInExport()); break;
     case 'ics-one': if (get(id)) exportCalendar([get(id)],'venue-compass-venue.ics'); break;
     case 'reset-filters': Object.assign(filters,{q:'',kind:'',track:'',rank:'',tag:'',past:false,star:false,shared:true}); render(); break;
     case 'month-today': month=new Date(); render(); break;
