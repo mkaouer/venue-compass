@@ -422,6 +422,10 @@ button.collab-stat{font:inherit;cursor:pointer}
 .shared-form>.button-row{margin-top:18px}
 .calendar-event.shared-paper-target,.calendar-event.shared-target,.calendar-legend .shared-paper-target{background:#ffcb05;color:#00274c;font-weight:700}
 .calendar-event.shared-milestone,.calendar-legend .shared-milestone{background:#d7efe0;color:#12402a}
+.calendar-event.private-paper-target,.calendar-legend .private-paper-target{background:#e4dcf7;color:#2d1b69;font-weight:700}
+.calendar-event.private-milestone,.calendar-legend .private-milestone{background:#f1ecfb;color:#3b2a78;border:1px dashed #9b86d6}
+:root[data-theme=dark] .calendar-event.private-paper-target,:root[data-theme=dark] .calendar-legend .private-paper-target{background:#3a2f66;color:#e6defb}
+:root[data-theme=dark] .calendar-event.private-milestone,:root[data-theme=dark] .calendar-legend .private-milestone{background:#2a2350;color:#d9cff6;border-color:#6b58b0}
 :root[data-theme=dark] .calendar-event.shared-milestone,:root[data-theme=dark] .calendar-legend .shared-milestone{background:#1f4d3a;color:#d4f5e3}
 .calendar-event.done{text-decoration:line-through;opacity:.65}
 .shared-row{border-left:4px solid #ffcb05}
