@@ -495,9 +495,11 @@ function sharedCalendarEvents() {
   return paperEvents(sharedPapers(),db(),now()).filter(e=>filters.past || e.ts>now());
 }
 // Private papers are shown only after the person ticks the filter, and they never leave this browser from here.
+// Accepted and rejected papers are finished: like the reminders, they add nothing to the calendar.
+const livePrivatePapers = () => state.papers.filter(p=>!['Accepted','Rejected'].includes(p.status));
 function privateCalendarEvents() {
   if (!filters.mine) return [];
-  return paperEvents(state.papers,db(),now(),'private').filter(e=>!e.done&&(filters.past||e.ts>now()));
+  return paperEvents(livePrivatePapers(),db(),now(),'private').filter(e=>!e.done&&(filters.past||e.ts>now()));
 }
 const calendarPaperEvents = () => [...sharedCalendarEvents(),...privateCalendarEvents()];
 const paperChipText = e => e.kind==='paper-target' ? `${e.paper.title||'Untitled paper'} · ${labelEvent(e.target)}` : `${e.milestone.title} · ${e.paper.title||'Untitled paper'}`;
@@ -781,7 +783,7 @@ function exportCalendar(venues,filename,onlyVisible=false,includeShared=false,in
   // Checklist reminders carry paper titles into the calendar, so they are only added when asked for.
   const reminders=includeReminders?checklistReminders(allPapers(),db(),now()):[];
   // Private papers' targets and dated, unfinished milestones are written only when asked for: they put paper titles in the calendar.
-  const own=includePrivate?paperEvents(state.papers,db(),now(),'private').filter(e=>!e.done&&(!onlyVisible||filters.past||e.ts>now())):[];
+  const own=includePrivate?paperEvents(livePrivatePapers(),db(),now(),'private').filter(e=>!e.done&&(!onlyVisible||filters.past||e.ts>now())):[];
   const events=[...catalog,...mine,...own,...reminders];
   if (!events.length) return toast('There are no dates to export.');
   download(filename,buildICS(events),'text/calendar;charset=utf-8');
