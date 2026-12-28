@@ -200,3 +200,14 @@ iCal milestone UIDs are based on the milestone ID rather than array position or 
 Each paper with an open target deadline has a five-item checklist: within the page limit, anonymized for review, abstract registered, artifact or data link ready, and ethics and disclosure statement. It appears in the paper's **Next target** section under the countdown, and as a `Checklist 2/5` badge next to the countdown on the dashboard rows. For shared papers it is in the **Venues** tab of the paper page, and the card shows the count.
 
 Each item carries a hint from the target venue's CFP data (page limit against your page estimate, double-blind review, abstract due date) and from the paper (whether a GitHub or data link is on file). Hints only inform: you tick the boxes yourself. The checklist is hidden once a paper is Accepted or Rejected. Private papers keep it in your browser (and in cloud sync when that is on); for shared papers the Worker stores only the five known items as true or false. Shared papers work before the Worker is redeployed; the redeploy adds the server-side sanitizing.
+
+### Venue suggestions
+
+The Overview shows **Venues that fit your papers**: up to five venues, at most two per paper, that
+
+- share at least one research tag with the paper,
+- accept its paper type and its page estimate,
+- are not already one of its candidates and are not a venue that rejected it,
+- and close their next paper (or required abstract) deadline within the next two months.
+
+Each row says which topics matched and how far away the deadline is ("in 3 weeks"), and is marked **Tight for this paper** when the paper's status and progress would make it *At risk* by that date. **Add as backup** appends the venue to the paper's candidates (next open round); **Not interested** hides that venue for that paper, remembered in this browser only. Papers that are already submitted, under review, in revision or accepted get no suggestions, and neither do shared papers. Front-end only.
