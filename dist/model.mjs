@@ -151,19 +151,19 @@ export function titleEvent(event) {
 }
 
 // Calendar entries for the user's shared papers: the deadline each one is aiming at, and its dated milestones.
-// Only what the caller passes in is used; nothing here reads private papers.
-export function paperEvents(papers, venues, now = Date.now()) {
+// Only what the caller passes in is used. scope ('shared' or 'private') only labels the entries; private papers reach this function only when the caller opts in.
+export function paperEvents(papers, venues, now = Date.now(), scope = 'shared') {
   const out = [];
   for (const paper of papers) {
     const plan = paperPlan({...paper, history: paper.history || [], candidates: paper.candidates || []}, venues, now);
-    if (plan?.target) out.push({kind: 'paper-target', paper, venue: plan.venue, target: plan.target, ts: plan.target.ts, key: plan.target.key, done: false});
+    if (plan?.target) out.push({kind: 'paper-target', scope, paper, venue: plan.venue, target: plan.target, ts: plan.target.ts, key: plan.target.key, done: false});
     for (const [index, milestone] of (paper.milestones || []).entries()) {
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(milestone?.date || ''));
       if (!match || !String(milestone.title || '').trim()) continue;
       // End of that local day, so a milestone due today is not treated as past.
       const ts = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 59).getTime();
       if (!Number.isFinite(ts)) continue;
-      out.push({kind: 'milestone', paper, milestone, index, ts, key: match[0], done: milestone.done === true});
+      out.push({kind: 'milestone', scope, paper, milestone, index, ts, key: match[0], done: milestone.done === true});
     }
   }
   return out.sort((a, b) => a.ts - b.ts);
@@ -192,8 +192,8 @@ function paperVEvent(e, now) {
   }
   lines.push(`SUMMARY:${icsText(titlePaperEvent(e))}`);
   const detail = e.kind === 'paper-target'
-    ? [`Shared paper: ${e.paper.title || 'Untitled paper'}`, e.target.round?.label, e.target.item.time ? `${e.target.item.date} ${e.target.item.time} ${e.target.item.zone}` : 'Cutoff time unconfirmed; verify with the CFP.', e.venue.cfp]
-    : [`Shared paper: ${e.paper.title || 'Untitled paper'}`, 'Milestone from the shared paper plan.'];
+    ? [`${e.scope === 'private' ? 'Paper' : 'Shared paper'}: ${e.paper.title || 'Untitled paper'}`, e.target.round?.label, e.target.item.time ? `${e.target.item.date} ${e.target.item.time} ${e.target.item.zone}` : 'Cutoff time unconfirmed; verify with the CFP.', e.venue.cfp]
+    : [`${e.scope === 'private' ? 'Paper' : 'Shared paper'}: ${e.paper.title || 'Untitled paper'}`, e.scope === 'private' ? 'Milestone from your paper plan.' : 'Milestone from the shared paper plan.'];
   lines.push(`DESCRIPTION:${icsText(detail.filter(Boolean).join('\n'))}`);
   const alarms = e.kind === 'paper-target' ? [['-P7D', 'in 7 days'], ['-P1D', 'tomorrow']] : [['-P1D', 'tomorrow']];
   for (const [trigger, when] of alarms) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(titlePaperEvent(e) + ' is due ' + when)}`, `TRIGGER:${trigger}`, 'END:VALARM');

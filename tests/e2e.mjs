@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {paperRisk, CHECKLIST, deadlineSnapshot, venueSuggestions, inText, buildICS, annotateMoved, checklistReminders} from '../dist/model.mjs';
+import {paperEvents, paperRisk, CHECKLIST, deadlineSnapshot, venueSuggestions, inText, buildICS, annotateMoved, checklistReminders} from '../dist/model.mjs';
 import {launch, runner, expect, click, openImportDialog, submitDialogForm, fieldValues, WORKER} from './lib.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -974,6 +974,59 @@ try {
     expect(!plain.includes('Calendar paper') && !plain.includes('Submission checklist'), 'paper titles must not be exported without the opt-in');
     const withReminders = await exportFile(true);
     expect(withReminders.includes('SUMMARY:Submission checklist: Calendar paper (CALV due in 3 days)') && withReminders.includes('due tomorrow'), 'reminders missing after opting in');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Private papers in the calendar: hidden until asked for, targets and open dated milestones only', async () => {
+    // Pure: the scope only labels entries; done and undated milestones are not calendar entries.
+    const at = Date.parse('2027-03-01T12:00:00Z');
+    const venue = {id: 'pv', name: 'PV', track: 'Main', tags: [], types: ['Full'], rounds: [{id: '0', label: 'Round 1', required: false, dates: {paper: {date: '2027-03-21', time: '23:59:59', zone: 'AoE'}}}]};
+    const paper = {id: 'pp1', title: 'Quiet paper', status: 'Writing', type: 'Full', tags: [], candidates: [{venue: 'pv', round: '', abstractDone: false}], history: [], milestones: [{id: 'm1', title: 'Draft results', date: '2027-03-10', done: false}, {id: 'm2', title: 'Finished step', date: '2027-03-05', done: true}, {id: 'm3', title: 'Undated step', date: '', done: false}]};
+    const own = paperEvents([paper], [venue], at, 'private');
+    expect(own.length === 3 && own.every(e => e.scope === 'private'), 'target plus both dated milestones: ' + own.map(e => e.kind + e.done));
+    const text = buildICS(own.filter(e => !e.done), at).replace(/\r\n /g, '');
+    expect(/SUMMARY:Target for Quiet paper/.test(text) && /SUMMARY:Milestone: Draft results · Quiet paper/.test(text) && /Paper: Quiet paper/.test(text) && !/Shared paper/.test(text) && !/Finished step|Undated step/.test(text), 'private entry text: ' + text);
+    expect(paperEvents([paper], [venue], at)[0].scope === 'shared', 'the default scope stays shared');
+
+    signIn(1);
+    service.collab = null;
+    const page = await newPage();
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      const key = d => { const x = new Date(Date.now() + d * 86400000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+      s.overrides = {privv: {id: 'privv', name: 'PRIVV', full: 'PRIVV', track: 'Main', kind: 'Conference', rank: 'A', tags: [], types: ['Full'], rounds: [{id: '0', label: 'Round 1', required: false, dates: {paper: {date: key(10), time: '23:59:59', zone: 'AoE'}}}]}};
+      s.papers = [{id: 'priv1', title: 'Hidden manuscript', description: '', authors: '', tags: [], type: 'Full', status: 'Writing', notes: '', progress: 10, pages: null, github: '', data: '', milestones: [{id: 'a1', title: 'Open dated step', date: key(3), done: false}, {id: 'a2', title: 'Finished step', date: key(2), done: true}, {id: 'a3', title: 'Undated step', date: '', done: false}], candidates: [{venue: 'privv', round: '', abstractDone: false}], history: []}];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    });
+    await page.reload();
+    await page.waitForSelector('.plan-row');
+    await page.goto(page.url().split('#')[0] + '#calendar');
+    await page.waitForSelector('#filters input[name=mine]');
+    expect(!(await page.locator('#filters input[name=mine]').isChecked()), 'the private filter must start off');
+    const chips = async () => {
+      let n = await page.locator('.calendar-event.private-paper-target, .calendar-event.private-milestone').count();
+      if (!n) { await click(page, '[data-action=month-next]'); n = await page.locator('.calendar-event.private-paper-target, .calendar-event.private-milestone').count(); }
+      return n;
+    };
+    expect(await page.locator('.calendar-event.private-paper-target, .calendar-event.private-milestone').count() === 0, 'no private entry may show before the filter is ticked');
+    await page.check('#filters input[name=mine]');
+    expect(await chips() > 0, 'ticking the filter should show private targets or milestones');
+    expect(await page.locator('.calendar-event', {hasText: 'Finished step'}).count() === 0 && await page.locator('.calendar-event', {hasText: 'Undated step'}).count() === 0, 'finished and undated milestones stay out');
+
+    const exportFile = async tick => {
+      await page.goto(page.url().split('#')[0] + '#calendar');
+      await click(page, '[data-action=export-ics]');
+      await page.waitForSelector('#dialog input[name=include-private]');
+      if (tick) await page.check('#dialog input[name=include-private]');
+      const [download] = await Promise.all([page.waitForEvent('download'), click(page, '[data-action=ics-all]')]);
+      const file = (await readFile(await download.path(), 'utf8')).replace(/\r\n /g, '');
+      await page.keyboard.press('Escape');
+      return file;
+    };
+    const plain = await exportFile(false);
+    expect(!plain.includes('Hidden manuscript'), 'private titles must not be exported without the opt-in');
+    const withPrivate = await exportFile(true);
+    expect(withPrivate.includes('SUMMARY:Target for Hidden manuscript · PRIVV') && withPrivate.includes('SUMMARY:Milestone: Open dated step · Hidden manuscript') && !withPrivate.includes('Finished step') && !withPrivate.includes('Undated step') && !withPrivate.includes('Shared paper:'), 'private entries missing after opting in');
     assertClean(page); await page.context().close();
   });
 

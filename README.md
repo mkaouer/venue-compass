@@ -232,3 +232,12 @@ The in-app **Export iCal** file now carries two kinds of alert:
 - **Checklist reminders** (opt-in, off by default). For each live paper with unticked checklist items, two all-day entries are added, 3 days and 1 day before its target deadline, with an alert at 9:00 and the list of open items. This puts your paper titles in the calendar, which is why it is a checkbox. A calendar file is a snapshot: the open items are those at export time, so tick items in the app and export again to refresh them. Reminders whose date has passed are not written.
 
 The shared subscription feed (`venue-compass-deadlines.ics`) is built from the public catalog only and carries neither: moved-deadline and checklist information is stored per browser.
+
+### Private papers in the calendar
+
+Your private papers can appear in the calendar, but only when you ask:
+
+- **In the app:** the Calendar page has a *My private papers* filter, off by default. Ticking it shows each live paper's target deadline and its unfinished, dated milestones in violet. Finished and undated milestones are not shown. Nothing is sent anywhere; the entries are drawn from the papers stored in this browser.
+- **In the iCal export:** the export dialog has an unchecked *Include targets and dated milestones of my private papers* box. A calendar file puts paper titles in your calendar app, which may sync them to other services, so it is never on by default. Entries use stable IDs, so exporting again updates them instead of duplicating them. Targets get alerts 7 days and 1 day before, milestones 1 day before.
+
+The public subscription feed never contains private papers.
