@@ -223,3 +223,12 @@ The Overview shows **Venues that fit your papers**: up to five venues, at most t
 - and close their next paper (or required abstract) deadline within the next two months.
 
 Each row says which topics matched and how far away the deadline is ("in 3 weeks"), and is marked **Tight for this paper** when the paper's status and progress would make it *At risk* by that date. **Add as backup** appends the venue to the paper's candidates (next open round); **Not interested** hides that venue for that paper, remembered in this browser only. Papers that are already submitted, under review, in revision or accepted get no suggestions, and neither do shared papers. Front-end only.
+
+### Calendar alerts in the iCal export
+
+The in-app **Export iCal** file now carries two kinds of alert:
+
+- **Moved deadlines.** If the catalog moved a deadline that this browser has recorded (see *Deadline-change alerts*), the entry is titled `[Moved] …`, its description says `Deadline moved from … to … (7 days later)`, and it has a higher `SEQUENCE` and a `LAST-MODIFIED` stamp. Entry IDs are stable, so importing the new file updates the existing calendar entry instead of adding a second one. Venues you edited locally are left alone.
+- **Checklist reminders** (opt-in, off by default). For each live paper with unticked checklist items, two all-day entries are added, 3 days and 1 day before its target deadline, with an alert at 9:00 and the list of open items. This puts your paper titles in the calendar, which is why it is a checkbox. A calendar file is a snapshot: the open items are those at export time, so tick items in the app and export again to refresh them. Reminders whose date has passed are not written.
+
+The shared subscription feed (`venue-compass-deadlines.ics`) is built from the public catalog only and carries neither: moved-deadline and checklist information is stored per browser.

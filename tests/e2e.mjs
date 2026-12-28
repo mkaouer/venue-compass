@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, join, normalize} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {paperRisk, CHECKLIST, deadlineSnapshot, venueSuggestions, inText} from '../dist/model.mjs';
+import {paperRisk, CHECKLIST, deadlineSnapshot, venueSuggestions, inText, buildICS, annotateMoved, checklistReminders} from '../dist/model.mjs';
 import {launch, runner, expect, click, openImportDialog, submitDialogForm, fieldValues, WORKER} from './lib.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -919,6 +919,61 @@ try {
     await page.reload();
     await page.waitForSelector('.plan-row');
     expect(await page.locator('.venue-suggestions').count() === 0, 'a dismissed suggestion came back');
+    assertClean(page); await page.context().close();
+  });
+
+  await check('Calendar alerts: moved deadlines are marked in the export, checklist reminders only when asked for', async () => {
+    // Pure: marker, sequence, description, and the reminder dates.
+    const at = Date.parse('2027-03-01T12:00:00Z'), day = 86400000;
+    const venue = {id: 'cv', name: 'CV', track: 'Main', tags: [], types: ['Full'], rounds: [{id: '0', label: 'Round 1', required: false, dates: {paper: {date: '2027-03-21', time: '23:59:59', zone: 'AoE'}}}]};
+    const event = {venue, round: venue.rounds[0], roundIndex: 0, kind: 'paper', item: venue.rounds[0].dates.paper, ts: Date.parse('2027-03-22T11:59:59Z'), key: '2027-03-21'};
+    const change = {id: 'c1', venue: 'cv', round: '0', field: 'paper', kind: 'moved', from: {date: '2027-03-14', time: '23:59:59', zone: 'AoE'}, to: {date: '2027-03-21', time: '23:59:59', zone: 'AoE'}, days: 7, detected: at - day};
+    const marked = annotateMoved([event, {...event, kind: 'abstract'}], [change]);
+    expect(marked[0].change && marked[0].change.sequence === 1 && !marked[1].change, 'only the matching entry is marked');
+    const moved = buildICS(marked, at).replace(/\r\n /g, '');
+    expect(/SUMMARY:\[Moved\] CV/.test(moved) && /SEQUENCE:1/.test(moved) && /LAST-MODIFIED:/.test(moved) && /moved from 2027-03-14 23:59 AoE to 2027-03-21 23:59 AoE \(7 days later\)/.test(moved), 'moved entry: ' + moved);
+    expect(!/\[Moved\]/.test(buildICS([marked[1]], at)), 'an unmarked entry stays plain');
+    const twice = annotateMoved([event], [change, {...change, id: 'c2', detected: at}]);
+    expect(twice[0].change.sequence === 2, 'a second change raises SEQUENCE');
+    const papers = [
+      {id: 'k1', title: 'Open items', status: 'Writing', type: 'Full', progress: 10, tags: [], candidates: [{venue: 'cv', round: '', abstractDone: false}], history: [], milestones: [], checklist: {pages: true}},
+      {id: 'k2', title: 'All done', status: 'Writing', type: 'Full', progress: 10, tags: [], candidates: [{venue: 'cv', round: '', abstractDone: false}], history: [], milestones: [], checklist: {pages: true, anon: true, abstract: true, artifact: true, ethics: true}},
+      {id: 'k3', title: 'Accepted one', status: 'Accepted', type: 'Full', progress: 100, tags: [], candidates: [{venue: 'cv', round: '', abstractDone: false}], history: [], milestones: []}
+    ];
+    const rem = checklistReminders(papers, [venue], at);
+    expect(rem.length === 2 && rem.every(r => r.paper.id === 'k1'), 'reminders only for the paper with open items: ' + rem.map(r => r.paper.id));
+    expect(rem[0].key === '2027-03-19' && rem[1].key === '2027-03-21' && rem[0].open.length === 4, 'dates and open items: ' + JSON.stringify(rem.map(r => [r.key, r.open.length])));
+    expect(checklistReminders(papers, [venue], Date.parse('2027-03-21T20:00:00Z')).length === 1, 'a reminder date already past is dropped');
+    const text = buildICS(rem, at).replace(/\r\n /g, '');
+    expect(/SUMMARY:Submission checklist: Open items \(CV due in 3 days\)/.test(text) && /due tomorrow/.test(text) && /TRIGGER:PT9H/.test(text) && /4 checklist items were still open/.test(text) && !/Within the page limit/.test(text), 'reminder text: ' + text);
+
+    // Browser: the opt-in checkbox decides whether paper titles reach the file.
+    signIn(1);
+    service.collab = null;
+    const page = await newPage();
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
+      const key = d => { const x = new Date(Date.now() + d * 86400000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+      s.overrides = {calv: {id: 'calv', name: 'CALV', full: 'CALV', track: 'Main', kind: 'Conference', rank: 'A', tags: [], types: ['Full'], rounds: [{id: '0', label: 'Round 1', required: false, dates: {paper: {date: key(10), time: '23:59:59', zone: 'AoE'}}}]}};
+      s.papers = [{id: 'cal1', title: 'Calendar paper', description: '', authors: '', tags: [], type: 'Full', status: 'Writing', notes: '', progress: 10, pages: null, github: '', data: '', milestones: [], candidates: [{venue: 'calv', round: '', abstractDone: false}], history: []}];
+      localStorage.setItem('venue-compass.v1', JSON.stringify(s));
+    });
+    await page.reload();
+    await page.waitForSelector('.plan-row');
+    const exportFile = async tick => {
+      await page.goto(page.url().split('#')[0] + '#calendar');
+      await click(page, '[data-action=export-ics]');
+      await page.waitForSelector('#dialog input[name=include-reminders]');
+      if (tick) await page.check('#dialog input[name=include-reminders]');
+      const [download] = await Promise.all([page.waitForEvent('download'), click(page, '[data-action=ics-all]')]);
+      const file = (await readFile(await download.path(), 'utf8')).replace(/\r\n /g, '');
+      await page.keyboard.press('Escape');
+      return file;
+    };
+    const plain = await exportFile(false);
+    expect(!plain.includes('Calendar paper') && !plain.includes('Submission checklist'), 'paper titles must not be exported without the opt-in');
+    const withReminders = await exportFile(true);
+    expect(withReminders.includes('SUMMARY:Submission checklist: Calendar paper (CALV due in 3 days)') && withReminders.includes('due tomorrow'), 'reminders missing after opting in');
     assertClean(page); await page.context().close();
   });
 
