@@ -995,7 +995,7 @@ try {
       const s = JSON.parse(localStorage.getItem('venue-compass.v1') || '{}');
       const key = d => { const x = new Date(Date.now() + d * 86400000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
       s.overrides = {privv: {id: 'privv', name: 'PRIVV', full: 'PRIVV', track: 'Main', kind: 'Conference', rank: 'A', tags: [], types: ['Full'], rounds: [{id: '0', label: 'Round 1', required: false, dates: {paper: {date: key(10), time: '23:59:59', zone: 'AoE'}}}]}};
-      s.papers = [{id: 'priv1', title: 'Hidden manuscript', description: '', authors: '', tags: [], type: 'Full', status: 'Writing', notes: '', progress: 10, pages: null, github: '', data: '', milestones: [{id: 'a1', title: 'Open dated step', date: key(3), done: false}, {id: 'a2', title: 'Finished step', date: key(2), done: true}, {id: 'a3', title: 'Undated step', date: '', done: false}], candidates: [{venue: 'privv', round: '', abstractDone: false}], history: []}];
+      s.papers = [{id: 'priv1', title: 'Hidden manuscript', description: '', authors: '', tags: [], type: 'Full', status: 'Writing', notes: '', progress: 10, pages: null, github: '', data: '', milestones: [{id: 'a1', title: 'Open dated step', date: key(3), done: false}, {id: 'a2', title: 'Finished step', date: key(2), done: true}, {id: 'a3', title: 'Undated step', date: '', done: false}], candidates: [{venue: 'privv', round: '', abstractDone: false}], history: []}, {id: 'priv2', title: 'Accepted manuscript', description: '', authors: '', tags: [], type: 'Full', status: 'Accepted', notes: '', progress: 100, pages: null, github: '', data: '', milestones: [{id: 'b1', title: 'Camera step', date: key(3), done: false}], candidates: [], history: []}];
       localStorage.setItem('venue-compass.v1', JSON.stringify(s));
     });
     await page.reload();
@@ -1011,6 +1011,7 @@ try {
     expect(await page.locator('.calendar-event.private-paper-target, .calendar-event.private-milestone').count() === 0, 'no private entry may show before the filter is ticked');
     await page.check('#filters input[name=mine]');
     expect(await chips() > 0, 'ticking the filter should show private targets or milestones');
+    expect(await page.locator('.calendar-event', {hasText: 'Accepted manuscript'}).count() === 0 && await page.locator('.calendar-event', {hasText: 'Camera step'}).count() === 0, 'accepted papers stay out of the calendar');
     expect(await page.locator('.calendar-event', {hasText: 'Finished step'}).count() === 0 && await page.locator('.calendar-event', {hasText: 'Undated step'}).count() === 0, 'finished and undated milestones stay out');
 
     const exportFile = async tick => {
@@ -1027,6 +1028,7 @@ try {
     expect(!plain.includes('Hidden manuscript'), 'private titles must not be exported without the opt-in');
     const withPrivate = await exportFile(true);
     expect(withPrivate.includes('SUMMARY:Target for Hidden manuscript · PRIVV') && withPrivate.includes('SUMMARY:Milestone: Open dated step · Hidden manuscript') && !withPrivate.includes('Finished step') && !withPrivate.includes('Undated step') && !withPrivate.includes('Shared paper:'), 'private entries missing after opting in');
+    expect(!withPrivate.includes('Accepted manuscript') && !withPrivate.includes('Camera step'), 'an accepted paper must not reach the export');
     assertClean(page); await page.context().close();
   });
 
